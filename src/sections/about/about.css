@@ -1,0 +1,72 @@
+/* Ported from legacy/css/mainpage.css, scoped under .about-hero instead of
+   body/.container so it composes safely inside the single-page shell. */
+
+.about-hero {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.about-hero .particle-canvas {
+  position: absolute;
+  top: -5vh;
+  left: 15vw;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.about-hero .profile-section {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  z-index: 2;
+  position: relative;
+}
+
+.about-hero .profile-image {
+  width: 550px;
+  height: 650px;
+  object-fit: cover;
+}
+
+.about-hero .bio {
+  max-width: 700px;
+  font-size: 20px;
+  line-height: 2;
+  color: #ccc;
+  transform: translateY(70px);
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .about-hero { justify-content: flex-start; padding-top: 40px; }
+  .about-hero .particle-canvas { left: 0; top: -14vh; width: 100vw; height: 100vh; }
+  .about-hero .profile-section { flex-direction: column; gap: 0px; }
+  .about-hero .profile-image { width: 550px; height: 550px; }
+  .about-hero .bio { font-size: 22px; padding: 0 10px; transform: translateY(0px); }
+}
+
+@media (max-width: 768px) {
+  .about-hero { justify-content: flex-start; padding-top: 40px; }
+  .about-hero .particle-canvas { left: 0; top: -14vh; width: 100vw; height: 100vh; }
+  .about-hero .profile-section { flex-direction: column; }
+  .about-hero .profile-image { width: 300px; height: 400px; }
+  .about-hero .bio { font-size: 20px; padding: 0 10px; transform: translateY(0px); }
+}
+
+@media (max-width: 425px) {
+  .about-hero .profile-section { margin-top: 10vh; }
+  .about-hero .bio { font-size: 15px; }
+}
+
+@media (max-width: 400px) {
+  .about-hero .particle-canvas { top: -10vh; left: 10vw; width: 80vw; height: 80vh; }
+  .about-hero .bio { transform: translateY(0px); }
+}
