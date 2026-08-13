@@ -1,0 +1,200 @@
+/* Ported from legacy/css/projects.css. `.title` renamed to `.projects-title` — bare
+   `.title` collided with the Skills section's own `.title` now that both live in the
+   same document instead of separate iframes. */
+
+.projects {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 40px 20px;
+}
+
+.projects-title {
+  font-size: 2.2rem;
+  margin-top: 50px;
+  text-align: center;
+}
+
+.carousel-wrapper {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding-top: 60px;
+}
+
+.carousel-wrapper .projects-title {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  text-align: center;
+  width: 100%;
+  pointer-events: none;
+}
+
+.projects .carousel {
+  --items: 6;
+  --carousel-duration: 30s;
+  --carousel-width: min(92vw, 1200px);
+  --carousel-item-width: min(18rem, 70vw);
+  --carousel-item-height: calc(var(--carousel-item-width) * 1.333);
+  --carousel-item-gap: 1.2rem;
+  position: relative;
+  width: var(--carousel-width);
+  height: var(--carousel-item-height);
+  overflow: clip;
+}
+
+.projects .carousel[mask] {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent);
+}
+
+.projects .carousel.paused > article { animation-play-state: paused; }
+
+@media (hover: hover) and (pointer: fine) {
+  .projects .carousel:hover > article { animation-play-state: paused; }
+}
+@media (hover: none) {
+  .projects .carousel:hover > article { animation-play-state: running; }
+}
+
+.projects .carousel > article {
+  position: absolute;
+  top: 0;
+  left: calc(100% + var(--carousel-item-gap));
+  width: var(--carousel-item-width);
+  height: var(--carousel-item-height);
+  will-change: transform;
+  animation-name: projects-marquee;
+  animation-duration: var(--carousel-duration);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-delay: calc((var(--carousel-duration) / var(--items)) * var(--i) * -1);
+}
+
+.projects .carousel > article:nth-child(1) { --i: 0; }
+.projects .carousel > article:nth-child(2) { --i: 1; }
+.projects .carousel > article:nth-child(3) { --i: 2; }
+.projects .carousel > article:nth-child(4) { --i: 3; }
+.projects .carousel > article:nth-child(5) { --i: 4; }
+.projects .carousel > article:nth-child(6) { --i: 5; }
+.projects .carousel > article:nth-child(7) { --i: 6; }
+
+@keyframes projects-marquee {
+  100% {
+    transform: translateX(calc((var(--items) * (var(--carousel-item-width) + var(--carousel-item-gap))) * -1));
+  }
+}
+
+.projects .card {
+  position: relative;
+  background: rgba(20,20,20,0.15);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  width: 100%;
+  height: 100%;
+  border-radius: 1.8rem;
+  color: #fff;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  transition: all 0.4s ease-in-out, translate 0.4s ease-out;
+}
+
+.projects .card .card-link { position: absolute; inset: 0; z-index: 1; }
+.projects .card, .projects .card * { cursor: default; }
+.projects .card:hover { cursor: pointer; }
+.projects .card .content, .projects .card .card-actions, .projects .card .icon { position: relative; z-index: 2; }
+.projects .card:hover { translate: 0 -0.2rem; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75); }
+
+.projects .light-layer { position: absolute; left: 0; top: 0; height: 100%; width: 100%; transform-style: preserve-3d; perspective: 400px; display: none; }
+.projects .light-layer .slit {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 64%; height: 1.2rem; transform: rotateX(-76deg);
+  background: #121212; box-shadow: 0 0 4px 0 #fff0; transition: all 0.4s ease-in-out;
+}
+.projects .light-layer .lumen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 100%; height: 100%; pointer-events: none; perspective: 400px; opacity: 0; transition: opacity 0.4s ease-in-out; }
+.projects .light-layer .lumen .min { width: 70%; height: 3rem; background: linear-gradient(#fff0, #fffa); position: absolute; left: 0; right: 0; top: 0; bottom: 2.5rem; margin: auto; transform: rotateX(-42deg); opacity: 0.4; }
+.projects .light-layer .lumen .mid { width: 74%; height: 13rem; background: linear-gradient(#fff0, #fffa); position: absolute; left: 0; right: 0; top: 0; bottom: 10em; margin: auto; transform: rotateX(-42deg); filter: blur(1rem); opacity: 0.8; border-radius: 100% 100% 0 0; }
+.projects .light-layer .lumen .hi  { width: 50%; height: 13rem; background: linear-gradient(#fff0, #fffa); position: absolute; left: 0; right: 0; top: 0; bottom: 12em; margin: auto; transform: rotateX(22deg); filter: blur(1rem); opacity: 0.6; border-radius: 100% 100% 0 0; }
+
+.projects .light-layer .darken { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 100%; height: 100%; pointer-events: none; perspective: 400px; transition: opacity 0.4s ease-in-out; opacity: 0.5; }
+.projects .light-layer .darken .sl  { width: 64%; height: 10rem; background: linear-gradient(#000, #0000); position: absolute; left: 0; right: 0; top: 9.6em; bottom: 0; margin: auto; filter: blur(0.2rem); opacity: 0.1; border-radius: 0 0 100% 100%; transform: rotateX(-22deg); }
+.projects .light-layer .darken .ll  { width: 62%; height: 10rem; background: linear-gradient(#000a, #0000); position: absolute; left: 0; right: 0; top: 11em; bottom: 0; margin: auto; filter: blur(0.8rem); opacity: 0.4; border-radius: 0 0 100% 100%; transform: rotateX(22deg); }
+.projects .light-layer .darken .slt { width: 0.5rem; height: 4rem; background: linear-gradient(#0005, #0000); position: absolute; left: 0; right: 11.5rem; top: 3.9em; bottom: 0; margin: auto; opacity: 0.6; border-radius: 0 0 100% 100%; transform: skewY(42deg); }
+.projects .light-layer .darken .srt { width: 0.5rem; height: 4rem; background: linear-gradient(#0005, #0000); position: absolute; right: 0; left: 11.5rem; top: 3.9em; bottom: 0; margin: auto; opacity: 0.6; border-radius: 0 0 100% 100%; transform: skewY(-42deg); }
+
+.projects .card .content .icon { position: relative; top: 0; left: 0; right: 0; margin: 0 auto 0.8rem; width: 100%; filter: drop-shadow(0 -1.2rem 1px transparent); transition: filter 0.4s ease-in-out; text-align: center; }
+.projects .card .content .icon img { width: 88%; height: auto; object-fit: contain; border-radius: 0.6rem; display: inline-block; }
+.projects .card .content { text-align: center; }
+.projects .card .content .bottom h4 { margin: 0 0 1rem 0; font-size: 1.2rem; color: #ccc; }
+.projects .card .content .bottom p { margin: 0 auto; padding-bottom: 0.6rem; color: #fff4; font-size: 0.8rem; font-weight: 100; border-bottom: 1px solid #fff1; max-width: 80%; }
+.projects .card .content .card-actions { justify-content: center; }
+
+.projects .card:hover .light-layer .slit { background: #fff; box-shadow: 0 0 4px 0 #fff; }
+.projects .card:hover .light-layer .lumen { opacity: 0.5; }
+.projects .card:hover .light-layer .darken { opacity: 0.8; }
+.projects .card:hover .light-layer .darken .sl { opacity: 0.2; }
+.projects .card:hover .light-layer .darken .ll,
+.projects .card:hover .light-layer .darken .slt,
+.projects .card:hover .light-layer .darken .srt { opacity: 1; }
+.projects .card:hover .content .icon { filter: none; }
+
+.projects .card-actions { display: flex; gap: 10px; }
+
+.projects .btn {
+  display: inline-block;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  transition: transform 0.2s ease;
+}
+
+.projects .btn:hover { transform: translateY(-1px); }
+
+@media (max-width: 560px) {
+  .projects .carousel { --carousel-item-gap: 0.6rem; --carousel-duration: 24s; --carousel-width: min(100vw, 800px); }
+  .projects-title { font-size: 1.6rem; margin-bottom: 16px; }
+  .projects .card { border-radius: 1.2rem; padding: 0.75rem; }
+  .projects .card .content .icon { top: 0; margin-bottom: 0.6rem; }
+  .projects .card .content .icon img { width: 94%; height: auto; }
+  .projects .card .content .bottom h4 { font-size: 0.95rem; }
+  .projects .card .content .bottom p { font-size: 0.7rem; max-width: 92%; margin: 0 auto; }
+}
+
+@media (max-width: 360px) {
+  .projects .carousel { --carousel-item-gap: 0.5rem; --carousel-duration: 22s; }
+  .projects .card .content .icon { top: 0; margin-bottom: 0.5rem; }
+  .projects .card .content .icon img { width: 96%; height: auto; }
+  .projects .card .content .bottom h4 { font-size: 0.9rem; }
+  .projects .card .content .bottom p { font-size: 0.65rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects .card { backdrop-filter: none; }
+  .projects .btn { transition: none; }
+}
+
+.video-modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 9999; }
+.video-modal.open { display: flex; }
+.video-modal .video-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.7); }
+.video-modal .video-container { position: relative; width: min(92vw, 960px); height: auto; background: #0b0b0b; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); padding: 12px; }
+.video-modal video { width: 100%; height: auto; display: block; border-radius: 8px; background: #000; }
+.video-modal .video-close { position: absolute; top: 8px; right: 8px; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font-size: 14px; cursor: pointer; z-index: 2; }
+
+@media (max-width: 560px) {
+  .video-modal .video-container { width: min(96vw, 640px); padding: 8px; }
+}
