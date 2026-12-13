@@ -18,7 +18,7 @@ const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches 
 const touch = window.matchMedia?.('(hover: none)').matches ?? false;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-export function createHaloMind({ halo, voice, bubble, input, ask, interview, isBusy }) {
+export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) {
   const text = bubble.querySelector('.halo-bubble-text');
   const actions = bubble.querySelector('.halo-bubble-actions');
   const avatarEl = bubble.parentElement.querySelector('.halo-avatar');
@@ -67,7 +67,6 @@ export function createHaloMind({ halo, voice, bubble, input, ask, interview, isB
       }),
     );
     if (mood) halo.setState(mood, { holdMs: moodMs });
-    if (kind !== 'thought') voice?.say(line, kind === 'shout' ? 'angry' : mood || halo.state);
 
     if (reduced) text.textContent = line;
     else {
@@ -160,23 +159,7 @@ export function createHaloMind({ halo, voice, bubble, input, ask, interview, isB
 
   // ---- idle nudges: alternate between "ask this" and "play with me" ----------------------
   const ASKS = [
-    () =>
-      voice && !voice.enabled
-        ? say('Want to hear my voice? I squeak a little.', {
-            ms: 8000,
-            mood: 'shy',
-            buttons: [
-              {
-                label: 'Turn on sound',
-                run: () => {
-                  voice.setEnabled(true);
-                  voice.chirp('on');
-                  setTimeout(() => say('Hi! This is me!', { mood: 'happy' }), 300);
-                },
-              },
-            ],
-          })
-        : say('…wondering what you’re hiring for.', { kind: 'thought', mood: 'thinking', ms: 3600 }),
+    () => say('…wondering what you’re hiring for.', { kind: 'thought', mood: 'thinking', ms: 3600 }),
     () => say('Hiring? Paste a job description and I’ll check how she fits.', { ms: 7000, buttons: [{ label: 'Check a role', run: () => prefill('Does she fit this role? ') }] }),
     () => say('I can interview you too. Fair warning: I ask follow-ups.', { ms: 7000, mood: 'happy', buttons: [{ label: 'Interview me', run: interview }] }),
     () => say('Ask me how her algae purifier ended up in front of Egypt’s Prime Minister.', { ms: 7000, buttons: [{ label: 'Tell me', run: () => ask('How did Oxygreen end up in front of the Prime Minister?') }] }),
@@ -215,7 +198,6 @@ export function createHaloMind({ halo, voice, bubble, input, ask, interview, isB
           endChallenge();
           halo.setState('sleepy');
           say('zz z…', { kind: 'thought', ms: 0 });
-          voice?.chirp('snore');
         }
       }, 45000);
     }
@@ -228,7 +210,6 @@ export function createHaloMind({ halo, voice, bubble, input, ask, interview, isB
   const coolTimer = setInterval(cool, 8000);
 
   halo.on('boop', () => {
-    voice?.chirp('boop');
     poke();
     if (judge('boop') || isBusy()) return;
     const now = performance.now();
@@ -242,13 +223,11 @@ export function createHaloMind({ halo, voice, bubble, input, ask, interview, isB
     else if (boops.length === 1) say(pick(['Boop!', 'Hey! That’s my nose. I think.', 'Hehe.']), { mood: 'happy', moodMs: 1200 });
   });
   halo.on('doubleboop', () => {
-    voice?.chirp('doubleboop');
     poke();
     if (judge('doubleboop') || isBusy()) return;
     say(pick(['Double boop! Bold move.', 'Boop-boop. Respect.']), { mood: 'surprised', moodMs: 1000 });
   });
   halo.on('pet', () => {
-    voice?.chirp('pet');
     poke();
     if (judge('pet') || isBusy()) return;
     const now = performance.now();
@@ -261,13 +240,11 @@ export function createHaloMind({ halo, voice, bubble, input, ask, interview, isB
     say(pick(['Hehe, that tickles!', 'Mmm, more of that.', 'My fur is all staticky now. Thanks.', 'Okay, you’re my favourite visitor.']), { mood: 'happy' });
   });
   halo.on('hug', () => {
-    voice?.chirp('hug');
     poke();
     if (judge('hug') || isBusy()) return;
     say(pick(['Aww. A hug.', 'Oh! Okay. Hug accepted.', '…I’m not blushing. You’re blushing.']), { mood: 'shy', moodMs: 2200 });
   });
   halo.on('stretch', (level) => {
-    if (level > 0.05 && level < 0.66) voice?.chirp('stretch');
     poke();
     if (isBusy()) return;
     if (challenge?.gentle && level < 0.66) return; // stretching gently is the point of that challenge
@@ -287,13 +264,11 @@ export function createHaloMind({ halo, voice, bubble, input, ask, interview, isB
     else say('…boing!', { mood: 'happy', moodMs: 1000 });
   });
   halo.on('snap', () => {
-    voice?.chirp('snap');
     anger = 1.5;
     if (judge('snap')) return;
     say(pick(['OW!! NOT THE FUR!', 'THAT’S IT. I’M TELLING NEHAL.', 'YOU PULLED IT RIGHT OUT!']), { kind: 'shout', mood: 'angry', moodMs: 4800, ms: 4200 });
   });
   halo.on('spin', () => {
-    voice?.chirp('dizzy');
     poke();
     if (judge('spin') || isBusy()) return;
     say(pick(['Whoa… stop spinning the room.', 'Everything is going in circles…']), { mood: 'dizzy', moodMs: 2600 });
