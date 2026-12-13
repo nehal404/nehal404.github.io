@@ -170,7 +170,10 @@ function compile(gl, vs, fs) {
 // A "look" reshapes the creature itself (used for the visitor's personality twin):
 //   len/bright: fur length and glow   curl: how much strands curl   tidy: 0 messy → 1 combed
 //   frizz: restless jitter   swirl: a constant gentle vortex   tint: fur colour (rgb 0..1)
-const LOOK = { len: 1, bright: 1, curl: 1, tidy: 0, frizz: 0, swirl: 0, tint: [1, 1, 1] };
+//   size: body size   eye: eye size   lid: sleepy lids   brow: -1 determined … 1 soft/worried
+//   blush: rosy cheeks   smile: resting smile   acc: a signature accessory
+//   ('star' antenna, 'glasses', 'orbit' of sparks, 'heart', 'leaf')
+const LOOK = { len: 1, bright: 1, curl: 1, tidy: 0, frizz: 0, swirl: 0, tint: [1, 1, 1], size: 1, eye: 1, lid: 0, brow: 0, blush: 0, smile: 0, acc: null };
 
 export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(), look: look0 = null } = {}) {
   let look = { ...LOOK, ...(look0 || {}) };
@@ -548,8 +551,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const grip = drag && drag.moved && !drag.snapped ? 0.12 : 0;
     const cx = S / 2 + Math.sin(now / 32) * shakeT * S * 0.018 + pullX * S * grip;
     const cy = S / 2 + bob + m.lean * S * 0.02 + pullY * S * grip;
-    const R = S * 0.17 * (1 + breathe);
-    const L = S * 0.17 * m.len * look.len * (1 + puff * 0.18);
+    const R = S * 0.17 * look.size * (1 + breathe);
+    const L = S * 0.17 * m.len * look.len * look.size * (1 + puff * 0.18);
     // Left alone long enough, Halo gets bored and starts combing its fur.
     if (mood === 'idle' && !gesture && now - pointerSeen > 15000 && now - moodSince > 10000 && !reduced) {
       setState('bored');
@@ -958,6 +961,131 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   }
 
   /** What Halo wears on its head and body today. Drawn with the face, so it tilts too. */
+  /** The personality twin's signature accessory (look.acc). */
+  function drawPersona(ctx, now, S, cx, cy, sep, ex, ey) {
+    const acc = look.acc;
+    if (!acc) return;
+    const z = look.size;
+    const [r, g, b] = look.tint.map((c) => Math.round(150 + c * 105));
+    const glowAt = (x, y, rad, a = 1) => {
+      ctx.globalAlpha = a;
+      ctx.drawImage(glowSprite, x - rad, y - rad, rad * 2, rad * 2);
+      ctx.globalAlpha = 1;
+    };
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (acc === 'star') {
+      // a curly antenna with a glowing star: the imaginative one
+      const bx = cx - S * 0.02;
+      const by = cy - S * 0.2 * z;
+      const sway = Math.sin(now / 700) * S * 0.02;
+      const tx = bx + S * 0.05 + sway;
+      const ty = by - S * 0.13;
+      ctx.strokeStyle = 'rgba(8,8,10,0.85)';
+      ctx.lineWidth = S * 0.008;
+      ctx.beginPath();
+      ctx.moveTo(bx, by + S * 0.03);
+      ctx.bezierCurveTo(bx - S * 0.04, by - S * 0.04, bx + S * 0.08 + sway, by - S * 0.06, tx, ty);
+      ctx.stroke();
+      glowAt(tx, ty, S * 0.07, 0.9);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.strokeStyle = 'rgba(8,8,10,0.7)';
+      ctx.lineWidth = S * 0.004;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5 + now / 1400;
+        const rr = i % 2 ? S * 0.014 : S * 0.032;
+        ctx.lineTo(tx + Math.cos(a) * rr, ty + Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (acc === 'glasses') {
+      // round glasses: the organised one
+      const y = cy + ey;
+      const rad = S * 0.036 * look.eye;
+      ctx.strokeStyle = 'rgba(8,8,10,0.9)';
+      ctx.lineWidth = S * 0.008;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(cx + side * sep + ex, y, rad, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx - sep + rad + ex, y - S * 0.004);
+      ctx.quadraticCurveTo(cx + ex, y - S * 0.014, cx + sep - rad + ex, y - S * 0.004);
+      ctx.moveTo(cx - sep - rad + ex, y - S * 0.006);
+      ctx.lineTo(cx - sep - rad - S * 0.04 + ex, y - S * 0.016);
+      ctx.moveTo(cx + sep + rad + ex, y - S * 0.006);
+      ctx.lineTo(cx + sep + rad + S * 0.04 + ex, y - S * 0.016);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = S * 0.004;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(cx + side * sep + ex, y, rad * 0.75, -2.4, -1.7);
+        ctx.stroke();
+      }
+    } else if (acc === 'orbit') {
+      // sparks orbiting the head: the outgoing one
+      for (let i = 0; i < 4; i++) {
+        const a = now / 900 + (i * TAU) / 4;
+        const x = cx + Math.cos(a) * S * 0.33 * z;
+        const y = cy - S * 0.02 + Math.sin(a) * S * 0.1 * z;
+        const front = Math.sin(a) > -0.2;
+        glowAt(x, y, S * (front ? 0.05 : 0.03), front ? 0.95 : 0.4);
+        ctx.fillStyle = `rgba(${r},${g},${b},${front ? 1 : 0.5})`;
+        ctx.beginPath();
+        ctx.arc(x, y, S * (front ? 0.011 : 0.007), 0, TAU);
+        ctx.fill();
+      }
+    } else if (acc === 'heart') {
+      // a little heart floating up: the warm one
+      const t = (now / 2600) % 1;
+      const x = cx + S * 0.2 * z + Math.sin(t * TAU * 2) * S * 0.012;
+      const y = cy - S * 0.12 * z - t * S * 0.12;
+      const k = S * 0.022 * (0.7 + 0.3 * Math.sin(now / 260));
+      ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) * 5;
+      glowAt(x, y, S * 0.06, 0.7 * ctx.globalAlpha);
+      ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) * 5;
+      ctx.fillStyle = 'rgb(240,110,145)';
+      ctx.beginPath();
+      ctx.moveTo(x, y + k * 0.9);
+      ctx.bezierCurveTo(x - k * 1.4, y - k * 0.1, x - k * 0.6, y - k * 1.2, x, y - k * 0.4);
+      ctx.bezierCurveTo(x + k * 0.6, y - k * 1.2, x + k * 1.4, y - k * 0.1, x, y + k * 0.9);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (acc === 'leaf') {
+      // a calm little sprout on top: the steady one
+      const bx = cx + S * 0.01;
+      const by = cy - S * 0.2 * z;
+      const sway = Math.sin(now / 1500) * 0.12;
+      ctx.translate(bx, by);
+      ctx.rotate(sway);
+      ctx.strokeStyle = 'rgba(8,8,10,0.85)';
+      ctx.lineWidth = S * 0.007;
+      ctx.beginPath();
+      ctx.moveTo(0, S * 0.03);
+      ctx.lineTo(0, -S * 0.05);
+      ctx.stroke();
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(0, -S * 0.045);
+        ctx.rotate(side * 0.7);
+        ctx.fillStyle = 'rgb(140,215,150)';
+        ctx.strokeStyle = 'rgba(8,8,10,0.6)';
+        ctx.lineWidth = S * 0.004;
+        ctx.beginPath();
+        ctx.ellipse(side * S * 0.026, 0, S * 0.028, S * 0.013, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawAccessory(ctx, now, S, cx, cy) {
     if (!moment || moment === 'ramadan') return;
     ctx.save();
@@ -1208,9 +1336,10 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const ex = gaze.x * S * 0.05;
     const ey = gaze.y * S * 0.035 - S * 0.015;
     const sep = S * 0.07;
-    const ew = S * 0.05 * m.eye;
-    const open = (1 - blink * 0.92) * (1 - m.droop * 0.4) * (1 - m.lid * 0.85);
-    const eh = S * 0.066 * m.eye * open;
+    const ew = S * 0.05 * m.eye * look.eye;
+    const lid = Math.min(1, m.lid + look.lid);
+    const open = (1 - blink * 0.92) * (1 - m.droop * 0.4) * (1 - lid * 0.85);
+    const eh = S * 0.066 * m.eye * look.eye * open;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const side of [-1, 1]) {
@@ -1218,7 +1347,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       const y = cy + ey;
       // brows: raised, worried (inner ends up) and quizzical (one higher)
       const by = y - S * 0.066 * Math.max(0.75, m.eye) - m.browY * S * 0.026 - (side === 1 ? m.asym * S * 0.022 : 0);
-      const inner = m.browTilt * S * 0.014;
+      const inner = (m.browTilt + look.brow * 0.7) * S * 0.014;
       ctx.strokeStyle = ink;
       ctx.lineWidth = S * 0.0095;
       ctx.beginPath();
@@ -1253,7 +1382,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       ctx.beginPath();
       ctx.ellipse(x, y, ew / 2, Math.max(eh / 2, S * 0.004), 0, 0, TAU);
       ctx.fill();
-      if (m.lid > 0.15 && eh > S * 0.008) {
+      if (lid > 0.15 && eh > S * 0.008) {
         // heavy lid: a flat top edge across the eye
         ctx.strokeStyle = ink;
         ctx.lineWidth = S * 0.01;
@@ -1270,12 +1399,14 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       }
     }
     // Cheeks: two soft grey blushes when happy or shy
-    const blush = Math.max(happy, mood === 'shy' ? 1 : 0);
+    const blush = Math.max(happy, mood === 'shy' ? 1 : 0, look.blush);
     if (blush > 0.05) {
+      // grey on white fur; a rosy pink for a warm personality
+      const rc = look.blush > 0.3 ? '235,110,140' : '120,120,130';
       for (const side of [-1, 1]) {
         const g = ctx.createRadialGradient(cx + side * sep * 1.55 + ex, cy + ey + S * 0.04, 0, cx + side * sep * 1.55 + ex, cy + ey + S * 0.04, S * 0.035);
-        g.addColorStop(0, `rgba(120,120,130,${0.45 * blush})`);
-        g.addColorStop(1, 'rgba(120,120,130,0)');
+        g.addColorStop(0, `rgba(${rc},${0.5 * blush})`);
+        g.addColorStop(1, `rgba(${rc},0)`);
         ctx.fillStyle = g;
         ctx.fillRect(cx - S * 0.3, cy - S * 0.2, S * 0.6, S * 0.4);
       }
@@ -1348,8 +1479,17 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       ctx.moveTo(mx - S * 0.012, my);
       ctx.lineTo(mx + S * 0.01, my - S * 0.004);
       ctx.stroke();
+    } else if (look.smile > 0.15) {
+      // a resting smile, wider for a sunnier personality
+      const w = S * (0.014 + look.smile * 0.014);
+      ctx.lineWidth = S * 0.01;
+      ctx.beginPath();
+      ctx.moveTo(mx - w, my - S * 0.003);
+      ctx.quadraticCurveTo(mx, my + S * 0.02 * look.smile, mx + w, my - S * 0.003);
+      ctx.stroke();
     }
     drawAccessory(ctx, now, S, cx, cy);
+    drawPersona(ctx, now, S, cx, cy, sep, ex, ey);
     ctx.restore();
   }
 
