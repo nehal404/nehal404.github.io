@@ -1,21 +1,6 @@
 import './skills.css';
+import { SKILLS } from '../../data/skills.js';
 
-const SKILLS = [
-  { name: 'Computer Vision', size: 90, description: 'Expert in YOLO models for object detection and segmentation. Trained YOLOv8-seg for strawberry health detection with 92% accuracy and YOLOv11n for urine analysis with 89% mAP@0.5.', proficiency: 95, experience: 'Led multiple CV projects including RoboDoc AI diagnostic tool with 430K images detecting 140 diseases at 95% accuracy. Specialized in medical imaging and agricultural applications.' },
-  { name: 'Python', size: 85, description: 'Advanced Python programming for AI/ML, desktop applications, and data processing. Proficient in TensorFlow, PyTorch, OpenCV, NumPy, SciPy, and PyQt.', proficiency: 92, experience: 'Developed RoboDoc V5 desktop version, built custom G-code-free slicer reducing bioprinting time by 80%, and multiple AI model deployments.' },
-  { name: 'Deep Learning', size: 88, description: 'Expert in neural networks, transformers, and model optimization. Specialized in medical AI, computer vision, and NLP applications.', proficiency: 90, experience: 'Trained models achieving 94% accuracy in plant disease detection, managed class imbalance using augmentation and active learning techniques.' },
-  { name: 'YOLO', size: 80, description: 'Specialized in YOLO architectures for real-time object detection and segmentation. Experience with YOLOv8-seg and YOLOv11n deployments.', proficiency: 93, experience: 'Successfully deployed YOLO models in production environments including Raspberry Pi 4 deployment and real-time agricultural monitoring systems.' },
-  { name: 'Model Deployment', size: 75, description: 'Expert in deploying AI models to edge devices and production environments. Experience with Raspberry Pi, mobile platforms, and desktop applications.', proficiency: 88, experience: 'Deployed YOLOv11n on Raspberry Pi 4, developed mobile app using Flutter with MCP, and created desktop applications for hospital use.' },
-  { name: 'Flutter & Dart', size: 70, description: 'Mobile app development using Flutter framework. Built RoboDoc V6 mobile application with AI diagnostic capabilities.', proficiency: 82, experience: 'Led development of RoboDoc V6 mobile app version using Flutter and model context protocol (MCP) for medical diagnostics.' },
-  { name: 'Embedded Systems', size: 78, description: 'Hardware programming with Raspberry Pi, Arduino, and ESP microcontrollers for IoT and AI edge computing applications.', proficiency: 85, experience: 'Deployed AI models on Raspberry Pi 4, developed IoT solutions for agricultural monitoring, and prototyped embedded AI systems.' },
-  { name: '3D Design & Printing', size: 72, description: '3D modeling with Blender, slicing with Cura, and expertise in FDM/DLP printing technologies. Specialized in bioprinting applications.', proficiency: 80, experience: 'Collaborated on open-source MNN Slicer, led bioprinting workshops at Istanbul Gelişim University, and assembled custom DIY 3D bioprinters.' },
-  { name: 'Biotech AI', size: 95, description: 'Intersection of biotechnology and artificial intelligence. Published first-author research on "The Role of Agentic AI in Biotechnology".', proficiency: 94, experience: 'Bachelor in Biotechnology with AI specialization, published in IJBRI, developed AI robotic pollinator raising yield by 30%, and algae-based CO2 reduction systems.' },
-  { name: 'Medical AI', size: 85, description: 'AI applications in healthcare and medical diagnostics. Developed RoboDoc series for disease detection and surgical precision.', proficiency: 91, experience: 'Built RoboDoc AI diagnostic tool, developed RoboDoc-S with finetuned SAM model for surgical precision, won multiple medical AI competitions.' },
-  { name: 'Data Science', size: 77, description: 'Data analysis, augmentation, and processing for machine learning applications. Expert in handling large datasets and class imbalance.', proficiency: 84, experience: 'Managed 430K image datasets, implemented data augmentation techniques, collected and labeled real production data for training models.' },
-  { name: 'Research & Innovation', size: 82, description: 'Research methodology, innovation in biotech-AI intersection, and academic publishing. Strong background in undergraduate research.', proficiency: 89, experience: 'Undergraduate Research Assistant, published first-author paper in IJBRI, won 15+ innovation awards including Best Innovative Idea at IEEE competition.' },
-  { name: 'Leadership', size: 75, description: 'Team leadership, project management, and public speaking. Led workshops, managed development teams, and presented to government officials.', proficiency: 87, experience: 'Led RoboDoc development team, conducted workshops at Istanbul Gelişim University, presented projects to Prime Minister, managed multiple concurrent projects.' },
-  { name: 'Problem Solving', size: 73, description: 'Analytical thinking and innovative solution development. Expertise in tackling complex biotechnology and AI challenges.', proficiency: 90, experience: 'Solved agricultural yield problems with AI pollinator, addressed CO2 reduction with algae systems, innovated bioprinting efficiency improvements.' },
-];
 
 class LakeParticle {
   constructor(x, y) {
@@ -206,8 +191,8 @@ class SkillSphere {
     this.vx *= 0.98;
     this.vy *= 0.99;
 
-    this.element.style.left = `${this.x}px`;
-    this.element.style.top = `${this.y}px`;
+    // transform (compositor-only) instead of left/top, which forced a layout per frame.
+    this.element.style.transform = `translate3d(${this.x}px, ${this.y}px, 0)`;
   }
 }
 
@@ -321,19 +306,31 @@ export function mount(container) {
     animationId = requestAnimationFrame(animate);
   }
 
+  // Mobile browsers fire `resize` when the address bar shows/hides during scroll; only
+  // rebuild the lake when the width really changes, otherwise it reset mid-scroll.
+  let lastWidth = window.innerWidth;
   const onResize = () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
     resizeCanvas();
     initParticles();
     positionSpheresInitially();
   };
-  const onMouseMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; };
+  // Canvas coordinates, not viewport coordinates (they differ once the section is
+  // partly scrolled).
+  const onMouseMove = (e) => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left;
+    mouse.y = e.clientY - r.top;
+  };
   // Touch just updates the repulsion point — no preventDefault, so the page still
   // scrolls normally while a visitor's finger is over the skill lake.
   const onTouchMove = (e) => {
     const touch = e.touches[0];
     if (!touch) return;
-    mouse.x = touch.clientX;
-    mouse.y = touch.clientY;
+    const r = canvas.getBoundingClientRect();
+    mouse.x = touch.clientX - r.left;
+    mouse.y = touch.clientY - r.top;
     mouse.moving = true;
     mouse.stillTimer = 0;
   };
@@ -348,7 +345,7 @@ export function mount(container) {
     activate: () => {
       if (running) return;
       running = true;
-      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mousemove', onMouseMove, { passive: true });
       document.addEventListener('touchstart', onTouchMove, { passive: true });
       document.addEventListener('touchmove', onTouchMove, { passive: true });
       animate();

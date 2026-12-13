@@ -1,72 +1,116 @@
-/* Ported from legacy/css/mainpage.css, scoped under .about-hero instead of
-   body/.container so it composes safely inside the single-page shell. */
+/* About hero. One fluid grid instead of per-breakpoint pixel offsets:
+   desktop  = photo | (name + bio)
+   narrow   = name / photo / bio, stacked and centered. */
 
 .about-hero {
   width: 100%;
-  height: 100%;
   min-height: 100vh;
+  min-height: 100svh;
+  max-width: 1320px;
+  margin: 0 auto;
+  /* Right padding keeps content clear of the fixed section dots. */
+  padding: 72px clamp(56px, 6vw, 88px) 0 clamp(16px, 4vw, 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  grid-template-areas: 'photo text';
+  align-items: end;
+  column-gap: clamp(24px, 4vw, 64px);
+  box-sizing: border-box;
+}
+
+.about-hero .hero-photo {
+  grid-area: photo;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-self: end;
+}
+
+/* Soft light behind the cutout so it doesn't look pasted onto pure black. */
+.about-hero .hero-photo::before {
+  content: '';
+  position: absolute;
+  inset: 12% 8% 0;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.09), transparent);
+  z-index: 0;
+}
+
+.about-hero .hero-photo img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100svh - 72px);
+  /* Fade the flat bottom edge of the cutout into the page. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+}
+
+.about-hero .hero-text {
+  grid-area: text;
+  align-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  position: relative;
+  gap: clamp(8px, 2vh, 24px);
+  padding-bottom: 6vh;
 }
 
+.about-hero .hero-name {
+  margin: 0;
+  width: 100%;
+}
+
+/* The canvas is sized by CSS; the particle engine reads its box and picks a one-line
+   or stacked layout from the aspect ratio, so the name always fits. */
 .about-hero .particle-canvas {
-  position: absolute;
-  top: -5vh;
-  left: 15vw;
-  width: 100vw;
-  height: 100vh;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.about-hero .profile-section {
-  display: flex;
-  align-items: center;
-  gap: 60px;
-  z-index: 2;
-  position: relative;
-}
-
-.about-hero .profile-image {
-  width: 550px;
-  height: 650px;
-  object-fit: cover;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3.4 / 1;
+  touch-action: pan-y;
 }
 
 .about-hero .bio {
-  max-width: 700px;
-  font-size: 20px;
-  line-height: 2;
-  color: #ccc;
-  transform: translateY(70px);
+  margin: 0;
+  max-width: 620px;
+  font-size: clamp(15px, 1.25vw, 19px);
+  line-height: 1.85;
+  color: #c9c9c9;
   text-align: center;
 }
 
-@media (max-width: 1024px) {
-  .about-hero { justify-content: flex-start; padding-top: 40px; }
-  .about-hero .particle-canvas { left: 0; top: -14vh; width: 100vw; height: 100vh; }
-  .about-hero .profile-section { flex-direction: column; gap: 0px; }
-  .about-hero .profile-image { width: 550px; height: 550px; }
-  .about-hero .bio { font-size: 22px; padding: 0 10px; transform: translateY(0px); }
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-@media (max-width: 768px) {
-  .about-hero { justify-content: flex-start; padding-top: 40px; }
-  .about-hero .particle-canvas { left: 0; top: -14vh; width: 100vw; height: 100vh; }
-  .about-hero .profile-section { flex-direction: column; }
-  .about-hero .profile-image { width: 300px; height: 400px; }
-  .about-hero .bio { font-size: 20px; padding: 0 10px; transform: translateY(0px); }
+@media (max-width: 899px) {
+  .about-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'name' 'photo' 'bio';
+    align-items: start;
+    justify-items: center;
+    row-gap: 12px;
+    padding-top: 64px;
+    padding-bottom: 32px;
+  }
+  /* Flatten .hero-text so its children join the outer grid in the order above. */
+  .about-hero .hero-text { display: contents; }
+  .about-hero .hero-name { grid-area: name; max-width: 640px; }
+  .about-hero .bio { grid-area: bio; }
+  .about-hero .hero-photo img {
+    width: min(78vw, 380px);
+    max-height: 52svh;
+    object-fit: contain;
+  }
 }
 
-@media (max-width: 425px) {
-  .about-hero .profile-section { margin-top: 10vh; }
-  .about-hero .bio { font-size: 15px; }
-}
-
-@media (max-width: 400px) {
-  .about-hero .particle-canvas { top: -10vh; left: 10vw; width: 80vw; height: 80vh; }
-  .about-hero .bio { transform: translateY(0px); }
+@media (max-width: 599px) {
+  .about-hero .particle-canvas { aspect-ratio: 1.7 / 1; }
 }
