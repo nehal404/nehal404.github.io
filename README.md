@@ -171,7 +171,13 @@ boop, pet, hug (long press), stretch/release/snap (dragging the fur), spin, shak
 lines typed out while the mouth moves, thoughts while an answer loads, idle nudges that
 alternate between "ask this" (with a button) and play challenges ("stretch my fur, gently!"),
 and reactions to gestures, typing, tools and errors. Pull the fur too far and it gets angry.
-To add a line or challenge, edit the lists in that file. The chat sets its state (`idle`, `listening`, `thinking`, `speaking`, `happy`,
+To add a line or challenge, edit the lists in that file.
+
+`src/features/halo/HaloVoice.js` is its audible voice: high-pitched creature babble synthesized
+with the Web Audio API (chirpy syllables through vowel filters, a breath of noise for fuzz,
+pitch and speed set by mood, questions rising). Gestures have their own sounds (boop pip,
+petting purr, snap boing). It is off until the visitor turns it on (the speaker button by
+Halo, or when Halo offers), and the choice is remembered. The chat sets its state (`idle`, `listening`, `thinking`, `speaking`, `happy`,
 `error`) and calls `pulse()` for each streamed chunk; it only animates while the section
 is on screen.
 
