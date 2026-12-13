@@ -1,19 +1,81 @@
-// Skill Lake bubbles. `size` = bubble diameter weight, `proficiency` = 0-100 bar.
+// Toolkit: skills grouped by what they're for. Each tool lists the projects it was used
+// in (titles must match src/data/projects.js exactly, so the "Open" buttons work) and an
+// optional one-line `note` with evidence. Facts come from the CV; keep them in sync.
 
-export const SKILLS = [
-  { name: 'Computer Vision', size: 90, description: 'Expert in YOLO models for object detection and segmentation. Trained YOLOv8-seg for strawberry health detection with 92% IoU and YOLOv11n for urine analysis with 89% mAP@0.5.', proficiency: 95, experience: 'Led multiple CV projects including RoboDoc AI diagnostic tool with 430K images across 155 disease categories at 95% diagnostic performance. Specialized in medical imaging and agricultural applications.' },
-  { name: 'Python', size: 85, description: 'Advanced Python programming for AI/ML, desktop applications, and data processing. Proficient in TensorFlow, PyTorch, OpenCV, NumPy, SciPy, and PyQt.', proficiency: 92, experience: 'Developed RoboDoc V5 desktop version, built custom G-code-free slicer reducing bioprinting time by 80%, and multiple AI model deployments.' },
-  { name: 'Deep Learning', size: 88, description: 'Expert in neural networks, transformers, and model optimization. Specialized in medical AI, computer vision, and NLP applications.', proficiency: 90, experience: 'Trained models achieving 94% accuracy in plant disease detection, managed class imbalance using augmentation and active learning techniques.' },
-  { name: 'YOLO', size: 80, description: 'Specialized in YOLO architectures for real-time object detection and segmentation. Experience with YOLOv8-seg and YOLOv11n deployments.', proficiency: 93, experience: 'Successfully deployed YOLO models in production environments including Raspberry Pi 4 deployment and real-time agricultural monitoring systems.' },
-  { name: 'Model Deployment', size: 75, description: 'Expert in deploying AI models to edge devices and production environments. Experience with Raspberry Pi, mobile platforms, and desktop applications.', proficiency: 88, experience: 'Deployed YOLOv11n on Raspberry Pi 4, developed mobile app using Flutter with MCP, and created desktop applications for hospital use.' },
-  { name: 'Flutter & Dart', size: 70, description: 'Mobile app development using Flutter framework. Built RoboDoc V6 mobile application with AI diagnostic capabilities.', proficiency: 82, experience: 'Led development of RoboDoc V6 mobile app version using Flutter and model context protocol (MCP) for medical diagnostics.' },
-  { name: 'Embedded Systems', size: 78, description: 'Hardware programming with Raspberry Pi, Arduino, and ESP microcontrollers for IoT and AI edge computing applications.', proficiency: 85, experience: 'Deployed AI models on Raspberry Pi 4, developed IoT solutions for agricultural monitoring, and prototyped embedded AI systems.' },
-  { name: '3D Design & Printing', size: 72, description: '3D modeling with Blender, slicing with Cura, and expertise in FDM/DLP printing technologies. Specialized in bioprinting applications.', proficiency: 80, experience: 'Collaborated on open-source MNN Slicer, led bioprinting workshops at Istanbul Gelişim University, and assembled custom DIY 3D bioprinters.' },
-  { name: 'Biotech AI', size: 95, description: 'Intersection of biotechnology and artificial intelligence. Published first-author research on "The Role of Agentic AI in Biotechnology".', proficiency: 94, experience: 'BSc in Biotechnology (MSA), now an MSc in Computer Science at AUC; first-author paper in IJBRI, developed AI robotic pollinator raising yield by 30%, and algae-based CO2 reduction systems.' },
-  { name: 'Medical AI', size: 85, description: 'AI applications in healthcare and medical diagnostics. Developed RoboDoc series for disease detection and surgical precision.', proficiency: 91, experience: 'Built RoboDoc AI diagnostic tool, developed RoboDoc-S with finetuned SAM model for surgical precision, won multiple medical AI competitions.' },
-  { name: 'LLMs & RAG', size: 80, description: 'Building LLM applications with Groq-hosted models, retrieval-augmented generation (RAG), Sentence-Transformers embeddings and BM25 search.', proficiency: 85, experience: 'Built an AI recruitment workflow and a matching engine that scores 2,483 real resumes against 72 job descriptions for a large healthcare group; built the AI assistant on this portfolio.' },
-  { name: 'Data Science', size: 77, description: 'Data analysis, augmentation, and processing for machine learning applications. Expert in handling large datasets and class imbalance.', proficiency: 84, experience: 'Processed 451,185 healthcare claims records across 7 regional files, managed 430K-image datasets, and collected and labeled real production data for training models.' },
-  { name: 'Research & Innovation', size: 82, description: 'Research methodology, innovation in biotech-AI intersection, and academic publishing. Strong background in undergraduate research.', proficiency: 89, experience: 'Research Assistant at the MSA Prototyping Lab (10+ prototypes), first-author paper in IJBRI, and multiple innovation awards including Best Innovative Idea at IEEE Zewail APPX.' },
-  { name: 'Leadership', size: 75, description: 'Team leadership, project management, and public speaking. Led workshops, managed development teams, and presented to government officials.', proficiency: 87, experience: 'Led RoboDoc development team, conducted workshops at Istanbul Gelişim University, presented projects to Prime Minister, managed multiple concurrent projects.' },
-  { name: 'Problem Solving', size: 73, description: 'Analytical thinking and innovative solution development. Expertise in tackling complex biotechnology and AI challenges.', proficiency: 90, experience: 'Solved agricultural yield problems with AI pollinator, addressed CO2 reduction with algae systems, innovated bioprinting efficiency improvements.' },
-];
+export const TOOLKIT = {
+  index: '04',
+  label: 'Toolkit',
+  title: 'The tools behind <em class="serif-accent">the work</em>.',
+  hint: 'Pick any tool to see where I used it.',
+  groups: [
+    {
+      name: 'Automation & agents',
+      line: 'Workflows and agents that run business processes end to end.',
+      tools: [
+        { name: 'n8n', projects: ['AI Automation'] },
+        { name: 'Make', projects: ['AI Automation'] },
+        { name: 'Zapier', projects: ['AI Automation'] },
+        { name: 'LangChain', projects: ['AI Automation'] },
+        { name: 'LangGraph', projects: ['AI Automation'] },
+        { name: 'APIs & webhooks', projects: ['AI Automation', 'This portfolio'] },
+        { name: 'Google Workspace', projects: ['AI Automation'] },
+        { name: 'Airtable', projects: ['AI Automation'] },
+        { name: 'Tool-calling agents', projects: ['This portfolio', 'AI Automation'], note: 'Halo, the agent on this site, opens projects, checks role fit and takes messages.' },
+      ],
+    },
+    {
+      name: 'LLMs & retrieval',
+      line: 'Language models that read, match and explain, grounded in real data.',
+      tools: [
+        { name: 'OpenAI API', projects: ['AI Automation'] },
+        { name: 'Claude API', projects: ['AI Automation'] },
+        { name: 'Groq LLMs', projects: ['AI Recruitment Automation', 'This portfolio'], note: 'Structured CV extraction, the mock interviewer and Halo all run on Groq.' },
+        { name: 'RAG', projects: ['AI Recruitment Automation'] },
+        { name: 'Sentence-Transformers', projects: ['AI Recruitment Automation'], note: 'Embeddings for the hybrid candidate matching.' },
+        { name: 'BM25', projects: ['AI Recruitment Automation'], note: 'Keyword half of the hybrid search.' },
+        { name: 'Fairlearn', projects: ['AI Recruitment Automation'], note: 'The 4/5ths bias audit on every shortlist.' },
+      ],
+    },
+    {
+      name: 'Computer vision & deep learning',
+      line: 'Models that see: diagnosis, detection and segmentation, from lab to edge.',
+      tools: [
+        { name: 'PyTorch', projects: ['RoboDoc'] },
+        { name: 'TensorFlow', projects: ['RoboDoc', 'Smart Collar'] },
+        { name: 'YOLOv8', projects: ['Orion AI', 'PolliBotics'], note: 'YOLOv8-seg reached 92% IoU on strawberry health.' },
+        { name: 'OpenCV', projects: ['RoboDoc', 'Orion AI'] },
+        { name: 'SAM', projects: ['RoboDoc'], note: 'Fine-tuned for RoboDoc-S, the surgical model.' },
+        { name: 'ResNet', projects: ['Smart Collar'] },
+        { name: 'Data augmentation', projects: ['RoboDoc'], note: '430K medical images across 155 disease categories.' },
+        { name: 'Data labeling', projects: ['Orion AI'] },
+      ],
+    },
+    {
+      name: 'Software & deployment',
+      line: 'Shipping it: apps, APIs and models running where people use them.',
+      tools: [
+        { name: 'Python', projects: ['AI Automation', 'AI Recruitment Automation', 'RoboDoc', 'Orion AI', 'PolliBotics', 'MNN-Slicer', 'Smart Collar'] },
+        { name: 'FastAPI', projects: ['AI Recruitment Automation'] },
+        { name: 'Next.js', projects: ['AI Recruitment Automation'] },
+        { name: 'JavaScript', projects: ['This portfolio'] },
+        { name: 'WebGL', projects: ['This portfolio'] },
+        { name: 'Flutter', projects: ['RoboDoc'], note: 'The RoboDoc mobile app.' },
+        { name: 'Docker', projects: ['AI Recruitment Automation'] },
+        { name: 'Edge deployment', projects: ['Orion AI'] },
+      ],
+    },
+    {
+      name: 'Hardware & prototyping',
+      line: 'Building the physical thing too: robots, sensors and printers.',
+      tools: [
+        { name: 'Robotics', projects: ['PolliBotics'] },
+        { name: 'ESP32', projects: ['Smart Collar'] },
+        { name: 'Arduino', projects: ['Smart Collar'] },
+        { name: 'Hardware integration', projects: ['Oxygreen'] },
+        { name: 'Blender', projects: ['Oxygreen'] },
+        { name: '3D printing', projects: ['Oxygreen', 'MNN-Slicer'] },
+        { name: 'Bioprinting', projects: ['MNN-Slicer'], note: 'A G-code-free slicer that cut print time by 80%.' },
+      ],
+    },
+  ],
+};

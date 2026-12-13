@@ -1,265 +1,191 @@
-/* Ported from legacy/css/awards.css. The old `body { overflow-y:hidden; height:100vh }`
-   rule (needed only because Awards lived in its own iframe document) is dropped — the
-   shared .section rule in app/global.css already gives this section a full viewport. */
+/* Recognition: awards grouped by year; rows open into the story with a photo. */
 
-.awards-section {
+.rec {
   position: relative;
-  background: #000;
   width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: calc(var(--nav-h) + 6vh) var(--gutter) 12vh;
 }
 
-.awards-container {
+/* ---- Header ------------------------------------------------------------------- */
+
+.rec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label label' 'title stats';
+  align-items: end;
+  row-gap: clamp(16px, 2.5vh, 28px);
+  column-gap: 48px;
+  margin-bottom: clamp(48px, 8vh, 96px);
+}
+.rec-label { grid-area: label; display: flex; gap: 16px; }
+.rec-label span { color: var(--fg); }
+.rec-heading {
+  grid-area: title;
+  font-size: var(--t-statement);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  max-width: 15ch;
+}
+.rec-heading .serif-accent { font-size: 1.12em; text-shadow: 0 0 24px rgba(255, 255, 255, 0.55); }
+
+.rec-stats { grid-area: stats; display: flex; gap: clamp(24px, 3vw, 56px); }
+.rec-stats > div { display: flex; flex-direction: column-reverse; gap: 6px; }
+.rec-stat {
+  font-size: var(--t-number);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.35);
+}
+
+/* ---- Years ---------------------------------------------------------------------- */
+
+.rec-year { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 10fr); column-gap: clamp(16px, 2vw, 32px); }
+.rec-year + .rec-year { margin-top: clamp(40px, 7vh, 72px); }
+
+.rec-year-label {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow: hidden;
+  top: calc(var(--nav-h) + 20px);
+  align-self: start;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0 20px;
-  gap: 24px;
+  gap: 6px;
+  padding-top: 18px;
+  font-weight: 400;
+}
+.rec-year-label > span:first-child {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(40px, 3vw + 12px, 72px);
+  line-height: 0.9;
+  letter-spacing: 0;
 }
 
-.section-title {
-  position: absolute;
-  top: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 2.5rem;
-  font-weight: bold;
-  color: #fff;
-  z-index: 100;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
-  letter-spacing: 2px;
-  text-align: center;
-}
+.rec-list { list-style: none; border-bottom: 1px solid var(--line); }
+.rec-item { border-top: 1px solid var(--line); }
 
-.timeline-wrapper {
+.rec-row {
+  all: unset;
+  box-sizing: border-box;
   width: 100%;
-  height: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: visible;
-  max-width: 100vw;
-}
-
-.awards-carousel {
-  --items: 11;
-  --carousel-duration: 30s;
-  --carousel-width: min(92vw, 1200px);
-  --carousel-item-width: 18rem;
-  --carousel-item-height: 24rem;
-  --carousel-item-gap: 1.2rem;
-  position: relative;
-  width: var(--carousel-width);
-  height: var(--carousel-item-height);
-  overflow: clip;
-  -webkit-mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent);
-  mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent);
-}
-
-.awards-carousel.paused > .award-card { animation-play-state: paused; }
-@media (hover: hover) and (pointer: fine) {
-  .awards-carousel:hover > .award-card { animation-play-state: paused; }
-}
-@media (hover: none) {
-  .awards-carousel:hover > .award-card { animation-play-state: running; }
-}
-
-.awards-carousel .award-card {
-  position: absolute;
-  top: 0;
-  left: calc(100% + var(--carousel-item-gap));
-  width: var(--carousel-item-width);
-  height: var(--carousel-item-height);
-  background: rgba(20, 20, 20, 0.15);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 15px;
-  padding: 24px 18px;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(10px);
-  overflow: hidden;
-  will-change: transform;
-  animation-name: awards-marquee;
-  animation-duration: var(--carousel-duration);
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  animation-delay: calc((var(--carousel-duration) / var(--items)) * var(--i) * -1);
-}
-
-.awards-carousel .award-card:nth-child(1) { --i: 0; }
-.awards-carousel .award-card:nth-child(2) { --i: 1; }
-.awards-carousel .award-card:nth-child(3) { --i: 2; }
-.awards-carousel .award-card:nth-child(4) { --i: 3; }
-.awards-carousel .award-card:nth-child(5) { --i: 4; }
-.awards-carousel .award-card:nth-child(6) { --i: 5; }
-.awards-carousel .award-card:nth-child(7) { --i: 6; }
-.awards-carousel .award-card:nth-child(8) { --i: 7; }
-.awards-carousel .award-card:nth-child(9) { --i: 8; }
-.awards-carousel .award-card:nth-child(10){ --i: 9; }
-.awards-carousel .award-card:nth-child(11){ --i: 10; }
-
-@keyframes awards-marquee {
-  100% {
-    transform: translateX(calc((var(--items) * (var(--carousel-item-width) + var(--carousel-item-gap))) * -1));
-  }
-}
-
-.award-icon {
-  width: 140px;
-  height: 110px;
-  margin: 0 auto 24px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: transparent;
-  position: relative;
-}
-
-.award-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 10px;
-  position: relative;
-  z-index: 1;
-}
-
-.award-date {
-  color: #bbb;
-  font-size: 0.9rem;
-  font-weight: bold;
-  margin-bottom: 15px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  border-bottom: 1px solid #333;
-  padding-bottom: 10px;
-}
-
-.award-title {
-  font-size: 1.4rem;
-  font-weight: bold;
-  margin-bottom: 15px;
-  color: #fff;
-  line-height: 1.3;
-}
-
-.award-event {
-  color: #999;
-  font-size: 1rem;
-  font-weight: 600;
-  margin-bottom: 20px;
-  line-height: 1.4;
-}
-
-.award-description {
-  color: #777;
-  font-size: 0.9rem;
-  line-height: 1.6;
-  margin-bottom: 15px;
-}
-
-.award-value {
-  color: #fff;
-  font-weight: bold;
-  margin-top: 15px;
-  padding: 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.progress-indicator {
-  position: absolute;
-  bottom: 50px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 10px;
-  z-index: 50;
-}
-
-.progress-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #333;
-  border: 1px solid #555;
-  transition: all 0.3s ease;
   cursor: pointer;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 90px 140px 24px;
+  align-items: center;
+  column-gap: clamp(12px, 1.6vw, 28px);
+  padding: clamp(16px, 2.2vh, 24px) 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.rec-row:focus-visible { outline: 1px solid var(--fg); outline-offset: 4px; }
+
+/* The place, set like a medal: 1st and "Best" glow. */
+.rec-place {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(26px, 1.2vw + 16px, 38px);
+  line-height: 1;
+  color: var(--fg-2);
+}
+.is-top .rec-place { color: var(--fg); text-shadow: 0 0 18px rgba(255, 255, 255, 0.7), 0 0 42px rgba(255, 255, 255, 0.25); }
+
+.rec-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rec-title {
+  font-size: clamp(18px, 0.8vw + 13px, 24px);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  transition: transform 0.6s var(--ease-out), text-shadow 0.6s var(--ease-out);
+}
+.rec-event { color: var(--fg-2); font-size: 14px; line-height: 1.45; }
+.rec-project { text-align: right; color: var(--fg-2); }
+
+.rec-toggle { position: relative; width: 14px; height: 14px; justify-self: end; }
+.rec-toggle::before,
+.rec-toggle::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--fg);
+  transition: transform 0.5s var(--ease-out);
+}
+.rec-toggle::after { transform: rotate(90deg); }
+.is-open .rec-toggle::after { transform: rotate(0deg); }
+
+@media (hover: hover) and (pointer: fine) {
+  .rec:has(.rec-list:hover) .rec-row { opacity: 0.38; }
+  .rec .rec-row:hover,
+  .rec .is-open .rec-row { opacity: 1; }
+  .rec-row:hover .rec-title { transform: translateX(10px); text-shadow: 0 0 18px rgba(255, 255, 255, 0.4); }
 }
 
-.progress-dot.active {
-  background: #fff;
-  border-color: #fff;
-  transform: scale(1.2);
-}
+/* ---- Panel ---------------------------------------------------------------------- */
 
-.noise-overlay {
+.rec-panel { height: 0; overflow: hidden; }
+.rec-panel-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  column-gap: clamp(20px, 3vw, 48px);
+  padding: 4px 0 clamp(24px, 4vh, 40px) calc(72px + clamp(12px, 1.6vw, 28px));
+}
+.rec-media {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #070707;
+  align-self: start;
+}
+.rec-media img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.rec-story { display: flex; flex-direction: column; gap: 14px; color: var(--fg-2); line-height: 1.65; }
+.rec-value { color: var(--fg); font-size: var(--t-lead); letter-spacing: -0.01em; }
+.rec-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.rec-links .btn { height: 42px; padding: 0 18px; }
+
+/* ---- Floating photo ------------------------------------------------------------- */
+
+.rec-preview {
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
-  bottom: 0;
-  opacity: 0.03;
+  width: 240px;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
   pointer-events: none;
-  background-image:
-    radial-gradient(circle at 25% 25%, #fff 1px, transparent 1px),
-    radial-gradient(circle at 75% 75%, #fff 1px, transparent 1px);
-  background-size: 100px 100px;
-  background-position: 0 0, 50px 50px;
-  animation: awards-noise-move 20s linear infinite;
+  visibility: hidden;
+  z-index: 3;
+  box-shadow: 0 0 40px rgba(255, 255, 255, 0.08);
 }
+.rec-preview img { width: 100%; height: 100%; object-fit: cover; }
 
-@keyframes awards-noise-move {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(100px, 100px); }
-}
+/* ---- Small screens -------------------------------------------------------------- */
 
-.youtube-badge {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  background: rgba(0,0,0,0.12);
-  border-radius: 50%;
-  padding: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
-  transition: box-shadow 0.2s;
-}
-
-.award-icon a:hover .youtube-badge {
-  box-shadow: 0 4px 16px rgba(255,0,0,0.25);
+@media (max-width: 899px) {
+  .rec-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'label' 'title' 'stats'; align-items: start; }
+  .rec-stats { gap: 28px; }
+  .rec-year { grid-template-columns: minmax(0, 1fr); }
+  .rec-year-label { position: static; flex-direction: row; align-items: baseline; gap: 12px; padding: 0 0 12px; }
+  .rec-row {
+    grid-template-columns: 52px minmax(0, 1fr) 18px;
+    grid-template-areas: 'place main toggle' '. meta toggle';
+    row-gap: 8px;
+    align-items: start;
+  }
+  .rec-place { grid-area: place; padding-top: 2px; }
+  .rec-main { grid-area: main; }
+  .rec-date { grid-area: meta; }
+  .rec-project { display: none; }
+  .rec-toggle { grid-area: toggle; margin-top: 8px; }
+  .rec-panel-inner { grid-template-columns: minmax(0, 1fr); row-gap: 16px; padding-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .award-card, .progress-dot { transition: none; }
-  .awards-container, .award-card { backdrop-filter: none; }
-}
-
-@media (max-width: 768px) {
-  .section-title { font-size: 2rem; top: 120px; }
-  .awards-container { padding: 0 10px; }
-  .award-card { padding: 15px 12px; }
-  .award-icon { width: 80px; height: 65px; margin: 0 auto 12px; }
-  .award-date { font-size: 0.75rem; margin-bottom: 8px; padding-bottom: 6px; }
-  .award-title { font-size: 1rem; margin-bottom: 8px; line-height: 1.2; }
-  .award-event { font-size: 0.8rem; margin-bottom: 10px; line-height: 1.3; }
-  .award-description { font-size: 0.75rem; margin-bottom: 8px; line-height: 1.4; }
-  .award-value { font-size: 0.8rem; margin-top: 8px; padding: 6px; }
-  .progress-indicator { bottom: 50px; }
-  .progress-dot { width: 8px; height: 8px; }
-  .youtube-badge { padding: 1px; left: 5px; }
-  .youtube-badge svg { width: 16px; height: 16px; }
+  .rec-row, .rec-title { transition: none; }
 }
