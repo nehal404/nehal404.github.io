@@ -29,26 +29,60 @@ export function scoreQuest(answers, choices) {
   return out;
 }
 
-/** How the visitor's Halo looks, from their scores. */
+// Each end of each trait has its own colour and (for some) a signature accessory. The two
+// strongest ends decide the colour; the strongest one with an accessory gives it.
+const POLES = {
+  'O+': { rgb: [0.72, 0.55, 1], acc: 'star', en: 'violet light and a star antenna: your imagination', ar: 'نور بنفسجي وأنتينا بنجمة: خيالك' },
+  'O-': { rgb: [1, 0.86, 0.62], acc: null, en: 'warm sand light: your practical side', ar: 'نور رملي دافي: جانبك العملي' },
+  'C+': { rgb: [0.5, 0.78, 1], acc: 'glasses', en: 'sky-blue light and round glasses: you like things organised', ar: 'نور سماوي ونضارة مدوّرة: بتحب الحاجة تبقى منظمة' },
+  'C-': { rgb: [1, 0.62, 0.42], acc: null, en: 'coral light: you go with the flow', ar: 'نور مرجاني: بتمشي مع اللحظة' },
+  'E+': { rgb: [1, 0.8, 0.36], acc: 'orbit', en: 'golden light and orbiting sparks: you light up a room', ar: 'نور دهبي وشرارات بتلف حواليك: بتنوّر أي مكان' },
+  'E-': { rgb: [0.7, 0.76, 1], acc: null, en: 'moonlight blue: you recharge in quiet', ar: 'نور أزرق زي القمر: بتشحن طاقتك في الهدوء' },
+  'A+': { rgb: [1, 0.56, 0.72], acc: 'heart', en: 'rose light and a floating heart: your warmth', ar: 'نور وردي وقلب طاير: حنيّتك' },
+  'A-': { rgb: [0.5, 0.95, 1], acc: null, en: 'icy cyan and determined brows: you say it straight', ar: 'نور سماوي تلجي وحواجب جد: بتقول الكلام على طول' },
+  'N+': { rgb: [0.95, 0.6, 1], acc: null, en: 'big eyes and frizzy fur: you feel things deeply', ar: 'عيون كبيرة وفرو منكوش: بتحس بالحاجات من جوّه' },
+  'N-': { rgb: [0.62, 0.95, 0.62], acc: 'leaf', en: 'a calm green sprout: you stay steady', ar: 'ورقة خضرا رايقة: إنت ثابت' },
+};
+
+function poles(s) {
+  return TRAITS.map((t) => ({ key: `${t}${s[t] >= 50 ? '+' : '-'}`, w: Math.abs(s[t] - 50) })).sort((a, b) => b.w - a.w);
+}
+
+/** How the visitor's Halo looks, from their scores: shape, face, colour, accessory. */
 export function lookFor(s) {
   const n = (t) => s[t] / 100;
-  const warm = n('A');
-  const dream = n('O');
-  // white light, warmed by agreeableness and tinted lilac by openness
-  const tint = [
-    1 - 0.05 * dream,
-    1 - 0.07 * warm - 0.1 * dream,
-    1 - 0.2 * warm + 0.02 * dream,
-  ].map((c) => Math.max(0.7, Math.min(1, c)));
+  const [p1, p2] = poles(s);
+  const c1 = POLES[p1.key].rgb;
+  const c2 = POLES[p2.key].rgb;
+  const k = p1.w / (p1.w + p2.w || 1);
+  const mix = c1.map((c, i) => c * (0.4 + k * 0.6) + c2[i] * (0.6 - k * 0.6));
+  // push the colour away from white so it reads even where the fur glows brightest
+  const lo = Math.min(...mix);
+  const tint = mix.map((c) => Math.max(0.12, (c - lo * 0.55) / (1 - lo * 0.55)));
+  // only a clearly strong trait earns an accessory
+  const acc = poles(s).filter((p) => p.w >= 15).map((p) => POLES[p.key].acc).find(Boolean) || null;
   return {
-    curl: 0.5 + dream * 1.4,
-    swirl: Math.max(0, dream - 0.55) * 0.5,
+    tint: tint.map((c) => Math.min(1, c)),
+    acc,
+    size: 0.8 + n('E') * 0.38,
+    len: 0.72 + n('E') * 0.5,
+    bright: 0.72 + n('E') * 0.48,
+    curl: 0.25 + n('O') * 1.9,
+    swirl: Math.max(0, n('O') - 0.6) * 0.6,
     tidy: n('C'),
-    len: 0.82 + n('E') * 0.42,
-    bright: 0.78 + n('E') * 0.42,
-    frizz: Math.max(0, n('N') - 0.35) * 1.5,
-    tint,
+    frizz: Math.max(0, n('N') - 0.4) * 1.8,
+    eye: 0.82 + n('N') * 0.38 + n('O') * 0.08,
+    lid: Math.max(0, 0.45 - n('E')) * 1.1 + Math.max(0, 0.35 - n('N')) * 0.7,
+    brow: (n('N') - 0.5) * 1.6 - Math.max(0, 0.45 - n('A')) * 2.6,
+    blush: Math.max(0, n('A') - 0.55) * 2,
+    smile: Math.max(0, (n('E') + n('A')) / 2 - 0.45) * 1.8,
   };
+}
+
+/** One line on why their Halo looks like this (its two strongest traits). */
+export function lookWhy(s, lang) {
+  const [p1, p2] = poles(s);
+  return `${POLES[p1.key][lang]} · ${POLES[p2.key][lang]}`;
 }
 
 export function mountQuest(root, { endpoint, halo, say }) {
@@ -249,6 +283,7 @@ export function mountQuest(root, { endpoint, halo, say }) {
           <div>
             <p class="label">${T().yourHalo}</p>
             <h3 class="qs-type">${esc(r?.title || (lang === 'ar' ? 'Halo بتاعك' : 'Your Halo'))}</h3>
+            <p class="qs-why label">${esc(lookWhy(scores, lang))}</p>
             ${r?.summary ? `<p class="qs-p">${esc(r.summary)}</p>` : `<p class="qs-fine">${T().error}</p>`}
           </div>
         </div>
