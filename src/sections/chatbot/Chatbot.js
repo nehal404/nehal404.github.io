@@ -165,33 +165,53 @@ export function mount(container) {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let aiResponse = '';
+      let streamError = '';
+      let buffer = '';
 
       typingIndicator.classList.remove('show');
       const aiMessageDiv = addMessage('', 'ai');
       const aiMessageContent = aiMessageDiv.querySelector('.message-content');
 
+      // AI SDK data stream: one `<type>:<json>` part per line. Network chunks don't
+      // respect line boundaries, so keep the unfinished tail in `buffer` (the old code
+      // split each chunk on its own and silently dropped text cut across chunks).
+      const handleLine = (line) => {
+        const sep = line.indexOf(':');
+        if (sep < 1) return;
+        const type = line.slice(0, sep);
+        let payload;
+        try {
+          payload = JSON.parse(line.slice(sep + 1));
+        } catch {
+          return;
+        }
+        if (type === '0' && typeof payload === 'string') {
+          aiResponse += payload;
+          aiMessageContent.innerHTML = formatMessage(aiResponse);
+          scrollToBottom();
+        } else if (type === '3') {
+          streamError = typeof payload === 'string' ? payload : 'Something went wrong.';
+        }
+      };
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        for (const line of chunk.split('\n')) {
-          if (line.trim() === '') continue;
-          if (line.startsWith('0:"') && line.endsWith('"')) {
-            const text = line.slice(3, -1).replace(/\\"/g, '"').replace(/\\n/g, '\n');
-            aiResponse += text;
-            aiMessageContent.innerHTML = formatMessage(aiResponse);
-            scrollToBottom();
-          }
-        }
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        lines.forEach(handleLine);
       }
+      buffer += decoder.decode();
+      if (buffer) handleLine(buffer);
 
       if (aiResponse.trim()) {
         conversationHistory.push({ role: 'assistant', content: aiResponse });
       } else {
-        aiResponse = 'Sorry, I could not generate a response.';
-        aiMessageContent.innerHTML = formatMessage(aiResponse);
-        conversationHistory.push({ role: 'assistant', content: aiResponse });
+        // Don't keep a failed turn in the history that gets sent with the next question.
+        aiMessageDiv.remove();
+        conversationHistory.pop();
+        showError(streamError || 'Sorry, I could not generate a response. Please try again.');
       }
     } catch (error) {
       console.error('Chatbot error:', error);
