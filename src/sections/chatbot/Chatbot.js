@@ -1,8 +1,6 @@
-// The agent section: two modes in one panel.
-//  - Ask: questions about Nehal, streamed from the portfolio backend (api/chat).
-//  - Interview: upload a CV, get matched to job profiles, then a mock interview
-//    (src/features/interview, loaded on first use).
-// Links to "#interview" anywhere on the page open this section in interview mode.
+// The agent section: ask Halo about Nehal, streamed from the portfolio backend (api/chat).
+// The mock interview lives in the AI Recruitment Automation case study (src/demos/hiring.js);
+// Halo's start_mock_interview tool opens it there.
 
 import './chatbot.css';
 import { CHATBOT, SITE } from '../../data/site.js';
@@ -51,11 +49,7 @@ export function mount(container) {
           <div class="halo-bubble-actions"></div>
         </div>
         <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Halo · Nehal’s agent · online</p>
-        <h2 class="agent-title">Ask Halo, or let it <em class="serif-accent">interview you</em>.</h2>
-        <div class="demo-seg agent-modes" role="tablist" aria-label="Agent mode">
-          <button type="button" role="tab" data-mode="ask" aria-pressed="true" aria-selected="true">Ask about me</button>
-          <button type="button" role="tab" data-mode="interview" aria-pressed="false" aria-selected="false">Mock interview</button>
-        </div>
+        <h2 class="agent-title">Ask Halo <em class="serif-accent">anything</em>.</h2>
       </header>
 
       <div class="agent-panel">
@@ -76,7 +70,6 @@ export function mount(container) {
             </button>
           </form>
         </div>
-        <div class="agent-mode agent-interview" data-pane="interview" role="tabpanel" hidden></div>
       </div>
     </div>
   `;
@@ -85,48 +78,13 @@ export function mount(container) {
   const form = container.querySelector('.agent-form');
   const input = form.querySelector('textarea');
   const sendBtn = form.querySelector('.agent-send');
-  const interviewPane = container.querySelector('[data-pane="interview"]');
   const history = [];
-  let interview = null;
-  let loadingInterview = null;
-
-  // ---------- modes ----------
-
-  async function setMode(mode) {
-    container.querySelectorAll('.agent-modes button').forEach((b) => {
-      const on = b.dataset.mode === mode;
-      b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-selected', String(on));
-    });
-    container.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== mode));
-    if (mode === 'interview' && !interview) {
-      loadingInterview ||= import('../../features/interview/Interview.js').then(({ mountInterview }) => {
-        interview = mountInterview(interviewPane, { endpoint: CHATBOT.interviewUrl });
-      });
-      await loadingInterview;
-    }
-  }
-
-  container.querySelector('.agent-modes').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-mode]');
-    if (b) setMode(b.dataset.mode);
-  });
-
-  const onInterviewLink = (e) => {
-    const a = e.target.closest('a[href="#interview"]');
-    if (!a) return;
-    e.preventDefault();
-    setMode('interview');
-    window.portfolioApp?.scrollToSection?.('chatbot');
+  // The mock interview: in the recruitment case study now.
+  const openInterview = () => {
+    if (location.hash === '#interview') history_replace();
+    location.hash = 'interview';
   };
-  const onHash = () => {
-    if (location.hash !== '#interview') return;
-    setMode('interview');
-    window.portfolioApp?.scrollToSection?.('chatbot');
-  };
-  document.addEventListener('click', onInterviewLink);
-  window.addEventListener('hashchange', onHash);
-  if (location.hash === '#interview') setMode('interview');
+  const history_replace = () => window.history.replaceState(null, '', location.pathname + location.search);
 
   // ---------- ask mode ----------
 
@@ -148,7 +106,7 @@ export function mount(container) {
     bubble: container.querySelector('.halo-bubble'),
     input,
     ask: (q) => send(q),
-    interview: () => setMode('interview'),
+    interview: () => openInterview(),
     isBusy: () => busy,
   });
 
@@ -260,9 +218,9 @@ export function mount(container) {
       return true;
     }
     if (name === 'start_mock_interview') {
-      trace(out, 'Started the mock interview');
-      actionNote = 'Switching to the mock interview. Upload your CV to begin.';
-      setTimeout(() => setMode('interview'), 900);
+      trace(out, 'Opened the mock interview');
+      actionNote = 'Opening the mock interview in her recruitment project. Upload your CV to begin.';
+      setTimeout(() => openInterview(), 900);
       return true;
     }
     return false;
@@ -409,9 +367,6 @@ export function mount(container) {
     destroy() {
       mind.destroy();
       halo.destroy();
-      document.removeEventListener('click', onInterviewLink);
-      window.removeEventListener('hashchange', onHash);
-      interview?.destroy();
     },
   };
 }

@@ -267,14 +267,51 @@ export function mount(container) {
 
   // The agent (Chatbot section) can open a case study: dispatch
   // new CustomEvent('agent:open-project', { detail: { title } }).
-  const onAgentOpen = (e) => {
+  // An optional detail.tab picks a tab inside the case study's demo (e.g. 'interview').
+  const onAgentOpen = async (e) => {
     const want = String(e.detail?.title || '').toLowerCase();
     const row = rows.find((r) => r.querySelector('.work-name')?.textContent.trim().toLowerCase() === want);
     if (!row) return;
-    if (row.getAttribute('aria-expanded') === 'true') scrollToElement(row, { offset: -96 });
-    else row.click();
+    const tab = e.detail?.tab;
+    const pickTab = () => {
+      const stage = row.nextElementSibling.querySelector('.demo-stage');
+      if (tab && stage) mountedDemos.get(stage)?.select?.(tab);
+    };
+    if (row.getAttribute('aria-expanded') === 'true') {
+      pickTab();
+      const demo = tab && row.nextElementSibling.querySelector('.case-demo');
+      scrollToElement(demo || row, { offset: -96 });
+      return;
+    }
+    if (tab) {
+      // open it here (not row.click) so we can pick the tab and land on the demo
+      const others = rows.filter((r) => r !== row && r.getAttribute('aria-expanded') === 'true');
+      await Promise.all([...others.map((r) => setOpen(r, false)), setOpen(row, true)]);
+      ScrollTrigger.refresh();
+      pickTab();
+      scrollToElement(row.nextElementSibling.querySelector('.case-demo') || row, { offset: -96 });
+    } else row.click();
   };
   window.addEventListener('agent:open-project', onAgentOpen);
+
+  // "#interview" (links, Halo's menu, old shared URLs): the mock interview now lives in the
+  // recruitment case study.
+  const openInterview = () => {
+    const go = () => window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { title: 'AI Recruitment Automation', tab: 'interview' } }));
+    if (window.portfolioApp?.currentSection === 'projects') go();
+    else if (window.portfolioApp?.scrollToSection) window.portfolioApp.scrollToSection('projects', go);
+    else go();
+  };
+  const onInterviewLink = (e) => {
+    const a = e.target.closest('a[href="#interview"]');
+    if (!a) return;
+    e.preventDefault();
+    openInterview();
+  };
+  const onHash = () => location.hash === '#interview' && openInterview();
+  document.addEventListener('click', onInterviewLink);
+  window.addEventListener('hashchange', onHash);
+  if (location.hash === '#interview') setTimeout(openInterview, 600);
 
   return {
     deactivate: () => {
@@ -287,6 +324,8 @@ export function mount(container) {
       document.removeEventListener('keydown', onEscape);
       window.removeEventListener('scroll', hidePreview);
       window.removeEventListener('agent:open-project', onAgentOpen);
+      document.removeEventListener('click', onInterviewLink);
+      window.removeEventListener('hashchange', onHash);
     },
   };
 }

@@ -36,7 +36,7 @@ const INTROS = {
 const ON_PROJECT = {
   'AI Automation': 'Her day job! Run the demo and watch a workflow go step by step.',
   'This portfolio': 'Meta! Type a word into the demo and it turns into particles.',
-  'AI Recruitment Automation': 'Score the candidates yourself. Then let me interview you in the chat!',
+  'AI Recruitment Automation': 'Score the candidates yourself, or switch to “Get interviewed” and let me interview you!',
   RoboDoc: 'RoboDoc saw 430K medical images. Try making a few of them in the demo.',
   'Orion AI': 'Drag the box onto the strawberry. Can you beat 92%?',
   PolliBotics: 'Watch the robot plan its route. It’s 38% shorter than the naive one.',
