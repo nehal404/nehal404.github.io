@@ -1,0 +1,182 @@
+/* "Run an automation" demo. */
+
+.workflow-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- The chain of steps ---------------------------------------------------------- */
+
+.workflow-flow {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 18px 0;
+}
+
+.workflow-node {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.workflow-node-btn {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 6px;
+  min-height: 112px;
+  margin-right: 22px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #050505;
+  color: var(--fg-2);
+  font: inherit;
+  cursor: default;
+  transition: border-color 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out), color 0.4s var(--ease-out);
+}
+
+.workflow-node:last-child .workflow-node-btn { margin-right: 0; }
+
+.workflow-node-name {
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.workflow-node-ms { color: var(--fg-3); min-height: 1em; }
+
+.workflow-node.is-running .workflow-node-btn {
+  border-color: var(--fg);
+  color: var(--fg);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 28px rgba(255, 255, 255, 0.22);
+  animation: workflow-breathe 1s ease-in-out infinite;
+}
+
+.workflow-node.is-done .workflow-node-btn {
+  border-color: var(--line-strong);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.workflow-node.is-done .workflow-node-btn:hover,
+.workflow-node.is-selected .workflow-node-btn {
+  border-color: var(--fg);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.14);
+}
+
+.workflow-node-btn:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+
+/* Connector: a hairline that fills with light when the step before it finishes. */
+.workflow-link {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 22px;
+  height: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.workflow-link i {
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  box-shadow: 0 0 8px #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.workflow-node.is-done .workflow-link i { transform: scaleX(1); }
+
+@keyframes workflow-breathe {
+  50% { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 40px rgba(255, 255, 255, 0.32); }
+}
+
+/* ---- Input / output ------------------------------------------------------------- */
+
+.workflow-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workflow-input {
+  min-height: 160px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.workflow-out {
+  margin: 0;
+  flex: 1;
+  min-height: 190px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--fg-3);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.workflow-k { color: var(--fg-3); }
+.workflow-v { color: var(--fg); }
+
+.workflow-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 18px;
+}
+
+.workflow-foot .demo-caption { max-width: 520px; margin: 0; }
+
+/* ---- Narrow: steps become a vertical chain ---------------------------------------- */
+
+@media (max-width: 899px) {
+  .workflow-flow { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .workflow-node { flex-direction: column; }
+  .workflow-node-btn {
+    margin: 0 0 8px;
+    min-height: 0;
+    padding: 10px 14px;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto;
+    column-gap: 12px;
+    align-items: baseline;
+  }
+  .workflow-node-name { font-size: 14px; }
+  .workflow-node-tool { text-align: right; }
+  .workflow-node-ms { display: none; } /* the run time is in the stats below */
+  .workflow-link {
+    top: auto;
+    bottom: 0;
+    left: 28px;
+    right: auto;
+    width: 1px;
+    height: 8px;
+  }
+  .workflow-link i { transform: scaleY(0); transform-origin: top; }
+  .workflow-node.is-done .workflow-link i { transform: scaleY(1); }
+  .workflow-node:last-child .workflow-node-btn { margin-bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-node.is-running .workflow-node-btn { animation: none; }
+  .workflow-link i, .workflow-node-btn { transition: none; }
+}

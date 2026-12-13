@@ -1,0 +1,58 @@
+/* CO2 room demo (src/demos/co2.js). */
+
+.co2-chart,
+.co2-room { height: 260px; }
+
+.co2-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  margin-top: 14px;
+}
+
+.co2-play {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.co2-play .demo-btn { min-width: 7.5em; justify-content: center; }
+.co2-play .demo-range { min-width: 0; }
+
+.co2-stats { gap: 10px 28px; }
+.co2-stats b small {
+  margin-left: 3px;
+  font-size: 0.5em;
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+
+/* Sliders: name and value on one line, the track under them. */
+.co2-sliders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 28px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.co2-sliders .demo-range {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name value' 'track track';
+  row-gap: 2px;
+  min-width: 0;
+}
+.co2-sliders .demo-range .label { grid-area: name; }
+.co2-sliders .demo-range input { grid-area: track; }
+.co2-sliders .demo-range output { grid-area: value; }
+
+@media (max-width: 899px) {
+  .co2-chart { height: 180px; }
+  .co2-room { height: 130px; }
+  .co2-bar { gap: 12px 20px; }
+  .co2-stats { gap: 10px 20px; }
+  .co2-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+}

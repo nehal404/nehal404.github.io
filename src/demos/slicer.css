@@ -1,0 +1,57 @@
+/* Slicer demo: two canvases (layer stack, top view) + controls. */
+
+.slicer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.slicer-panel { height: 270px; }
+.slicer-stack .demo-canvas { cursor: pointer; }
+.slicer-stack .demo-canvas:focus-visible { outline: 1px solid var(--line-strong); outline-offset: -4px; border-radius: 12px; }
+
+.slicer-tag {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  margin: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.slicer-tag.is-bottom { top: auto; bottom: 12px; }
+.slicer-dots { border-bottom: 1px dotted var(--fg-3); }
+
+.slicer-play { min-width: 104px; justify-content: center; }
+
+.slicer-foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px 40px;
+  margin-top: 16px;
+}
+.slicer-foot .demo-caption { margin: 0; max-width: 62ch; justify-self: end; }
+
+@media (max-width: 899px) {
+  .slicer-stack { height: 220px; }
+  .slicer-top { height: 250px; }
+  .slicer-foot { grid-template-columns: minmax(0, 1fr); }
+  .slicer-foot .demo-caption { justify-self: start; }
+}
+
+/* Phones: the two views sit side by side to keep the demo short. */
+@media (max-width: 599px) {
+  .slicer-row { margin-bottom: 10px; gap: 8px; }
+  .slicer-row .demo-seg button { padding: 6px 10px; }
+  .slicer .demo-split { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .slicer .slicer-panel { height: 180px; }
+  .slicer-tag { top: 10px; left: 10px; font-size: 9.5px; letter-spacing: 0.12em; }
+  .slicer-tag.is-bottom { bottom: 10px; }
+  .slicer-wide { display: none; }
+  .slicer .demo-controls { gap: 8px 12px; }
+  .slicer-foot { margin-top: 12px; gap: 10px; }
+  .slicer .demo-stats { gap: 10px 22px; }
+  .slicer .demo-stat b { font-size: 22px; }
+}

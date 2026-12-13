@@ -102,6 +102,21 @@ Between two shapes, new particles are born on the old form and fly to the new on
   a black fade baked into its bottom quarter, which showed as a box once light was
   behind it; re-export from a clean cutout if the photo changes.
 
+### Project demos
+
+Every case study in Selected work can have a small interactive demo ("Try it").
+
+- Each demo is one module, `src/demos/<id>.js` (plus an optional `<id>.css` with classes
+  prefixed `<id>-`). It exports `mount(root, { reducedMotion })` and returns
+  `{ destroy() }`. Shared controls and panels live in `src/demos/demos.css`.
+- A project opts in with `demo: { id, title, note }` in `src/data/projects.js`.
+- Demos are code-split: a demo's file loads only when its case study opens, and it is
+  destroyed when the case study closes. Animation loops run only while on screen.
+- All demos run in the browser on sample or simulated data and say so in their caption;
+  none of them calls an API. Current set: workflow (AI Automation), particles,
+  recruitment, augment (RoboDoc), iou (Orion), pollinate (PolliBotics), co2 (Oxygreen),
+  slicer (MNN-Slicer), collar (Smart Collar).
+
 ## Performance notes
 
 - The name is a 2D port of the original Spline scene ("final particle worked"): an

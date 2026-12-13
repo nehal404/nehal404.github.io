@@ -1,0 +1,139 @@
+/* Collar demo: three vital-sign traces on the left, GPS paddock + verdict on the right. */
+
+.collar-traces {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(96px, 1fr));
+}
+
+.collar-trace {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  min-height: 0;
+}
+.collar-trace + .collar-trace { border-top: 1px solid var(--line); }
+
+.collar-read {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 0 10px 16px;
+  min-width: 0;
+}
+.collar-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+.collar-value b {
+  font-weight: 300;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  transition: text-shadow 0.6s var(--ease-out);
+}
+.collar-value span,
+.collar-range {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--fg-3);
+}
+.collar-range { transition: color 0.6s var(--ease-out); }
+
+/* Out of the normal band: the number glows and the range note lights up. */
+.collar-trace.is-out .collar-value b { text-shadow: 0 0 14px rgba(255, 255, 255, 0.75); }
+.collar-trace.is-out .collar-range { color: var(--fg); }
+
+.collar-plot { position: relative; min-width: 0; }
+.collar-plot .demo-canvas { position: absolute; inset: 0; }
+
+.collar-side {
+  display: grid;
+  grid-template-rows: minmax(180px, 1fr) auto;
+  gap: 16px;
+  min-width: 0;
+}
+
+.collar-paddock { min-height: 180px; }
+.collar-paddock .demo-canvas { position: absolute; inset: 0; }
+.collar-tag {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.collar-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  transition: border-color 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.collar-verdict {
+  margin: 2px 0 0;
+  font-weight: 300;
+  font-size: clamp(24px, 1.4vw + 12px, 32px);
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  color: var(--fg-2);
+  transition: color 0.6s var(--ease-out), text-shadow 0.6s var(--ease-out);
+}
+.collar-status.is-risk { border-color: var(--line-strong); box-shadow: 0 0 28px rgba(255, 255, 255, 0.08); }
+.collar-status.is-risk .collar-verdict {
+  color: var(--fg);
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.7), 0 0 40px rgba(255, 255, 255, 0.25);
+}
+.collar-conf {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+}
+.collar-conf b {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.collar-why {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--fg-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Delivered-packets readout sits at the end of the controls row. */
+.collar-stats { margin-left: auto; }
+.collar-stats .demo-stat { flex-direction: row; align-items: baseline; gap: 10px; margin: 0; }
+.collar-stats .demo-stat b { font-size: 22px; min-width: 2.6em; text-align: right; }
+
+/* Tablets and phones: paddock and verdict side by side under the traces. */
+@media (max-width: 899px) {
+  .collar-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; gap: 12px; }
+  .collar-paddock { min-height: 150px; }
+}
+
+@media (max-width: 599px) {
+  .collar-traces { grid-template-rows: repeat(3, 72px); }
+  .collar-trace { grid-template-columns: 104px minmax(0, 1fr); }
+  .collar-read { padding-left: 12px; gap: 2px; }
+  .collar-value b { font-size: 20px; }
+  .collar-status { padding: 12px; }
+  .collar-verdict { font-size: 20px; }
+  .collar-why { white-space: normal; font-size: 12px; }
+  .collar-stats { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collar *, .collar *::before { transition: none !important; }
+}

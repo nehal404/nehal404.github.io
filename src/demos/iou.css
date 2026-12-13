@@ -1,0 +1,106 @@
+/* Demo: score a detection with IoU (Orion AI). Shared primitives live in demos.css. */
+
+.iou-stage {
+  aspect-ratio: 800 / 502;
+  align-self: start;
+}
+.iou-stage canvas { position: absolute; inset: 0; } /* never let the bitmap size the box */
+
+.iou-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.iou-stats { align-items: flex-end; }
+.iou-stats .iou-big b {
+  font-size: clamp(44px, 3vw + 18px, 64px);
+  font-weight: 200;
+}
+.iou-stats .iou-small b {
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* 0-100% meter with the threshold and Orion's 92% marked on it. */
+.iou-meter {
+  position: relative;
+  height: 34px;
+  margin-top: 4px;
+}
+.iou-meter-track {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.iou-meter-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--fg);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+}
+.iou-tick {
+  position: absolute;
+  top: 11px;
+  width: 1px;
+  height: 13px;
+  background: var(--fg-2);
+}
+.iou-tick span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+.iou-tick.is-thr span { top: 15px; }
+.iou-tick.is-orion span { bottom: 15px; transform: translateX(-100%); }
+
+.iou-verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+.iou-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.iou-controls .demo-range { min-width: 0; }
+.iou-controls .demo-range .label { min-width: 6.4em; }
+
+.iou-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.iou-legend { line-height: 1.6; }
+
+@media (max-width: 899px) {
+  .iou-side { gap: 10px; }
+}
+
+/* Phones: keep the three readouts on one row. */
+@media (max-width: 599px) {
+  .iou-stats {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 16px;
+  }
+  .iou-stats .iou-big b { font-size: 44px; }
+}

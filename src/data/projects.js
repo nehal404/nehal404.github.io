@@ -11,12 +11,49 @@
 
 export const PROJECTS = [
   {
+    title: 'AI Automation',
+    kind: 'Now · current role',
+    summary: 'I design and run automations and AI agents that take whole processes off people’s hands.',
+    note: 'AI Automation Engineer · company kept confidential',
+    problemLabel: 'The work',
+    problem:
+      'Teams lose hours every week to work a system could do: copying data between tools, sorting inboxes, chasing approvals, rebuilding the same report. I find those processes and automate them end to end.',
+    builtLabel: 'What I automate',
+    built: [
+      'Workflow automations that connect the tools a team already uses and move data between them, with no copy-pasting.',
+      'AI agents that read, classify and act: triaging email and support tickets, qualifying leads, drafting replies for a human to approve.',
+      'Document pipelines that pull structured data out of invoices, forms and CVs and file it where it belongs.',
+      'Scheduled reporting that gathers the numbers and sends the summary on its own.',
+      'Assistants that answer questions from a company’s own documents (RAG).',
+    ],
+    results: [],
+    stack: ['n8n', 'Make', 'Zapier', 'LangChain', 'LangGraph', 'OpenAI API', 'Claude API', 'Python', 'APIs & webhooks', 'Google Workspace', 'Airtable'],
+    links: [],
+    media: null,
+    demo: { id: 'workflow', title: 'Run an automation', note: 'Sample data · no real accounts touched' },
+  },
+  {
+    title: 'This portfolio',
+    kind: 'Web',
+    summary: 'The site you are on: a particle engine, and an AI assistant that knows my work.',
+    media: { image: '/images/projects/portfolio.webp', alt: 'The portfolio hero' },
+    problem: 'A CV can’t show how I build, so the site itself is a working sample.',
+    built: [
+      'A WebGL particle engine, ported from a Spline scene, that changes form as you scroll.',
+      'An AI assistant on a serverless API (Vercel + Groq) that answers questions about my work.',
+    ],
+    results: [{ value: '~1ms', label: 'Physics per frame' }],
+    stack: ['JavaScript', 'WebGL', 'GSAP', 'Vite', 'Vercel'],
+    links: [{ label: 'GitHub', href: 'https://github.com/nehal404/nehal404.github.io' }],
+    demo: { id: 'particles', title: 'Play with the particle engine', note: 'Live · same engine as the hero' },
+  },
+  {
     title: 'AI Recruitment Automation',
     kind: 'Automation',
     summary: 'An automated hiring workflow that reads, scores and ranks applicants for HR.',
     media: { image: '/images/projects/recruitment.svg', alt: 'Recruitment pipeline: resumes, parsing, matching, ranking, shortlist' },
     problem:
-      'HR at Saudi German Health screened applicant batches by hand against dozens of roles, which made shortlisting slow and inconsistent.',
+      'HR at a large healthcare group screened applicant batches by hand against dozens of roles, which made shortlisting slow and inconsistent.',
     built: [
       'An AI-automated recruitment workflow for the HR department that processes applicant batches end to end.',
       'A smart matching engine that scores and ranks every candidate against 72 standardized job descriptions.',
@@ -30,6 +67,7 @@ export const PROJECTS = [
     ],
     stack: ['Python', 'LLMs', 'Matching engine', 'Web scraping', 'Data visualization'],
     links: [],
+    demo: { id: 'recruitment', title: 'Rank candidates against a role', note: 'Fictional resumes · runs in your browser' },
   },
   {
     title: 'RoboDoc',
@@ -53,6 +91,7 @@ export const PROJECTS = [
       { label: 'GitHub', href: 'https://github.com/nehal404/robodoc' },
       { label: 'Watch on YouTube', href: 'https://youtube.com/shorts/e6S4z3D4dYY' },
     ],
+    demo: { id: 'augment', title: 'Augment a training image', note: 'How the model saw 430K images' },
   },
   {
     title: 'Orion AI',
@@ -69,6 +108,7 @@ export const PROJECTS = [
     results: [{ value: '92%', label: 'IoU, in production' }],
     stack: ['YOLOv8-seg', 'Python', 'OpenCV', 'Data labeling', 'Edge deployment'],
     links: [],
+    demo: { id: 'iou', title: 'Score a detection with IoU', note: 'The metric behind the 92%' },
   },
   {
     title: 'PolliBotics',
@@ -88,6 +128,7 @@ export const PROJECTS = [
     ],
     stack: ['YOLOv8', 'Python', 'Robotics', 'Computer vision'],
     links: [],
+    demo: { id: 'pollinate', title: 'Plan the robot’s pollination route', note: 'Simulation' },
   },
   {
     title: 'Oxygreen',
@@ -106,6 +147,7 @@ export const PROJECTS = [
     ],
     stack: ['Hardware integration', 'Programming', 'Blender', '3D printing'],
     links: [],
+    demo: { id: 'co2', title: 'Clear the CO2 from a room', note: 'Simplified model · calibrated to the prototype' },
   },
   {
     title: 'MNN-Slicer',
@@ -123,6 +165,7 @@ export const PROJECTS = [
     ],
     stack: ['Python', 'G-code-free slicing', 'Bioprinting'],
     links: [{ label: 'GitHub', href: 'https://github.com/Ahmed-EGomaa/MNN-Slicer' }],
+    demo: { id: 'slicer', title: 'Slice a shape into printable layers', note: 'Runs in your browser' },
   },
   {
     title: 'Smart Collar',
@@ -140,19 +183,6 @@ export const PROJECTS = [
     ],
     stack: ['Python', 'ResNet', 'TensorFlow', 'ESP32', 'Arduino'],
     links: [],
-  },
-  {
-    title: 'This portfolio',
-    kind: 'Web',
-    summary: 'The site you are on: a particle engine, and an AI assistant that knows my work.',
-    media: { image: '/images/projects/portfolio.webp', alt: 'The portfolio hero' },
-    problem: 'A CV can’t show how I build, so the site itself is a working sample.',
-    built: [
-      'A WebGL particle engine, ported from a Spline scene, that changes form as you scroll.',
-      'An AI assistant on a serverless API (Vercel + Groq) that answers questions about my work.',
-    ],
-    results: [{ value: '~1ms', label: 'Physics per frame' }],
-    stack: ['JavaScript', 'WebGL', 'GSAP', 'Vite', 'Vercel'],
-    links: [{ label: 'GitHub', href: 'https://github.com/nehal404/nehal404.github.io' }],
+    demo: { id: 'collar', title: 'Watch the collar catch a sick cow', note: 'Simulated sensor data' },
   },
 ];
