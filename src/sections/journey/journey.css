@@ -1,0 +1,236 @@
+/* Journey: experience + education timeline with a scroll-driven line of light. */
+
+.journey {
+  position: relative;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: calc(var(--nav-h) + 6vh) var(--gutter) 12vh;
+  /* Column layout shared by every row: date | rail | content */
+  --jr-when: minmax(0, 3fr);
+  --jr-rail: 48px;
+  --jr-body: minmax(0, 8fr);
+}
+
+/* ---- Header ------------------------------------------------------------------- */
+
+.jr-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label  label'
+    'title  title'
+    'intro  filter';
+  align-items: end;
+  row-gap: clamp(16px, 2.5vh, 28px);
+  column-gap: 32px;
+  margin-bottom: clamp(48px, 9vh, 104px);
+}
+
+.jr-label { grid-area: label; display: flex; gap: 16px; }
+.jr-label span { color: var(--fg); }
+
+.jr-title {
+  grid-area: title;
+  font-size: var(--t-statement);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  max-width: 16ch;
+}
+.jr-title .serif-accent { font-size: 1.12em; text-shadow: 0 0 24px rgba(255, 255, 255, 0.55); }
+
+.jr-intro {
+  grid-area: intro;
+  max-width: 54ch;
+  font-size: var(--t-body);
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+
+.jr-filter { grid-area: filter; justify-self: end; }
+.jr-filter button span { color: var(--fg-3); margin-left: 4px; }
+.jr-filter button[aria-pressed='true'] span { color: inherit; opacity: 0.55; }
+
+/* ---- Track -------------------------------------------------------------------- */
+
+/* The rail shares the rows' grid, so it always runs through the nodes' column. */
+.jr-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--jr-when) var(--jr-rail) var(--jr-body);
+}
+
+.jr-rail {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  position: relative;
+  width: 1px;
+  margin-top: 12px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.jr-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6), 0 0 28px rgba(255, 255, 255, 0.25);
+  transform-origin: top;
+}
+
+.jr-list { list-style: none; display: grid; grid-column: 1 / -1; grid-row: 1; }
+
+.jr-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--jr-when) var(--jr-rail) var(--jr-body);
+  padding-bottom: clamp(40px, 7vh, 72px);
+}
+.jr-item[hidden] { display: none; }
+.jr-item:last-child { padding-bottom: 0; }
+
+.jr-when {
+  display: flex;
+  align-self: start;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+  padding-right: 8px;
+  text-align: right;
+  transition: color 0.8s var(--ease-out);
+}
+
+/* The node: a dim ring that ignites when the beam reaches it. */
+.jr-node {
+  justify-self: center;
+  width: 11px;
+  height: 11px;
+  margin-top: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  position: relative;
+  z-index: 1;
+  transition: background-color 0.6s var(--ease-out), box-shadow 0.8s var(--ease-out),
+    border-color 0.6s var(--ease-out), transform 0.8s var(--ease-out);
+}
+
+.jr-body {
+  padding-left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 720px;
+  opacity: 0.45;
+  transition: opacity 0.9s var(--ease-out);
+}
+
+.jr-type { margin-bottom: 4px; }
+
+.jr-role {
+  font-size: clamp(20px, 1vw + 14px, 28px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.jr-org { color: var(--fg-2); font-size: var(--t-body); }
+
+.jr-points {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.jr-points li {
+  position: relative;
+  padding-left: 20px;
+  color: var(--fg-2);
+  line-height: 1.6;
+}
+.jr-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.8em;
+  width: 8px;
+  height: 1px;
+  background: var(--fg-3);
+}
+
+.jr-tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.jr-tags li {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--fg-2);
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.jr-link {
+  margin-top: 12px;
+  color: var(--fg);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+  align-self: flex-start;
+  padding-bottom: 2px;
+  transition: border-color 0.3s var(--ease-out);
+}
+.jr-link:hover,
+.jr-link:focus-visible { border-color: var(--fg); }
+
+/* ---- Lit state ---------------------------------------------------------------- */
+
+.jr-item.is-lit .jr-node {
+  background: var(--fg);
+  border-color: var(--fg);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.9), 0 0 32px rgba(255, 255, 255, 0.35);
+}
+.jr-item.is-lit .jr-when { color: var(--fg); }
+.jr-item.is-lit .jr-body { opacity: 1; }
+
+/* Current roles keep a slow halo around their node. */
+.jr-item.is-now.is-lit .jr-node { animation: jr-halo 2.8s ease-in-out infinite; }
+@keyframes jr-halo {
+  50% { box-shadow: 0 0 4px rgba(255, 255, 255, 0.6), 0 0 18px 6px rgba(255, 255, 255, 0.12); }
+}
+
+/* ---- Small screens: rail on the left, date above the content ------------------ */
+
+@media (max-width: 899px) {
+  .jr-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'label' 'title' 'intro' 'filter';
+    align-items: start;
+  }
+  .jr-filter { justify-self: start; max-width: 100%; overflow-x: auto; }
+
+  .journey { --jr-rail: 28px; }
+  .jr-track { grid-template-columns: var(--jr-rail) minmax(0, 1fr); }
+  .jr-rail { grid-column: 1; margin-top: 8px; }
+
+  .jr-item {
+    grid-template-columns: var(--jr-rail) minmax(0, 1fr);
+    grid-template-areas: 'node when' 'node body';
+    row-gap: 6px;
+  }
+  .jr-node { grid-area: node; align-self: start; margin-top: 2px; }
+  .jr-when { grid-area: when; justify-content: flex-start; text-align: left; padding: 0 0 0 8px; }
+  .jr-body { grid-area: body; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-item.is-now.is-lit .jr-node { animation: none; }
+}
