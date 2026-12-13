@@ -7,6 +7,7 @@ import * as Journey from './sections/journey/Journey.js';
 import * as Skills from './sections/skills/Skills.js';
 import * as Awards from './sections/awards/Awards.js';
 import * as Chatbot from './sections/chatbot/Chatbot.js';
+import { createHaloCompanion } from './features/halo/HaloCompanion.js';
 
 const SECTIONS = [
   { id: 'home', label: 'Home', module: Home },
@@ -21,4 +22,5 @@ const SECTIONS = [
 document.addEventListener('DOMContentLoaded', () => {
   window.portfolioApp = new App(SECTIONS);
   window.particleStage = createStage();
+  window.haloGuide = createHaloCompanion(window.portfolioApp);
 });

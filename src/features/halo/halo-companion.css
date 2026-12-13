@@ -1,0 +1,125 @@
+/* Halo the guide: a small furball in the bottom-right corner, with its own bubble. */
+.halo-pal {
+  position: fixed;
+  right: clamp(10px, 2vw, 26px);
+  bottom: clamp(10px, 2vw, 22px);
+  z-index: 4000;
+  width: 124px;
+  height: 124px;
+  opacity: 0;
+  transform: translateY(26px) scale(0.6);
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.halo-pal.is-on { opacity: 1; transform: none; }
+.halo-pal.is-on .halo-pal-avatar,
+.halo-pal.is-on .halo-pal-bubble.is-on { pointer-events: auto; }
+
+.halo-pal-avatar {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.halo-pal-avatar:active { cursor: grabbing; }
+.halo-pal-avatar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* While touring, a soft ring of light pulses under Halo. */
+.halo-pal.is-touring::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  box-shadow: 0 0 40px 8px rgba(255, 255, 255, 0.22);
+  animation: halo-pal-pulse 1.8s ease-in-out infinite;
+}
+@keyframes halo-pal-pulse {
+  50% { box-shadow: 0 0 60px 16px rgba(255, 255, 255, 0.34); }
+}
+
+.halo-pal-bubble {
+  position: absolute;
+  right: 78%;
+  bottom: 62%;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 110px));
+  padding: 11px 15px 12px;
+  border-radius: 18px 18px 6px 18px;
+  background: rgba(255, 255, 255, 0.97);
+  color: #0a0a0c;
+  box-shadow: 0 0 34px rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  transform-origin: bottom right;
+  transition: opacity 0.22s ease, transform 0.3s ease;
+}
+.halo-pal-bubble.is-on { opacity: 1; transform: none; }
+.halo-pal-step {
+  margin: 0 0 5px;
+  font-size: 10px;
+  color: rgba(10, 10, 12, 0.55);
+}
+.halo-pal-text { margin: 0; font-size: 14.5px; line-height: 1.42; letter-spacing: -0.01em; min-height: 1.42em; }
+.halo-pal-actions:empty { display: none; }
+.halo-pal-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.halo-pal-btn {
+  font: 500 11px/1 var(--font-mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid #0a0a0c;
+  background: #0a0a0c;
+  color: #fff;
+  cursor: pointer;
+}
+.halo-pal-btn:hover { background: transparent; color: #0a0a0c; }
+.halo-pal-btn.is-quiet { background: transparent; color: #0a0a0c; border-color: rgba(10, 10, 12, 0.25); }
+.halo-pal-btn.is-quiet:hover { border-color: #0a0a0c; }
+.halo-pal-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: #0a0a0c;
+  transform-origin: left;
+}
+.halo-pal-progress[hidden] { display: none; }
+
+/* Keyboard access: visible only when focused. */
+.halo-pal-key {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.halo-pal.is-on .halo-pal-key:focus-visible {
+  width: auto;
+  height: auto;
+  clip-path: none;
+  bottom: -6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0a0a0c;
+  font: 500 11px/1 var(--font-mono, monospace);
+  pointer-events: auto;
+}
+
+@media (max-width: 600px) {
+  .halo-pal { width: 88px; height: 88px; }
+  .halo-pal-bubble { right: 70%; max-width: calc(100vw - 86px); }
+  .halo-pal-text { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo-pal, .halo-pal-bubble { transition: opacity 0.2s; transform: none; }
+  .halo-pal.is-touring::before { animation: none; }
+}
