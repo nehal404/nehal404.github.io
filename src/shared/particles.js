@@ -20,14 +20,16 @@ export class ParticleText {
    * @param {object} [options]
    * @param {(w:number,h:number)=>{lines:string[], fontSize:number, lineHeight?:number, x?:number, y?:number}} [options.getTextConfig]
    *   Layout in CSS pixels for the current canvas size. Defaults to "NEHAL ALAA".
-   * @param {number} [options.density] Sampling step in CSS px; smaller = denser fill.
+   * @param {number} [options.density] Interior fill sampling step in CSS px; smaller = denser.
+   * @param {number} [options.edgeDensity] Outline sampling step in CSS px.
    * @param {number} [options.maxParticles] Upper bound; the grid widens to stay under it.
    */
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.getTextConfig = options.getTextConfig || defaultTextConfig;
-    this.density = options.density ?? 3;
+    this.density = options.density ?? 4;        // interior fill grid (CSS px)
+    this.edgeDensity = options.edgeDensity ?? 2; // outline grid (CSS px)
     // Phones get a smaller budget; the frame cost is linear in this number.
     const coarse = window.matchMedia?.('(pointer: coarse)').matches;
     this.maxParticles = options.maxParticles ?? (coarse ? 2500 : 4500);
@@ -129,27 +131,42 @@ export class ParticleText {
     });
     const data = mctx.getImageData(0, 0, w, h).data;
 
-    // Sample the glyphs on a grid. On very large screens the ink area grows with the
-    // square of the font size, so widen the grid to keep the particle budget fixed
+    // Two layers, like the original design: a dense, bright OUTLINE along the glyph
+    // edges (so the letters read sharp and glowing) plus a sparser, dimmer FILL inside.
+    // On very large screens both grids widen together to keep the particle budget fixed
     // (frame cost is linear in particle count).
-    const sample = (step) => {
+    const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 128;
+    const isEdge = (x, y, r) =>
+      !inside(x - r, y) || !inside(x + r, y) || !inside(x, y - r) || !inside(x, y + r) ||
+      !inside(x - r, y - r) || !inside(x + r, y + r) || !inside(x - r, y + r) || !inside(x + r, y - r);
+    const sample = (edgeStep, fillStep) => {
       const pts = [];
-      for (let y = 0; y < h; y += step) {
-        for (let x = 0; x < w; x += step) {
-          if (data[(y * w + x) * 4 + 3] > 128) pts.push(x, y);
+      const edge = [];
+      for (let y = 0; y < h; y += edgeStep) {
+        for (let x = 0; x < w; x += edgeStep) {
+          if (!inside(x, y)) continue;
+          if (isEdge(x, y, edgeStep)) {
+            pts.push(x, y);
+            edge.push(1);
+          } else if (x % fillStep < edgeStep && y % fillStep < edgeStep) {
+            pts.push(x, y);
+            edge.push(0);
+          }
         }
       }
-      return pts;
+      return { pts, edge };
     };
-    let step = this.density;
-    let pts = sample(step);
-    const maxParticles = this.maxParticles;
-    if (pts.length / 2 > maxParticles) {
-      step = Math.ceil(step * Math.sqrt(pts.length / 2 / maxParticles));
-      pts = sample(step);
+    let edgeStep = this.edgeDensity;
+    let fillStep = this.density;
+    let sampled = sample(edgeStep, fillStep);
+    if (sampled.edge.length > this.maxParticles) {
+      const k = Math.sqrt(sampled.edge.length / this.maxParticles);
+      edgeStep = Math.max(edgeStep, Math.round(edgeStep * k));
+      fillStep = Math.ceil(fillStep * k);
+      sampled = sample(edgeStep, fillStep);
     }
-    this.step = step;
-    this._allocate(pts);
+    this.step = edgeStep;
+    this._allocate(sampled.pts, sampled.edge);
 
     // Pre-render the soft halo once (was a shadowBlur:120 fillText every frame).
     this.halo.width = this.canvas.width;
@@ -166,7 +183,7 @@ export class ParticleText {
     });
   }
 
-  _allocate(pts) {
+  _allocate(pts, edge) {
     const n = pts.length / 2;
     this.count = n;
     this.ox = new Float32Array(n);
@@ -185,8 +202,15 @@ export class ParticleText {
       const hy = pts[i * 2 + 1] + (Math.random() - 0.5) * this.step;
       this.ox[i] = this.x[i] = hx;
       this.oy[i] = this.y[i] = hy;
-      this.size[i] = 0.9 + Math.random() * 1.1;
-      this.alpha[i] = 0.55 + Math.random() * 0.45;
+      if (edge[i]) {
+        // Outline: brighter and slightly bigger so the name reads as lit from its edges.
+        this.size[i] = 1.1 + Math.random() * 0.8;
+        this.alpha[i] = 0.85 + Math.random() * 0.15;
+      } else {
+        // Fill: dimmer, finer dust inside the letters.
+        this.size[i] = 0.8 + Math.random() * 0.8;
+        this.alpha[i] = 0.45 + Math.random() * 0.3;
+      }
       this.pull[i] = 0.015 + Math.random() * 0.02;
       this.reach[i] = 110 + Math.random() * 90;
       this.phase[i] = Math.random() * Math.PI * 2;
