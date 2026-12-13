@@ -65,9 +65,13 @@ To add a section: create `src/sections/<name>/`, then add it to the list in `src
 
 ## Performance notes
 
-- The hero name is ~2.5k particles drawn by stamping one pre-rendered sprite; the
-  glow is pre-rendered once per resize. Cost: ~4–5 ms/frame on desktop at retina resolution.
-  `maxParticles` in `particles.js` caps the count on huge screens (lower on phones).
+- The hero name is a 2D port of the original Spline scene ("final particle worked"):
+  an emitter on the text surface (2s lifetime, linear fade), Fbm noise, and an attractor
+  force that follows the cursor and gathers particles into a glowing ball. The Spline
+  settings are listed at the top of `src/shared/particles.js`; tweak the constants there.
+- It renders with WebGL (point sprites, additive blending, a cheap bloom pass) and falls
+  back to canvas 2D. 12k particles cost ~2.6 ms/frame on desktop (physics ~0.8 ms, draw
+  ~1.8 ms); `maxParticles` is lower on phones and on the 2D fallback.
 - Animations stop when their section is off screen and respect `prefers-reduced-motion`.
 - Touch handlers are passive and never call `preventDefault`, so scrolling on phones is
   never blocked by the particle effects.

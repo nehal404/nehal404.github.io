@@ -1,60 +1,71 @@
 // Shared particle-text engine (About hero today, hand-tracking Playground later).
 //
-// Behaviour (matches the original design): particles near the pointer are sucked into
-// a tight, glowing ball that sits ON the cursor and follows it, leaving a hole in the
-// letters. The further the cursor drags the ball from the name, the harder the letters
-// pull back, so particles peel off in trails and drift home; when the pointer leaves
-// the hero (or a finger lifts) the whole ball streams back.
+// A 2D port of the original Spline scene ("final particle worked"), using its settings:
 //
-// Layout: the canvas covers the whole hero so particles can fly anywhere over it; the
-// name is fitted into an `anchor` element, so CSS decides where and how big it is.
+//   Text "NEHAL ALAA"   3D extruded text, 891 × 100 × 123 units, mesh itself hidden.
+//   Particle Emitter    emits from the text's SURFACE, birth rate 2000/s, lifetime 2s,
+//                       speed 2 along the surface normals, linear alpha fade-out,
+//                       constant size, white "Dot Blur" sprite, gravity 0.2,
+//                       Fbm noise (scale 50, variation 1.5).
+//   Particle Force      Attractor, sphere 200 units across (radius = letter height),
+//                       inside-area only, intensity 5, damping 2. A "Follow" event moves
+//                       it after the cursor (damping 1); it resets on hover-out.
+//   Effects             Bloom (large, intensity 1, threshold 0.25).
 //
-// Look: a dense, bright outline along the glyph edges plus a dimmer interior dust with
-// a few sparkles, drawn with ADDITIVE blending so wherever particles bunch up (the
-// edges, the ball at the cursor) they add up to a bright glow.
+// Why the edges glow: the extrusion's side walls are 123 units deep but, seen from the
+// front, collapse onto the outline, so a large share of all particles is born on a thin
+// band along the edges; the front/back faces spread theirs over the whole letter. We
+// reproduce that with area-weighted emission: outline sites carry perimeter × depth,
+// interior sites carry 2 × face area. Side-wall particles also move outward (along
+// their normal), which gives the sparks bleeding off the edges.
 //
-// Performance:
-// - Rendering is WebGL: one draw call for every particle, additive blending and the
-//   shimmer are done on the GPU, so ~10k particles cost well under 1ms of CPU.
-//   The old canvas-2D path cost ~2ms per 1,000 particles; it is kept as a fallback
-//   (with a smaller budget) for devices without WebGL.
-// - Physics runs on the CPU over flat typed arrays (struct-of-arrays): no allocation.
-// - Resolution follows devicePixelRatio (capped) so it is crisp on retina/phones.
-// - Touch never calls preventDefault, so the hero never blocks native page scrolling.
+// Units: 1 Spline unit = capHeight / 100 px, so the effect scales with the name.
+//
+// Performance: WebGL point sprites, one draw call per pass (particles + a soft bloom
+// pass), additive blending. Physics is a flat typed-array loop. Canvas 2D fallback.
+// Touch never calls preventDefault, so the hero never blocks page scrolling.
 
 const MAX_DPR = 2;
+const LIFETIME = 2;            // s
+const DEPTH = 123;             // extrusion depth, units (text height = 100)
+const EMIT_SPEED = 2;          // along the surface normal
+const SPEED_SCALE = 1.5;         // Spline's particle speed unit vs scene units (tuned by eye)
+const GRAVITY = 0.2;
+const NOISE_SCALE = 50;        // units
+const NOISE_VARIATION = 1.5;
+const FORCE_RADIUS = 100;      // units (sphere size 200)
+const FORCE_INTENSITY = 5;
+const FORCE_DAMPING = 2;
+const FOLLOW_DAMPING = 1;
+const BALL_RADIUS = 0.26;      // visible ball, as a fraction of the force radius (from the recording)
 
 export class ParticleText {
   /**
    * @param {HTMLCanvasElement} canvas  Drawing surface (usually covers the whole hero).
    * @param {object} [options]
    * @param {HTMLElement} [options.anchor] Element whose box the name is fitted into.
-   *   Defaults to the canvas itself.
    * @param {(w:number,h:number)=>{lines:string[], lineHeight?:number, fill?:number}} [options.getTextConfig]
-   *   Text + layout for an anchor box of w×h CSS px. Defaults to "NEHAL ALAA".
-   * @param {number} [options.density] Interior fill sampling step in CSS px; smaller = denser.
-   * @param {number} [options.edgeDensity] Outline sampling step in CSS px.
-   * @param {number} [options.maxParticles] Upper bound; the fill grid widens to stay under it.
+   * @param {number} [options.maxParticles] Live particles (birth rate = this / lifetime).
    */
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.anchor = options.anchor || canvas;
     this.getTextConfig = options.getTextConfig || defaultTextConfig;
-    this.density = options.density ?? 3;
-    this.edgeDensity = options.edgeDensity ?? 2;
 
     this.renderer = createGLRenderer(canvas) || new Canvas2DRenderer(canvas);
     const coarse = window.matchMedia?.('(pointer: coarse)').matches;
     const gl = this.renderer.kind === 'webgl';
-    this.maxParticles = options.maxParticles ?? (gl ? (coarse ? 7000 : 12000) : (coarse ? 2200 : 3500));
+    this.maxParticles = options.maxParticles ?? (gl ? (coarse ? 7000 : 12000) : (coarse ? 1800 : 2600));
 
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     this.pointer = { x: 0, y: 0, active: false };
+    this.force = { x: 0, y: 0, active: false };
     this.running = false;
     this.animationId = null;
     this.count = 0;
+    this.time = 0;
+    this._last = 0;
 
-    // Rebuild whenever the canvas or the name's box changes size or position.
     this._layoutKey = '';
     this._resizeObserver = new ResizeObserver(() => this._relayout());
     this._onMouseMove = (e) => this._setPointer(e.clientX, e.clientY);
@@ -64,12 +75,14 @@ export class ParticleText {
     };
     this._release = () => { this.pointer.active = false; };
     this._onMouseOut = (e) => { if (!e.relatedTarget) this._release(); };
-    this._tick = () => {
+    this._tick = (now) => {
       if (!this.running) return;
-      this.renderFrame(true);
+      const dt = this._last ? Math.min((now - this._last) / 1000, 1 / 30) : 1 / 60;
+      this._last = now;
+      this._step(dt);
+      this.renderer.draw(this);
       this.animationId = requestAnimationFrame(this._tick);
     };
-    // A lost GPU context (driver reset, too many tabs) must not leave a blank hero.
     this._onContextLost = (e) => { e.preventDefault(); this._contextLost = true; };
     this._onContextRestored = () => {
       this._contextLost = false;
@@ -111,6 +124,11 @@ export class ParticleText {
       this.pointer.active = false;
       return;
     }
+    if (!this.pointer.active && !this.force.active) {
+      // Entering: the force starts at the cursor rather than sweeping in from afar.
+      this.force.x = x;
+      this.force.y = y;
+    }
     this.pointer.x = x;
     this.pointer.y = y;
     this.pointer.active = true;
@@ -133,8 +151,8 @@ export class ParticleText {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
 
-    // Fit the text into the anchor box by measuring it, so it never overflows whichever
-    // fallback font the device has (Arial Black isn't on Android/Linux).
+    // Rasterize the name into the anchor box (font fitted by measuring, so it never
+    // overflows whichever fallback font the device has).
     const cfg = this.getTextConfig(bw, bh);
     const mask = document.createElement('canvas');
     mask.width = bw;
@@ -150,123 +168,116 @@ export class ParticleText {
     ));
     const lineHeight = fontSize * ratio;
     const lineY = (i) => bh / 2 + (i - (cfg.lines.length - 1) / 2) * lineHeight;
-    this.fontSize = fontSize;
-
     mctx.fillStyle = '#fff';
     mctx.font = `900 ${fontSize}px ${family}`;
     mctx.textAlign = 'center';
     mctx.textBaseline = 'middle';
     cfg.lines.forEach((line, i) => mctx.fillText(line, bw / 2, lineY(i)));
+    // Cap height (measured from the alphabetic baseline; 'middle' would give half of it).
+    mctx.textBaseline = 'alphabetic';
+    const capHeight = mctx.measureText('H').actualBoundingBoxAscent || fontSize * 0.72;
     const data = mctx.getImageData(0, 0, bw, bh).data;
+    this.fontSize = fontSize;
+    this.unit = capHeight / 100; // px per Spline unit
 
-    // Dense outline + sparser fill. Over budget, the FILL thins out first (the outline
-    // is what makes the letters read), and the outline only as a last resort.
-    const inside = (x, y) => x >= 0 && y >= 0 && x < bw && y < bh && data[(y * bw + x) * 4 + 3] > 128;
-    const isEdge = (x, y, r) =>
-      !inside(x - r, y) || !inside(x + r, y) || !inside(x, y - r) || !inside(x, y + r) ||
-      !inside(x - r, y - r) || !inside(x + r, y + r) || !inside(x - r, y + r) || !inside(x + r, y - r);
-    const sample = (edgeStep, fillStep) => {
-      const pts = [];
-      const edge = [];
-      for (let y = 0; y < bh; y += edgeStep) {
-        for (let x = 0; x < bw; x += edgeStep) {
-          if (!inside(x, y)) continue;
-          if (isEdge(x, y, edgeStep)) {
-            pts.push(bx + x, by + y);
-            edge.push(1);
-          } else if (x % fillStep < edgeStep && y % fillStep < edgeStep) {
-            pts.push(bx + x, by + y);
-            edge.push(0);
-          }
+    // Emission sites. Outline pixels (with their outward normal) stand for the side
+    // walls; every inside pixel stands for the front + back faces.
+    const A = (x, y) => (x >= 0 && y >= 0 && x < bw && y < bh ? data[(y * bw + x) * 4 + 3] : 0);
+    const edge = [];
+    const face = [];
+    for (let y = 0; y < bh; y++) {
+      for (let x = 0; x < bw; x++) {
+        if (A(x, y) < 128) continue;
+        face.push(bx + x, by + y);
+        if (A(x - 1, y) < 128 || A(x + 1, y) < 128 || A(x, y - 1) < 128 || A(x, y + 1) < 128) {
+          const nx = A(x - 2, y) - A(x + 2, y);
+          const ny = A(x, y - 2) - A(x, y + 2);
+          const nl = Math.hypot(nx, ny) || 1;
+          edge.push(bx + x, by + y, nx / nl, ny / nl);
         }
       }
-      return { pts, edge };
-    };
-    let edgeStep = this.edgeDensity;
-    let fillStep = this.density;
-    let sampled = sample(edgeStep, fillStep);
-    while (sampled.edge.length > this.maxParticles && fillStep < 12) {
-      fillStep += 1;
-      sampled = sample(edgeStep, fillStep);
     }
-    while (sampled.edge.length > this.maxParticles && edgeStep < 8) {
-      edgeStep += 1;
-      fillStep = Math.max(fillStep, edgeStep * 2);
-      sampled = sample(edgeStep, fillStep);
-    }
-    this.step = edgeStep;
-    this.fillStep = fillStep;
-    this._allocate(sampled.pts, sampled.edge, fontSize);
+    this.edgeSites = new Float32Array(edge);
+    this.faceSites = new Float32Array(face);
+    const perimeter = edge.length / 4;
+    const area = face.length / 2;
+    const sideWeight = perimeter * DEPTH * this.unit;
+    const faceWeight = 2 * area;
+    this.edgeShare = sideWeight / (sideWeight + faceWeight || 1);
+
+    this._allocate();
     this.renderer.resize(this);
   }
 
-  _allocate(pts, edge, fontSize) {
-    const n = pts.length / 2;
+  _allocate() {
+    const n = this.maxParticles;
     this.count = n;
-    this.ox = new Float32Array(n);
-    this.oy = new Float32Array(n);
-    this.pos = new Float32Array(n * 2);  // interleaved x,y: uploaded to the GPU as-is
+    this.pos = new Float32Array(n * 3);  // x, y, alpha: uploaded to the GPU as-is
     this.vx = new Float32Array(n);
     this.vy = new Float32Array(n);
-    this.size = new Float32Array(n);
-    this.alpha = new Float32Array(n);
-    this.phase = new Float32Array(n);    // shimmer phase
-    this.pull = new Float32Array(n);     // spring back home (small = slow, trailing return)
-    this.reach = new Float32Array(n);    // pointer capture radius
-    this.maxSpeed = new Float32Array(n);
-    // Each particle's own spot inside the ball, so captured particles fill a glowing
-    // disc around the cursor instead of collapsing onto a single pixel.
-    this.ballX = new Float32Array(n);
-    this.ballY = new Float32Array(n);
-    const ballR = Math.max(14, fontSize * 0.19);
-    // Capture radius scales with the name so it feels the same on phones and monitors.
-    const reachBase = Math.max(40, fontSize * 0.32);
+    this.age = new Float32Array(n);
+    // Each particle's resting spot inside the ball, as a unit offset from the force
+    // centre. In Spline the captured particles settle in 3D around the force centre and
+    // read as a fuzzy sphere; in 2D they would all collapse onto one pixel, so each aims
+    // at its own point of a sphere projected to 2D (denser in the middle, soft rim).
+    this.offX = new Float32Array(n);
+    this.offY = new Float32Array(n);
+    this._cursor = 0;
+    this._spawnDebt = 0;
+    // Pre-warm: a full population at evenly spread ages, so the name is there at once.
+    // Slot 0 is the oldest, which is the next one the ring buffer reuses.
     for (let i = 0; i < n; i++) {
-      // Jitter by the grid spacing so no grid pattern shows: the outline only along its
-      // own fine step (it must stay a crisp line), the fill across its whole cell.
-      const j = edge[i] ? this.step : this.fillStep;
-      let hx = pts[i * 2] + (Math.random() - 0.5) * j;
-      let hy = pts[i * 2 + 1] + (Math.random() - 0.5) * j;
-      const r = Math.random();
-      if (edge[i]) {
-        // Outline: bright and dense; additive blending turns it into a glowing line.
-        this.size[i] = 1.6 + Math.random() * 1.0;
-        this.alpha[i] = 0.9 + Math.random() * 0.1;
-        if (r < 0.07) {
-          // A few sparks just outside the edge, like the glow bleeding off it, and a
-          // rarer few drifting further out as loose dust around the name.
-          const ang = Math.random() * Math.PI * 2;
-          const d = r < 0.012 ? fontSize * (0.1 + Math.random() * 0.45) : 2 + Math.random() * fontSize * 0.05;
-          hx += Math.cos(ang) * d;
-          hy += Math.sin(ang) * d;
-          this.alpha[i] = 0.3 + Math.random() * 0.3;
-        }
-      } else if (r < 0.1) {
-        // Interior sparkles.
-        this.size[i] = 1.0 + Math.random() * 0.8;
-        this.alpha[i] = 0.55 + Math.random() * 0.35;
-      } else {
-        // Interior dust: fine and dim, so the letters look filled but the edges lead.
-        this.size[i] = 0.7 + Math.random() * 0.6;
-        this.alpha[i] = 0.18 + Math.random() * 0.24;
-      }
-      this.ox[i] = this.pos[i * 2] = hx;
-      this.oy[i] = this.pos[i * 2 + 1] = hy;
-      this.phase[i] = Math.random() * Math.PI * 2;
-      this.pull[i] = 0.0025 + Math.random() * 0.0045;
-      this.reach[i] = reachBase * (0.75 + Math.random() * 0.5);
-      this.maxSpeed[i] = 9 + Math.random() * 6;
-      // Slightly rim-weighted disc: a grainy sphere with a brighter edge, like the original.
-      const br = ballR * Math.pow(Math.random(), 0.38);
-      const ba = Math.random() * Math.PI * 2;
-      this.ballX[i] = Math.cos(ba) * br;
-      this.ballY[i] = Math.sin(ba) * br;
+      const age = LIFETIME * (1 - (i + 0.5) / n);
+      this._spawn(i);
+      this.age[i] = age;
+      this.pos[i * 3] += this.vx[i] * age * 0.6;
+      this.pos[i * 3 + 1] += this.vy[i] * age * 0.6;
+      this.pos[i * 3 + 2] = 1 - age / LIFETIME;
     }
+  }
+
+  _spawn(i) {
+    const speed = EMIT_SPEED * SPEED_SCALE * this.unit;
+    let x;
+    let y;
+    let vx = 0;
+    let vy = 0;
+    if (Math.random() < this.edgeShare && this.edgeSites.length) {
+      const k = (Math.random() * (this.edgeSites.length / 4)) | 0;
+      x = this.edgeSites[k * 4] + (Math.random() - 0.5);
+      y = this.edgeSites[k * 4 + 1] + (Math.random() - 0.5);
+      vx = this.edgeSites[k * 4 + 2] * speed;
+      vy = this.edgeSites[k * 4 + 3] * speed;
+    } else if (this.faceSites.length) {
+      const k = (Math.random() * (this.faceSites.length / 2)) | 0;
+      x = this.faceSites[k * 2] + Math.random() - 0.5;
+      y = this.faceSites[k * 2 + 1] + Math.random() - 0.5;
+    } else {
+      x = y = -100;
+    }
+    this.pos[i * 3] = x;
+    this.pos[i * 3 + 1] = y;
+    this.pos[i * 3 + 2] = 1;
+    this.vx[i] = vx;
+    this.vy[i] = vy;
+    this.age[i] = 0;
+    // Uniform point in a unit sphere, projected onto the screen plane.
+    let ox;
+    let oy;
+    let oz;
+    do {
+      ox = Math.random() * 2 - 1;
+      oy = Math.random() * 2 - 1;
+      oz = Math.random() * 2 - 1;
+    } while (ox * ox + oy * oy + oz * oz > 1);
+    this.offX[i] = ox;
+    this.offY[i] = oy;
   }
 
   start() {
     if (this.running || this.reducedMotion) return;
     this.running = true;
+    this._last = 0;
     this.animationId = requestAnimationFrame(this._tick);
   }
 
@@ -279,58 +290,106 @@ export class ParticleText {
 
   renderFrame(simulate) {
     if (this._contextLost) return;
-    if (simulate) this._step();
-    this.renderer.draw(this, performance.now() * 0.002);
+    if (simulate) this._step(1 / 60);
+    this.renderer.draw(this);
   }
 
-  _step() {
-    const { pos, vx, vy, ox, oy, pull, reach, maxSpeed, ballX, ballY, count, pointer } = this;
-    const px = pointer.x;
-    const py = pointer.y;
-    const active = pointer.active;
-    // Slowly swirl the ball so it looks alive while the cursor rests.
-    this._swirl = (this._swirl || 0) + 0.03;
-    const cs = Math.cos(this._swirl);
-    const sn = Math.sin(this._swirl);
+  _step(dt) {
+    const { pos, vx, vy, age, offX, offY, count, pointer, force } = this;
+    const u = this.unit;
+    this.time += dt;
+    const t = this.time;
+
+    // Births: constant rate, reusing the oldest slot (all particles share one lifetime).
+    this._spawnDebt += (count / LIFETIME) * dt;
+    while (this._spawnDebt >= 1) {
+      this._spawn(this._cursor);
+      this._cursor = (this._cursor + 1) % count;
+      this._spawnDebt -= 1;
+    }
+
+    // The force follows the cursor with a little lag (Follow, damping 1).
+    force.active = pointer.active;
+    if (pointer.active) {
+      // Time constant read off the recording: the ball trails the cursor by ~0.3s.
+      const k = Math.min(1, dt * (3.5 / FOLLOW_DAMPING));
+      force.x += (pointer.x - force.x) * k;
+      force.y += (pointer.y - force.y) * k;
+    }
+    const R = FORCE_RADIUS * u;
+    const R2 = R * R;
+    const ballR = R * BALL_RADIUS;
+    const pullAcc = FORCE_INTENSITY * 520 * u;          // px/s² toward the centre
+    const pullDamp = Math.exp(-FORCE_DAMPING * 4 * dt);  // inside the sphere
+    const freeDamp = Math.exp(-0.6 * dt);
+    const ballDamp = Math.exp(-10 * dt);
+    const ballStiff = 90; // 1/s², spring toward the resting spot once close
+    const g = GRAVITY * 5 * u;
+    // Fbm noise is a field in space (as in Spline), so evaluate it once per frame on a
+    // coarse grid and let particles look it up: ~1k trig calls instead of ~60k.
+    const nAmp = NOISE_VARIATION * 1.8 * u;
+    const nk = (Math.PI * 2) / (NOISE_SCALE * u * 4);
+    const cell = Math.max(8, NOISE_SCALE * u * 0.5);
+    const gw = Math.ceil(this.w / cell) + 1;
+    const gh = Math.ceil(this.h / cell) + 1;
+    if (!this._fieldX || this._fieldX.length !== gw * gh) {
+      this._fieldX = new Float32Array(gw * gh);
+      this._fieldY = new Float32Array(gw * gh);
+    }
+    const fieldX = this._fieldX;
+    const fieldY = this._fieldY;
+    for (let gy = 0; gy < gh; gy++) {
+      const py = gy * cell;
+      for (let gx = 0; gx < gw; gx++) {
+        const px = gx * cell;
+        const k = gy * gw + gx;
+        fieldX[k] = nAmp * (Math.sin(py * nk + px * nk * 0.37 + t * 0.9) + 0.5 * Math.sin(py * nk * 2.1 - px * nk * 0.8 - t * 1.3));
+        fieldY[k] = nAmp * (Math.cos(px * nk - py * nk * 0.41 - t * 0.8) + 0.5 * Math.cos(px * nk * 1.9 + py * nk * 0.7 + t * 1.1)) + g;
+      }
+    }
+    const invCell = 1 / cell;
+    const fx = force.x;
+    const fy = force.y;
+    const forceOn = force.active;
+
     for (let i = 0; i < count; i++) {
-      const xi = pos[i * 2];
-      const yi = pos[i * 2 + 1];
-      // Spring home (grows with distance, so a ball dragged far away sheds particles in
-      // trails) + a little jitter so the letters shimmer like dust.
-      let ax = (ox[i] - xi) * pull[i] + (Math.random() - 0.5) * 0.06;
-      let ay = (oy[i] - yi) * pull[i] + (Math.random() - 0.5) * 0.06;
-      let damping = 0.94;
-      if (active) {
-        const dx = px - xi;
-        const dy = py - yi;
+      const j = i * 3;
+      let x = pos[j];
+      let y = pos[j + 1];
+      let gx = (x * invCell + 0.5) | 0;
+      let gy = (y * invCell + 0.5) | 0;
+      gx = gx < 0 ? 0 : gx >= gw ? gw - 1 : gx;
+      gy = gy < 0 ? 0 : gy >= gh ? gh - 1 : gy;
+      const fk = gy * gw + gx;
+      let ax = fieldX[fk];
+      let ay = fieldY[fk];
+      let damp = freeDamp;
+      if (forceOn) {
+        const dx = fx - x;
+        const dy = fy - y;
         const d2 = dx * dx + dy * dy;
-        const r = reach[i];
-        if (d2 < r * r) {
-          // Sucked toward the cursor (aiming at this particle's own spot in the ball);
-          // close in, motion is heavily damped so the ball holds together.
-          const d = Math.sqrt(d2);
-          const tx = px + ballX[i] * cs - ballY[i] * sn - xi;
-          const ty = py + ballX[i] * sn + ballY[i] * cs - yi;
+        if (d2 < R2) {
+          // Pulled toward its own spot in the ball. Far out the pull is the constant
+          // attractor strength; close in it eases off so the ball settles, not jitters.
+          const tx = dx + offX[i] * ballR;
+          const ty = dy + offY[i] * ballR;
           const td = Math.sqrt(tx * tx + ty * ty) + 0.001;
-          const f = Math.min(td * 0.35, 1.1 + 1.6 * (1 - d / r));
+          const f = Math.min(pullAcc, td * ballStiff);
           ax += (tx / td) * f;
           ay += (ty / td) * f;
-          damping = d < 24 ? 0.72 : 0.86;
+          damp = td < ballR ? ballDamp : pullDamp;
         }
       }
-      let nvx = (vx[i] + ax) * damping;
-      let nvy = (vy[i] + ay) * damping;
-      const sp2 = nvx * nvx + nvy * nvy;
-      const ms = maxSpeed[i];
-      if (sp2 > ms * ms) {
-        const k = ms / Math.sqrt(sp2);
-        nvx *= k;
-        nvy *= k;
-      }
+      const nvx = (vx[i] + ax * dt) * damp;
+      const nvy = (vy[i] + ay * dt) * damp;
       vx[i] = nvx;
       vy[i] = nvy;
-      pos[i * 2] = xi + nvx;
-      pos[i * 2 + 1] = yi + nvy;
+      x += nvx * dt;
+      y += nvy * dt;
+      const a = (age[i] += dt);
+      pos[j] = x;
+      pos[j + 1] = y;
+      pos[j + 2] = a >= LIFETIME ? 0 : 1 - a / LIFETIME; // linear fade-out
     }
   }
 
@@ -350,41 +409,40 @@ export class ParticleText {
 }
 
 // ---------------------------------------------------------------------------------------
-// WebGL renderer: every particle is a point sprite with a radial glow computed in the
-// fragment shader, blended additively. Static attributes (size, alpha, phase) are
-// uploaded once per layout; only positions are uploaded each frame.
+// WebGL renderer. Pass 1: a big, very faint copy of every particle (cheap stand-in for
+// Spline's bloom: it only adds up into a visible halo where particles are dense).
+// Pass 2: the particles themselves as soft "dot blur" sprites. Both additive.
 
 const VERT = `
-attribute vec2 aPos;
-attribute vec3 aStatic; // size, alpha, phase
-uniform vec2 uRes;      // canvas size in CSS px
-uniform float uDpr;
-uniform float uTime;
+attribute vec3 aPos;   // x, y (CSS px), alpha
+uniform vec2 uRes;
+uniform float uSize;   // sprite diameter in device px
 varying float vAlpha;
 void main() {
-  vec2 clip = (aPos / uRes) * 2.0 - 1.0;
+  vec2 clip = (aPos.xy / uRes) * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
-  gl_PointSize = aStatic.x * 3.0 * uDpr;
-  vAlpha = aStatic.y * (0.75 + 0.25 * sin(uTime + aStatic.z));
+  gl_PointSize = uSize;
+  vAlpha = aPos.z;
 }`;
 
 const FRAG = `
 precision mediump float;
 varying float vAlpha;
+uniform float uAlpha;
+uniform float uSoft;   // 0 = dot with a soft rim, 1 = gaussian glow
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
-  // Same falloff as the 2D sprite: bright core, soft glow, nothing past the edge.
-  float a = d < 0.22 ? mix(1.0, 0.85, d / 0.22)
-          : d < 0.5 ? mix(0.85, 0.18, (d - 0.22) / 0.28)
-          : max(0.0, mix(0.18, 0.0, (d - 0.5) / 0.5));
-  float v = a * vAlpha;
-  gl_FragColor = vec4(v, v, v, v); // premultiplied white
+  if (d > 1.0) discard;
+  float dotA = d < 0.35 ? 1.0 : 1.0 - smoothstep(0.35, 1.0, d);
+  float glow = exp(-d * d * 4.0);
+  float v = mix(dotA, glow, uSoft) * vAlpha * uAlpha;
+  gl_FragColor = vec4(v, v, v, v);
 }`;
 
 function createGLRenderer(canvas) {
   let gl;
   try {
-    gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
+    gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
   } catch {
     gl = null;
   }
@@ -403,62 +461,55 @@ function createGLRenderer(canvas) {
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-
   const loc = {
     pos: gl.getAttribLocation(prog, 'aPos'),
-    stat: gl.getAttribLocation(prog, 'aStatic'),
     res: gl.getUniformLocation(prog, 'uRes'),
-    dpr: gl.getUniformLocation(prog, 'uDpr'),
-    time: gl.getUniformLocation(prog, 'uTime'),
+    size: gl.getUniformLocation(prog, 'uSize'),
+    alpha: gl.getUniformLocation(prog, 'uAlpha'),
+    soft: gl.getUniformLocation(prog, 'uSoft'),
   };
-  const posBuf = gl.createBuffer();
-  const statBuf = gl.createBuffer();
+  const buf = gl.createBuffer();
 
   return {
     kind: 'webgl',
     resize(pt) {
       gl.viewport(0, 0, pt.canvas.width, pt.canvas.height);
-      const stat = new Float32Array(pt.count * 3);
-      for (let i = 0; i < pt.count; i++) {
-        stat[i * 3] = pt.size[i];
-        stat[i * 3 + 1] = pt.alpha[i];
-        stat[i * 3 + 2] = pt.phase[i];
-      }
-      gl.bindBuffer(gl.ARRAY_BUFFER, statBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, stat, gl.STATIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, pt.pos.byteLength, gl.DYNAMIC_DRAW);
     },
-    draw(pt, time) {
+    draw(pt) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       if (!pt.count) return;
       gl.useProgram(prog);
       gl.enable(gl.BLEND);
-      // Additive, premultiplied: overlapping particles add up to a glow (clamped at white).
-      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.blendFunc(gl.ONE, gl.ONE); // additive, premultiplied white
       gl.uniform2f(loc.res, pt.w, pt.h);
-      gl.uniform1f(loc.dpr, pt.dpr);
-      gl.uniform1f(loc.time, time);
-      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, pt.pos);
       gl.enableVertexAttribArray(loc.pos);
-      gl.vertexAttribPointer(loc.pos, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, statBuf);
-      gl.enableVertexAttribArray(loc.stat);
-      gl.vertexAttribPointer(loc.stat, 3, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, 0, 0);
+      const dot = Math.max(2.5, pt.unit * 2.1) * pt.dpr; // "Size 4" relative to 100-unit text
+      // Bloom pass.
+      gl.uniform1f(loc.size, dot * 4);
+      gl.uniform1f(loc.alpha, 0.035);
+      gl.uniform1f(loc.soft, 1);
+      gl.drawArrays(gl.POINTS, 0, pt.count);
+      // Particles.
+      gl.uniform1f(loc.size, dot);
+      gl.uniform1f(loc.alpha, 0.7);
+      gl.uniform1f(loc.soft, 0);
       gl.drawArrays(gl.POINTS, 0, pt.count);
     },
     destroy() {
-      gl.deleteBuffer(posBuf);
-      gl.deleteBuffer(statBuf);
+      gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
     },
   };
 }
 
 // ---------------------------------------------------------------------------------------
-// Canvas-2D fallback: stamps one pre-rendered glow sprite per particle.
+// Canvas-2D fallback: one pre-rendered dot sprite per particle, additive.
 
 class Canvas2DRenderer {
   constructor(canvas) {
@@ -469,16 +520,18 @@ class Canvas2DRenderer {
 
   resize() {}
 
-  draw(pt, time) {
+  draw(pt) {
     const { ctx, sprite } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, pt.canvas.width, pt.canvas.height);
     ctx.setTransform(pt.dpr, 0, 0, pt.dpr, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
+    const s = Math.max(2.5, pt.unit * 2.1);
     for (let i = 0; i < pt.count; i++) {
-      const s = pt.size[i] * 3;
-      ctx.globalAlpha = pt.alpha[i] * (0.75 + 0.25 * Math.sin(time + pt.phase[i]));
-      ctx.drawImage(sprite, pt.pos[i * 2] - s / 2, pt.pos[i * 2 + 1] - s / 2, s, s);
+      const a = pt.pos[i * 3 + 2];
+      if (a <= 0) continue;
+      ctx.globalAlpha = a * 0.85;
+      ctx.drawImage(sprite, pt.pos[i * 3] - s / 2, pt.pos[i * 3 + 1] - s / 2, s, s);
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
@@ -492,8 +545,7 @@ function makeSprite() {
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.22, 'rgba(255,255,255,0.85)');
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.18)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,1)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);
