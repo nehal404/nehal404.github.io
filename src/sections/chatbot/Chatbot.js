@@ -167,9 +167,11 @@ export function mount(container) {
   /** Returns true when the tool produced something visible. */
   function runTool(name, args, result, out) {
     if (name === 'open_on_site' && result.opened) {
-      trace(out, `Opened ${result.opened}`);
-      actionNote = `Opening ${result.opened} for you.`;
-      const c = card(out, `<p>${esc(result.opened)} is open on the page.</p><button type="button" class="demo-btn">Show it again</button>`);
+      // The backend uses section ids; show the names visitors see on the page.
+      const shown = { Skills: 'Toolkit', Awards: 'Recognition' }[result.opened] || result.opened;
+      trace(out, `Opened ${shown}`);
+      actionNote = `Opening ${shown} for you.`;
+      const c = card(out, `<p>${esc(shown)} is open on the page.</p><button type="button" class="demo-btn">Show it again</button>`);
       c.querySelector('button').addEventListener('click', () => openTarget(result.opened));
       setTimeout(() => openTarget(result.opened), 700);
       return true;
