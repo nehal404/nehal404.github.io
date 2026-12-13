@@ -173,7 +173,9 @@ function compile(gl, vs, fs) {
 //   size: body size   eye: eye size   lid: sleepy lids   brow: -1 determined … 1 soft/worried
 //   blush: rosy cheeks   smile: resting smile   acc: a signature accessory
 //   ('star' antenna, 'glasses', 'orbit' of sparks, 'heart', 'leaf')
-const LOOK = { len: 1, bright: 1, curl: 1, tidy: 0, frizz: 0, swirl: 0, tint: [1, 1, 1], size: 1, eye: 1, lid: 0, brow: 0, blush: 0, smile: 0, acc: null };
+//   hair: 'bows' (two hair bows) | 'braid' | 'mohawk' | 'bun' | 'fringe' | 'cowlick'
+//   eyes: 'round' | 'sparkle' | 'glossy' | 'sharp' | 'lashes'
+const LOOK = { len: 1, bright: 1, curl: 1, tidy: 0, frizz: 0, swirl: 0, tint: [1, 1, 1], size: 1, eye: 1, lid: 0, brow: 0, blush: 0, smile: 0, acc: null, hair: null, eyes: 'round' };
 
 export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(), look: look0 = null } = {}) {
   let look = { ...LOOK, ...(look0 || {}) };
@@ -961,8 +963,130 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   }
 
   /** What Halo wears on its head and body today. Drawn with the face, so it tilts too. */
+  /** The personality twin's hairstyle (look.hair), in its own light colour with an ink edge. */
+  function drawHair(ctx, now, S, cx, cy, ex) {
+    const z = look.size;
+    const [r, g, b] = look.tint.map((c) => Math.round(170 + c * 85));
+    const hairFill = `rgb(${r},${g},${b})`;
+    const ink = 'rgba(8,8,10,0.85)';
+    const sway = Math.sin(now / 900) * 0.05;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const shape = (draw, fill = hairFill) => {
+      ctx.beginPath();
+      draw();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = S * 0.006;
+      ctx.stroke();
+    };
+    if (look.hair === 'bows') {
+      // two hair bows (توكتين), one on each side of the head
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(cx + side * S * 0.15 * z, cy - S * 0.19 * z);
+        ctx.rotate(side * (0.45 + sway));
+        const w = S * 0.05;
+        for (const k of [-1, 1]) {
+          shape(() => {
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(k * w * 0.6, -w * 0.9, k * w * 1.5, -w * 0.5, k * w * 1.2, 0);
+            ctx.bezierCurveTo(k * w * 1.5, w * 0.5, k * w * 0.6, w * 0.9, 0, 0);
+          }, 'rgb(245,120,155)');
+        }
+        shape(() => ctx.ellipse(0, 0, w * 0.28, w * 0.34, 0, 0, TAU), 'rgb(220,80,120)');
+        ctx.restore();
+      }
+    } else if (look.hair === 'braid') {
+      // one long braid falling over the right shoulder
+      const p0 = [cx + S * 0.13 * z, cy - S * 0.17 * z];
+      const p1 = [cx + S * (0.34 + sway * 0.3) * z, cy - S * 0.05 * z];
+      const p2 = [cx + S * 0.29 * z, cy + S * 0.25 * z];
+      const at = (t) => [
+        (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+        (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1],
+      ];
+      for (let i = 0; i < 7; i++) {
+        const t = 0.08 + i * 0.12;
+        const [x, y] = at(t);
+        const [x2, y2] = at(t + 0.05);
+        const a = Math.atan2(y2 - y, x2 - x);
+        const off = (i % 2 ? 1 : -1) * S * 0.008;
+        shape(() => ctx.ellipse(x + Math.cos(a + Math.PI / 2) * off, y + Math.sin(a + Math.PI / 2) * off, S * 0.03 * z, S * 0.02 * z, a + (i % 2 ? 0.5 : -0.5), 0, TAU));
+      }
+      const [tx, ty] = at(0.94);
+      shape(() => ctx.ellipse(tx, ty, S * 0.016, S * 0.01, 0.3, 0, TAU), 'rgb(245,120,155)');
+      ctx.strokeStyle = hairFill;
+      ctx.lineWidth = S * 0.008;
+      ctx.beginPath();
+      for (const d of [-0.4, 0, 0.4]) {
+        ctx.moveTo(tx, ty + S * 0.008);
+        ctx.lineTo(tx + d * S * 0.03, ty + S * 0.045);
+      }
+      ctx.stroke();
+    } else if (look.hair === 'mohawk') {
+      // a row of bold spikes over the top
+      for (let i = -2; i <= 2; i++) {
+        const a = -Math.PI / 2 + i * 0.24 + sway * 0.3;
+        const base = S * 0.17 * z;
+        const tip = S * (0.32 - Math.abs(i) * 0.03) * z;
+        shape(() => {
+          ctx.moveTo(cx + Math.cos(a - 0.12) * base, cy + Math.sin(a - 0.12) * base);
+          ctx.quadraticCurveTo(cx + Math.cos(a - 0.05) * tip * 0.85, cy + Math.sin(a - 0.05) * tip * 0.85, cx + Math.cos(a + 0.06) * tip, cy + Math.sin(a + 0.06) * tip);
+          ctx.lineTo(cx + Math.cos(a + 0.12) * base, cy + Math.sin(a + 0.12) * base);
+          ctx.closePath();
+        });
+      }
+    } else if (look.hair === 'bun') {
+      // a neat top bun with a band
+      const by = cy - S * 0.27 * z;
+      shape(() => ctx.arc(cx, by, S * 0.055 * z, 0, TAU));
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = S * 0.005;
+      ctx.beginPath();
+      ctx.arc(cx, by, S * 0.03 * z, 0.4, 4.2);
+      ctx.stroke();
+      shape(() => ctx.ellipse(cx, by + S * 0.05 * z, S * 0.04 * z, S * 0.011, 0, 0, TAU), 'rgb(245,120,155)');
+    } else if (look.hair === 'fringe') {
+      // side-swept bangs across the forehead
+      const y0 = cy - S * 0.19 * z;
+      shape(() => {
+        ctx.moveTo(cx - S * 0.16 * z + ex, y0 + S * 0.03);
+        ctx.quadraticCurveTo(cx - S * 0.02 + ex, y0 - S * 0.06, cx + S * 0.16 * z + ex, y0 + S * 0.01);
+        ctx.quadraticCurveTo(cx + S * 0.12 + ex, y0 + S * 0.07, cx + S * 0.1 + ex, y0 + S * 0.1);
+        ctx.lineTo(cx + S * 0.05 + ex, y0 + S * 0.075);
+        ctx.lineTo(cx + S * 0.01 + ex, y0 + S * 0.11);
+        ctx.lineTo(cx - S * 0.04 + ex, y0 + S * 0.08);
+        ctx.lineTo(cx - S * 0.09 + ex, y0 + S * 0.105);
+        ctx.quadraticCurveTo(cx - S * 0.14 + ex, y0 + S * 0.07, cx - S * 0.16 * z + ex, y0 + S * 0.03);
+      });
+    } else if (look.hair === 'cowlick') {
+      // one big curl sticking up
+      const bx = cx + S * 0.01;
+      const by = cy - S * 0.18 * z;
+      const curl = () => {
+        ctx.beginPath();
+        ctx.moveTo(bx - S * 0.03, by + S * 0.02);
+        ctx.bezierCurveTo(bx - S * 0.04, by - S * 0.1, bx + S * (0.08 + sway * 0.2), by - S * 0.14, bx + S * 0.06, by - S * 0.07);
+        ctx.bezierCurveTo(bx + S * 0.04, by - S * 0.03, bx + S * 0.005, by - S * 0.06, bx + S * 0.025, by - S * 0.085);
+      };
+      curl();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = S * 0.026;
+      ctx.stroke();
+      curl();
+      ctx.strokeStyle = hairFill;
+      ctx.lineWidth = S * 0.015;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /** The personality twin's signature accessory (look.acc). */
   function drawPersona(ctx, now, S, cx, cy, sep, ex, ey) {
+    if (look.hair) drawHair(ctx, now, S, cx, cy, ex);
     const acc = look.acc;
     if (!acc) return;
     const z = look.size;
@@ -1380,8 +1504,23 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       }
       ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.ellipse(x, y, ew / 2, Math.max(eh / 2, S * 0.004), 0, 0, TAU);
+      if (look.eyes === 'sharp') ctx.ellipse(x, y, ew * 0.58, Math.max(eh * 0.3, S * 0.004), -side * 0.28, 0, TAU);
+      else if (look.eyes === 'glossy') ctx.ellipse(x, y, ew * 0.6, Math.max(eh * 0.6, S * 0.004), 0, 0, TAU);
+      else ctx.ellipse(x, y, ew / 2, Math.max(eh / 2, S * 0.004), 0, 0, TAU);
       ctx.fill();
+      if (look.eyes === 'lashes' && eh > S * 0.01) {
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = S * 0.006;
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const a = -Math.PI / 2 + side * (0.55 + i * 0.32);
+          const ox = x + Math.cos(a) * ew * 0.5;
+          const oy = y + Math.sin(a) * eh * 0.5;
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ox + Math.cos(a) * S * 0.016, oy + Math.sin(a) * S * 0.016);
+        }
+        ctx.stroke();
+      }
       if (lid > 0.15 && eh > S * 0.008) {
         // heavy lid: a flat top edge across the eye
         ctx.strokeStyle = ink;
@@ -1391,11 +1530,27 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         ctx.lineTo(x + ew * 0.62, y - eh * 0.35);
         ctx.stroke();
       }
-      if (eh > ew * 0.5) {
+      if (eh > ew * 0.5 && look.eyes !== 'sharp') {
+        const hx = x + ew * 0.16 + gaze.x * ew * 0.08;
+        const hy = y - eh * 0.2;
         ctx.fillStyle = 'rgba(255,255,255,0.95)';
         ctx.beginPath();
-        ctx.arc(x + ew * 0.16 + gaze.x * ew * 0.08, y - eh * 0.2, ew * (m.o > 0.5 ? 0.12 : 0.16), 0, TAU);
+        if (look.eyes === 'sparkle') {
+          // a four-point star catchlight
+          const k = ew * 0.3 * (0.85 + 0.15 * Math.sin(now / 300 + side));
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            const rr = i % 2 ? k * 0.3 : k;
+            ctx.lineTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr);
+          }
+          ctx.closePath();
+        } else ctx.arc(hx, hy, ew * (look.eyes === 'glossy' ? 0.22 : m.o > 0.5 ? 0.12 : 0.16), 0, TAU);
         ctx.fill();
+        if (look.eyes === 'glossy' || look.eyes === 'sparkle') {
+          ctx.beginPath();
+          ctx.arc(x - ew * 0.18, y + eh * 0.22, ew * 0.08, 0, TAU);
+          ctx.fill();
+        }
       }
     }
     // Cheeks: two soft grey blushes when happy or shy
