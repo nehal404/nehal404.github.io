@@ -146,7 +146,7 @@ export function mount(container) {
   // Halo's tools arrive in the stream as a call (9:) and a result (a:). Each one renders
   // a card under its message and, where it makes sense, acts on the page.
   let actionNote = '';
-  const SECTIONS = { About: 'about', Skills: 'skills', Awards: 'awards' };
+  const SECTIONS = { About: 'about', Journey: 'journey', Skills: 'skills', Awards: 'awards' };
 
   function trace(out, label) {
     out.insertAdjacentHTML('beforebegin', `<p class="label agent-trace">↳ ${esc(label)}</p>`);

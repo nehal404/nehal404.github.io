@@ -49,13 +49,12 @@ src/
     site.js              Name, hero line, About statement/bio/numbers, photo, links, chatbot
     projects.js          Selected work: one entry per case study (problem, built, results, stack, links)
     journey.js           Experience + education timeline (most recent first; type work/study/research)
-    awards.js            Award cards
-    skills.js            Skill Lake bubbles
+    awards.js            Recognition: awards by year (+ header stats); `project` links to a case study
+    skills.js            Toolkit: tools grouped by purpose, each with the projects it was used in
   sections/<name>/       One folder per section: <Name>.js (markup + behaviour) + <name>.css
     home/  about/  projects/  journey/  skills/  awards/  chatbot/
   shared/
     particles.js         Particle engine (shapes: text, image, ambient dust; morphing)
-    carouselTap.js       Tap-to-pause behaviour for the Awards carousel
 public/                  Copied as-is into the build
   images/profile/        Portrait cutout (transparent WebP, 600w + 1100w)
   images/projects/       Case-study images (WebP ≤800px wide, or SVG); also the hover preview
