@@ -20,7 +20,7 @@ function itemHtml(it) {
       <div class="jr-body">
         <p class="jr-type label">${TYPES[it.type] || it.type}</p>
         <h3 class="jr-role">${it.role}</h3>
-        <p class="jr-org">${it.org}</p>
+        ${it.org ? `<p class="jr-org">${it.org}</p>` : ''}
         ${it.points?.length ? `<ul class="jr-points">${it.points.map((p) => `<li>${p}</li>`).join('')}</ul>` : ''}
         ${it.tags?.length ? `<ul class="jr-tags" aria-label="Tools">${it.tags.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
         ${it.link ? `<a class="jr-link label" href="${it.link.href}" target="_blank" rel="noopener">${it.link.label} <span aria-hidden="true">↗</span></a>` : ''}
