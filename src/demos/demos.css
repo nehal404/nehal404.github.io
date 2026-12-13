@@ -249,3 +249,7 @@ button.demo-chip:hover, button.demo-chip:focus-visible { border-color: var(--fg)
 @media (prefers-reduced-motion: reduce) {
   .demo-btn, .demo-seg button { transition: none; }
 }
+
+/* Recruitment platform: two tabs (score candidates / get interviewed). */
+.hiring-tabs { margin-bottom: 20px; }
+.hiring-pane[hidden] { display: none; }
