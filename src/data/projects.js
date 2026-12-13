@@ -14,7 +14,6 @@ export const PROJECTS = [
     title: 'AI Automation',
     kind: 'Now · current role',
     summary: 'I design and run automations and AI agents that take whole processes off people’s hands.',
-    note: 'AI Automation Engineer · company kept confidential',
     problemLabel: 'The work',
     problem:
       'Teams lose hours every week to work a system could do: copying data between tools, sorting inboxes, chasing approvals, rebuilding the same report. I find those processes and automate them end to end.',
@@ -51,9 +50,10 @@ export const PROJECTS = [
     title: 'AI Recruitment Automation',
     kind: 'Automation',
     summary: 'A hiring platform that reads CVs, scores them with an explainable formula and interviews candidates.',
+    note: 'AI & Data Engineering internship · Saudi German Health',
     media: { image: '/images/projects/recruitment.svg', alt: 'Recruitment pipeline: resumes, parsing, matching, ranking, shortlist' },
     problem:
-      'HR at a large healthcare group screened applicant batches by hand against dozens of roles. Shortlists were slow, inconsistent and hard to justify.',
+      'HR at Saudi German Health screened applicant batches by hand against dozens of roles. Shortlists were slow, inconsistent and hard to justify.',
     built: [
       'A pipeline from CV to shortlist: parsing and OCR, LLM extraction into structured profiles, hybrid matching (embeddings + BM25) and a weighted score across experience, skills, education and domain years.',
       'Explainable by design: every score shows which fields matched or were missing, gaps lower a score softly instead of filtering people out, and a 4/5ths adverse-impact audit checks every run for bias.',
