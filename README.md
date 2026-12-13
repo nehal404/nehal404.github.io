@@ -167,6 +167,23 @@ speaking, happy, error, surprised, curious, sleepy, dizzy, shy, angry) shown wit
 lids, head tilt, mouth shapes and the fur itself, and it reports gestures: boop, double
 boop, pet, hug (long press), stretch/release/snap (dragging the fur), spin, shake, stare.
 
+It has two little stick arms. They are drawn on a canvas *under* the fur, so they grow out
+of it at the sides; a hand that touches the face is drawn again on top so its fingers show.
+Each mood has a pose in `handPose()`: it scratches its head when thinking, a finger on its
+chin when curious, combs its fur when bored (after ~15 s with no pointer movement), yanks
+its own fur out at the sides when angry, waves both hands when happy, rubs an eye when
+sleepy, facepalms on errors. Hands can comb, pull or push the fur strands they touch.
+`gesture('wave' | 'point', ms)` plays a short gesture on top of the mood.
+
+Left alone for ~25 s, dust starts settling on its fur (`dusty` event at half). Blowing into
+the microphone (`blow.js`, only after the visitor clicks "Blow", nothing is recorded or
+sent), shaking the cursor over it, or petting it makes it sneeze the dust off (`sneeze`).
+
+Seasons and moments live in `haloMoments.js`: a lantern in Ramadan and a gold party hat on
+Eid (both from the browser's Hijri calendar), a party hat at New Year, a scarf in winter,
+a flower in spring, sunglasses in summer, a leaf in autumn. Preview one with
+`?halo=ramadan` (or eid, newyear, winter, spring, summer, autumn, none) in the URL.
+
 `src/features/halo/HaloMind.js` is its personality: the speech/thought bubble next to it,
 lines typed out while the mouth moves, thoughts while an answer loads, idle nudges that
 alternate between "ask this" (with a button) and play challenges ("stretch my fur, gently!"),
@@ -182,7 +199,8 @@ and TOUR in that file to change what it says.
 
 It also reacts to where the visitor is (a nod over projects and the timeline, delight over
 awards, a hello over the social links, yawns late at night), peeks out from behind the
-hero name when it's hovered, and offers the recruiter fast lane after three case studies:
+hero name when it's hovered (drawn under the particle canvas so the letters cover it, with
+an invisible hit area on top for clicks), and offers the recruiter fast lane after three case studies:
 `onePager.js` builds Nehal on one printable page from `src/data`, optionally tailored to a
 pasted job description (keyword matching, no API). `haloStickers.js` renders the sticker
 pack (eight moods, captured from the live avatar with `snapshot()`).

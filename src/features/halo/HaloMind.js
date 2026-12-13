@@ -14,6 +14,9 @@
  * createHaloMind({ halo, bubble, input, ask, interview, isBusy }) → controller
  */
 
+import { currentMoment, MOMENTS } from './haloMoments.js';
+import { listenForBlow } from './blow.js';
+
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const touch = window.matchMedia?.('(hover: none)').matches ?? false;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -278,6 +281,31 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     if (judge('shake') || isBusy()) return;
     say(pick(['Bzzt! Static!', 'Now my fur is standing up. Thanks.']), { mood: 'surprised', moodMs: 1400 });
   });
+  halo.on('dusty', () => {
+    if (isBusy() || !free()) return;
+    say('I’m getting dusty… Blow it off?', {
+      ms: 12000,
+      mood: 'sleepy',
+      moodMs: 3000,
+      buttons: [
+        {
+          label: 'Blow (uses your mic)',
+          run: async () => {
+            say('Blow on your microphone!', { ms: 9000, mood: 'curious', moodMs: 9000 });
+            if (await listenForBlow()) halo.blow();
+            else say(touch ? 'Couldn’t hear you. Stroke my fur instead!' : 'Couldn’t hear you. Wiggle your cursor over me instead!', { ms: 4200 });
+          },
+        },
+      ],
+    });
+  });
+  halo.on('sneeze', () => say(pick(['ACHOO! …Thanks, much better.', 'Ah… ah… CHOO! Squeaky clean.']), { mood: 'happy', moodMs: 1600 }));
+  let lastBored = -Infinity;
+  halo.on('bored', () => {
+    if (performance.now() - lastBored < 90000 || isBusy() || !free()) return;
+    lastBored = performance.now();
+    say(pick(['*combs fur* …still here.', 'Ask me something. My fur is already perfect.', 'Hmm. Hmmmm.']), { kind: 'thought', ms: 3800 });
+  });
   halo.on('stare', () => {
     if (judge('stare') || isBusy() || !free()) return;
     say(pick(['Are you… staring at me?', 'Do I have something on my face?']), { mood: 'shy', moodMs: 2400 });
@@ -344,7 +372,8 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
   function greeting() {
     const h = new Date().getHours();
     const hello = h < 5 ? 'Up late? Me too.' : h < 12 ? 'Good morning!' : h < 18 ? 'Good afternoon!' : 'Good evening!';
-    return `${hello} I’m Halo. Ask me anything about Nehal, or poke me.`;
+    const today = MOMENTS[currentMoment()];
+    return `${hello} ${today ? today.line + ' ' : ''}I’m Halo. Ask me anything about Nehal, or poke me.`;
   }
 
   // ---- hooks for the chat ---------------------------------------------------------------
@@ -355,9 +384,17 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       const away = leftAt ? performance.now() - leftAt : 0;
       if (!greeted) {
         greeted = true;
-        setTimeout(() => active && free() && say(greeting(), { mood: 'happy', moodMs: 1400 }), 700);
+        setTimeout(() => {
+          if (!active || !free()) return;
+          halo.gesture('wave', 2200);
+          say(greeting());
+        }, 700);
       } else if (away > 20000) {
-        setTimeout(() => active && free() && say(pick(['You came back!', 'Oh, hi again!']), { mood: 'happy', moodMs: 1400 }), 500);
+        setTimeout(() => {
+          if (!active || !free()) return;
+          halo.gesture('wave', 2000);
+          say(pick(['You came back!', 'Oh, hi again!']));
+        }, 500);
       }
       poke();
       scheduleNudge();
