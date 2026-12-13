@@ -7,6 +7,7 @@
 import './chatbot.css';
 import { CHATBOT, SITE } from '../../data/site.js';
 import { createHaloAvatar } from '../../features/halo/HaloAvatar.js';
+import { createHaloMind } from '../../features/halo/HaloMind.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -45,6 +46,10 @@ export function mount(container) {
     <div class="agent">
       <header class="agent-head">
         <div class="halo-avatar" aria-hidden="true"></div>
+        <div class="halo-bubble">
+          <p class="halo-bubble-text"></p>
+          <div class="halo-bubble-actions"></div>
+        </div>
         <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Halo · Nehal’s agent · online</p>
         <h2 class="agent-title">Ask Halo, or let it <em class="serif-accent">interview you</em>.</h2>
         <div class="demo-seg agent-modes" role="tablist" aria-label="Agent mode">
@@ -136,6 +141,15 @@ export function mount(container) {
     quietTimer = setTimeout(() => !busy && halo.setState('idle'), 3500);
   });
   input.addEventListener('blur', () => !busy && halo.state === 'listening' && halo.setState('idle'));
+
+  const mind = createHaloMind({
+    halo,
+    bubble: container.querySelector('.halo-bubble'),
+    input,
+    ask: (q) => send(q),
+    interview: () => setMode('interview'),
+    isBusy: () => busy,
+  });
 
   const scrollDown = () => requestAnimationFrame(() => (log.scrollTop = log.scrollHeight));
 
@@ -260,6 +274,7 @@ export function mount(container) {
     busy = true;
     clearTimeout(quietTimer);
     halo.setState('thinking');
+    mind.thinking();
     let ended = 'idle';
 
     try {
@@ -297,7 +312,10 @@ export function mount(container) {
         }
         const type = line.slice(0, sep);
         if (type === '0' && typeof payload === 'string') {
-          if (halo.state !== 'speaking') halo.setState('speaking');
+          if (halo.state !== 'speaking') {
+            halo.setState('speaking');
+            mind.answering();
+          }
           halo.pulse();
           text += payload;
           out.innerHTML = formatMessage(text);
@@ -306,7 +324,9 @@ export function mount(container) {
           calls.set(payload.toolCallId, payload);
         } else if (type === 'a' && calls.has(payload?.toolCallId)) {
           const call = calls.get(payload.toolCallId);
-          acted = runTool(call.toolName, call.args || {}, payload.result || {}, out) || acted;
+          const did = runTool(call.toolName, call.args || {}, payload.result || {}, out);
+          if (did) mind.acted(call.toolName);
+          acted = did || acted;
         } else if (type === '3') {
           streamError = typeof payload === 'string' ? payload : 'Something went wrong.';
         }
@@ -332,11 +352,13 @@ export function mount(container) {
       if (acted) ended = 'happy';
     } catch (err) {
       ended = 'error';
+      mind.failed();
       out.closest('.agent-msg').remove();
       history.pop();
       notice(/fetch|network/i.test(err.message) ? 'Could not reach the agent. Check your connection and try again.' : err.message);
     } finally {
       busy = false;
+      mind.done();
       if (ended === 'idle') halo.setState('idle');
       else halo.setState(ended, { holdMs: ended === 'happy' ? 1800 : 2200 });
       input.disabled = sendBtn.disabled = false;
@@ -366,9 +388,16 @@ export function mount(container) {
   });
 
   return {
-    activate: () => halo.start(),
-    deactivate: () => halo.stop(),
+    activate: () => {
+      halo.start();
+      mind.activate();
+    },
+    deactivate: () => {
+      halo.stop();
+      mind.deactivate();
+    },
     destroy() {
+      mind.destroy();
       halo.destroy();
       document.removeEventListener('click', onInterviewLink);
       window.removeEventListener('hashchange', onHash);
