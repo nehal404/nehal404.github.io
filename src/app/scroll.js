@@ -1,0 +1,41 @@
+// Smooth scrolling (Lenis) driven by GSAP's ticker, so ScrollTrigger animations and the
+// scroll position always update on the same frame. Inner scrollable areas (e.g. the
+// chat log) opt out with the `data-lenis-prevent` attribute.
+
+import Lenis from 'lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+export const lenis = reducedMotion
+  ? null
+  : new Lenis({
+      autoRaf: false,
+      lerp: 0.1,
+      // Touch keeps the device's native scrolling (momentum, overscroll) — smoother
+      // and cheaper than re-simulating it.
+      syncTouch: false,
+    });
+
+if (lenis) {
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
+/** Scroll to an element (smooth unless the visitor prefers reduced motion). */
+export function scrollToElement(el, { offset = 0, onComplete } = {}) {
+  if (!el) return;
+  if (lenis) {
+    lenis.scrollTo(el, { offset, duration: 1.4, onComplete });
+  } else {
+    el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    onComplete?.();
+  }
+}
+
+export { gsap, ScrollTrigger, SplitText, reducedMotion };

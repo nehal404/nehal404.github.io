@@ -1,4 +1,6 @@
 import { App } from './app/App.js';
+import { createStage } from './app/stage.js';
+import * as Home from './sections/home/Home.js';
 import * as About from './sections/about/About.js';
 import * as Projects from './sections/projects/Projects.js';
 import * as Skills from './sections/skills/Skills.js';
@@ -6,6 +8,7 @@ import * as Awards from './sections/awards/Awards.js';
 import * as Chatbot from './sections/chatbot/Chatbot.js';
 
 const SECTIONS = [
+  { id: 'home', label: 'Home', module: Home },
   { id: 'about', label: 'About', module: About },
   { id: 'projects', label: 'Projects', module: Projects },
   { id: 'skills', label: 'Skills', module: Skills },
@@ -15,4 +18,5 @@ const SECTIONS = [
 
 document.addEventListener('DOMContentLoaded', () => {
   window.portfolioApp = new App(SECTIONS);
+  window.particleStage = createStage();
 });

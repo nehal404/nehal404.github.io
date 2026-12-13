@@ -2,6 +2,30 @@
 
 export const SITE = {
   name: 'Nehal Alaa',
+  role: 'AI Automation Engineer',
+
+  // Hero: one line that says what I do, one primary action.
+  hero: {
+    eyebrow: 'AI Automation Engineer',
+    tagline: 'I build AI agents and automations that take the busywork off people’s hands.',
+    status: 'Open to collaborations',
+  },
+
+  // About: a statement (the *starred* word is set in the serif accent), a short bio,
+  // and a few numbers. Every number is from the CV.
+  about: {
+    index: '01',
+    label: 'About',
+    statement: 'From lab prototypes to real workflows, I turn *manual* work into systems that run on their own.',
+    bio: "I started in biotech labs building computer-vision prototypes for healthcare and agriculture, and moved on to AI automation: workflows, matching engines and agents that replace hours of manual work. I'm now an AI Automation Engineer, doing an MSc in Computer Science at AUC.",
+    stats: [
+      { value: 6, suffix: '', label: 'Awards' },
+      { value: 500, suffix: 'K', label: 'EGP raised' },
+      { value: 451, suffix: 'K', label: 'Records processed' },
+      { value: 10, suffix: '+', label: 'Prototypes built' },
+    ],
+  },
+
   bio: "I'm an AI engineer who builds computer-vision and deep-learning systems for healthcare and agriculture, from collecting the data to deploying the model on real hardware. I'm currently working as an AI Automation Engineer and doing an MSc in Computer Science at AUC, after an AI & Data Engineering internship at Saudi German Health where I built AI recruitment and healthcare-data pipelines.",
   profileImage: {
     src: '/images/profile/nehal-600.webp',
