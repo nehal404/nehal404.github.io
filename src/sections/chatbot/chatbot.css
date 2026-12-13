@@ -24,10 +24,14 @@
 .halo-avatar {
   grid-area: avatar;
   align-self: end;
-  width: clamp(84px, 7vw + 20px, 124px);
+  width: clamp(150px, 11vw + 40px, 220px);
   aspect-ratio: 1;
-  margin: 0 -8px -6px -12px;
+  margin: -30px -18px -34px -40px; /* the fur's glow may spill past the box */
+  position: relative;
+  cursor: grab;
+  touch-action: manipulation;
 }
+.halo-avatar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* The small halo next to each of Halo's messages. */
 .halo-mini {
@@ -162,7 +166,7 @@
 
 @media (max-width: 899px) {
   .agent-head { grid-template-columns: auto 1fr; grid-template-areas: 'avatar label' 'avatar title' 'modes modes'; column-gap: 14px; }
-  .halo-avatar { width: 72px; margin: 0 0 -4px -6px; }
+  .halo-avatar { width: 118px; margin: -18px -14px -22px -26px; }
   .agent-panel { height: 78svh; min-height: 520px; border-radius: 16px; }
   .agent-msg { max-width: 94%; }
 }

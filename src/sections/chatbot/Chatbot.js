@@ -44,7 +44,7 @@ export function mount(container) {
   container.innerHTML = `
     <div class="agent">
       <header class="agent-head">
-        <canvas class="halo-avatar" aria-hidden="true"></canvas>
+        <div class="halo-avatar" aria-hidden="true"></div>
         <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Halo · Nehal’s agent · online</p>
         <h2 class="agent-title">Ask Halo, or let it <em class="serif-accent">interview you</em>.</h2>
         <div class="demo-seg agent-modes" role="tablist" aria-label="Agent mode">
