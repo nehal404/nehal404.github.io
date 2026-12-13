@@ -6,12 +6,12 @@
   width: 100%;
   min-height: 100vh;
   min-height: 100svh;
-  max-width: 1320px;
+  max-width: 1480px;
   margin: 0 auto;
   /* Right padding keeps content clear of the fixed section dots. */
   padding: 72px clamp(56px, 6vw, 88px) 0 clamp(16px, 4vw, 48px);
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   grid-template-areas: 'photo text';
   align-items: end;
   column-gap: clamp(24px, 4vw, 64px);
@@ -42,7 +42,13 @@
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: calc(100svh - 72px);
+  /* Sized by the viewport height so the portrait fills the hero from just under the
+     navbar to the bottom edge; the column width only caps it on narrow laptops. */
+  height: calc(100vh - 80px);
+  height: calc(100svh - 80px);
+  max-height: 980px;
+  object-fit: contain;
+  object-position: bottom;
   /* Fade the flat bottom edge of the cutout into the page. */
   -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
@@ -50,12 +56,13 @@
 
 .about-hero .hero-text {
   grid-area: text;
+  /* Vertically centred against the portrait (which spans the full hero height). */
   align-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(8px, 2vh, 24px);
-  padding-bottom: 6vh;
+  gap: clamp(12px, 3vh, 32px);
+  padding-bottom: 4vh;
 }
 
 .about-hero .hero-name {
@@ -106,8 +113,8 @@
   .about-hero .bio { grid-area: bio; }
   .about-hero .hero-photo img {
     width: min(78vw, 380px);
+    height: auto;
     max-height: 52svh;
-    object-fit: contain;
   }
 }
 

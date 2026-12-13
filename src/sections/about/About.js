@@ -8,7 +8,7 @@ export function mount(container) {
     <div class="about-hero">
       <div class="hero-photo">
         <img src="${img.src}" srcset="${img.srcset}"
-             sizes="(min-width: 900px) min(44vw, 620px), min(78vw, 380px)"
+             sizes="(min-width: 900px) min(52vw, 820px), min(78vw, 380px)"
              width="${img.width}" height="${img.height}"
              alt="${SITE.name}" fetchpriority="high" decoding="async">
       </div>
