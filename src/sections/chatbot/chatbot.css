@@ -14,12 +14,33 @@
 
 .agent-head {
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: 'label label' 'title modes';
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'avatar label label' 'avatar title modes';
   align-items: end;
   gap: 18px 32px;
   margin-bottom: clamp(24px, 4vh, 40px);
 }
+/* Halo's face (drawn by src/features/halo/HaloAvatar.js). */
+.halo-avatar {
+  grid-area: avatar;
+  align-self: end;
+  width: clamp(84px, 7vw + 20px, 124px);
+  aspect-ratio: 1;
+  margin: 0 -8px -6px -12px;
+}
+
+/* The small halo next to each of Halo's messages. */
+.halo-mini {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7), inset 0 0 4px rgba(255, 255, 255, 0.5);
+}
+
 .agent-label { grid-area: label; display: flex; align-items: center; gap: 10px; margin: 0; }
 .agent-title {
   grid-area: title;
@@ -140,7 +161,8 @@
 /* ---- responsive ---- */
 
 @media (max-width: 899px) {
-  .agent-head { grid-template-columns: 1fr; grid-template-areas: 'label' 'title' 'modes'; }
+  .agent-head { grid-template-columns: auto 1fr; grid-template-areas: 'avatar label' 'avatar title' 'modes modes'; column-gap: 14px; }
+  .halo-avatar { width: 72px; margin: 0 0 -4px -6px; }
   .agent-panel { height: 78svh; min-height: 520px; border-radius: 16px; }
   .agent-msg { max-width: 94%; }
 }

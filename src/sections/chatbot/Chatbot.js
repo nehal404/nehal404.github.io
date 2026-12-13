@@ -6,6 +6,7 @@
 
 import './chatbot.css';
 import { CHATBOT, SITE } from '../../data/site.js';
+import { createHaloAvatar } from '../../features/halo/HaloAvatar.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -43,6 +44,7 @@ export function mount(container) {
   container.innerHTML = `
     <div class="agent">
       <header class="agent-head">
+        <canvas class="halo-avatar" aria-hidden="true"></canvas>
         <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Halo · Nehal’s agent · online</p>
         <h2 class="agent-title">Ask Halo, or let it <em class="serif-accent">interview you</em>.</h2>
         <div class="demo-seg agent-modes" role="tablist" aria-label="Agent mode">
@@ -55,7 +57,7 @@ export function mount(container) {
         <div class="agent-mode agent-ask" data-pane="ask" role="tabpanel">
           <div class="agent-log" data-lenis-prevent aria-live="polite">
             <div class="agent-msg agent-welcome">
-              <p class="label">Halo</p>
+              <p class="label"><span class="halo-mini" aria-hidden="true"></span>Halo</p>
               <p class="agent-text">Hi, I’m Halo, Nehal’s agent. I don’t just answer: I can open any of her projects for you, check how she fits a role you’re hiring for, pass her a message, or interview you. I only use what she’s told me.</p>
             </div>
             <div class="agent-suggest">
@@ -123,12 +125,24 @@ export function mount(container) {
 
   // ---------- ask mode ----------
 
+  // ---------- Halo's face ----------
+  const halo = createHaloAvatar(container.querySelector('.halo-avatar'));
+  let busy = false;
+  let quietTimer = 0;
+  input.addEventListener('input', () => {
+    if (busy) return;
+    halo.setState('listening');
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(() => !busy && halo.setState('idle'), 3500);
+  });
+  input.addEventListener('blur', () => !busy && halo.state === 'listening' && halo.setState('idle'));
+
   const scrollDown = () => requestAnimationFrame(() => (log.scrollTop = log.scrollHeight));
 
   function addMessage(who, html) {
     const el = document.createElement('div');
     el.className = `agent-msg${who === 'me' ? ' is-me' : ''}`;
-    el.innerHTML = `<p class="label">${who === 'me' ? 'You' : 'Halo'}</p><div class="agent-text">${html}</div>`;
+    el.innerHTML = `<p class="label">${who === 'me' ? 'You' : '<span class="halo-mini" aria-hidden="true"></span>Halo'}</p><div class="agent-text">${html}</div>`;
     log.appendChild(el);
     scrollDown();
     return el.querySelector('.agent-text');
@@ -243,6 +257,10 @@ export function mount(container) {
     history.push({ role: 'user', content: message });
     addMessage('me', `<p>${esc(message)}</p>`);
     const out = addMessage('ai', '<span class="agent-typing"><i></i><i></i><i></i></span>');
+    busy = true;
+    clearTimeout(quietTimer);
+    halo.setState('thinking');
+    let ended = 'idle';
 
     try {
       const res = await fetch(CHATBOT.backendUrl, {
@@ -279,6 +297,8 @@ export function mount(container) {
         }
         const type = line.slice(0, sep);
         if (type === '0' && typeof payload === 'string') {
+          if (halo.state !== 'speaking') halo.setState('speaking');
+          halo.pulse();
           text += payload;
           out.innerHTML = formatMessage(text);
           scrollDown();
@@ -309,11 +329,16 @@ export function mount(container) {
       }
       if (!text.trim()) throw new Error(streamError || 'No answer came back. Please try again.');
       history.push({ role: 'assistant', content: text });
+      if (acted) ended = 'happy';
     } catch (err) {
+      ended = 'error';
       out.closest('.agent-msg').remove();
       history.pop();
       notice(/fetch|network/i.test(err.message) ? 'Could not reach the agent. Check your connection and try again.' : err.message);
     } finally {
+      busy = false;
+      if (ended === 'idle') halo.setState('idle');
+      else halo.setState(ended, { holdMs: ended === 'happy' ? 1800 : 2200 });
       input.disabled = sendBtn.disabled = false;
       input.focus({ preventScroll: true });
     }
@@ -341,7 +366,10 @@ export function mount(container) {
   });
 
   return {
+    activate: () => halo.start(),
+    deactivate: () => halo.stop(),
     destroy() {
+      halo.destroy();
       document.removeEventListener('click', onInterviewLink);
       window.removeEventListener('hashchange', onHash);
       interview?.destroy();
