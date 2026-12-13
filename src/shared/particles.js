@@ -556,9 +556,12 @@ export function textShape({ anchor, getTextConfig = defaultTextConfig, bright = 
  * A picture drawn in light: particles are born more often where the image is bright,
  * plus a thin rim along its silhouette. The image is fitted ('contain', bottom-aligned)
  * into `anchor`.
- * @param {{anchor:HTMLElement, src:string, bright?:number, rim?:number, gamma?:number}} opts
+ * With `rim: 1` only the silhouette emits: an outline / aura of light around the picture
+ * (use it when the real photo sits on top, so no particle ever covers the face).
+ * @param {{anchor:HTMLElement, src:string, bright?:number, rim?:number, gamma?:number,
+ *          emit?:number, emitJitter?:number}} opts
  */
-export function imageShape({ anchor, src, bright = 0.85, rim = 0.16, gamma = 1.5, floor = 0.035, emit = 0.18 }) {
+export function imageShape({ anchor, src, bright = 0.85, rim = 0.16, gamma = 1.5, floor = 0.035, emit = 0.18, emitJitter = 0 }) {
   const img = new Image();
   img.decoding = 'async';
   img.src = src;
@@ -605,7 +608,7 @@ export function imageShape({ anchor, src, bright = 0.85, rim = 0.16, gamma = 1.5
       }
       sites.edge = new Float32Array(edge);
       sites.jitter = inv;
-      return { ...sites, edgeShare: rim, emit, bright, fadeBottom: { y0: b.y + b.h * 0.8, y1: b.y + b.h } };
+      return { ...sites, edgeShare: rim, emit, emitJitter, bright, fadeBottom: { y0: b.y + b.h * 0.8, y1: b.y + b.h } };
     },
   };
 }
@@ -635,8 +638,10 @@ function sampleShape(shape, field, speed) {
     const k = (Math.random() * (d.edge.length / 4)) | 0;
     out.x = d.edge[k * 4] + (Math.random() - 0.5) * j;
     out.y = d.edge[k * 4 + 1] + (Math.random() - 0.5) * j;
-    out.vx = d.edge[k * 4 + 2] * speed * d.emit;
-    out.vy = d.edge[k * 4 + 3] * speed * d.emit;
+    // Optional per-particle spread in launch speed: a soft aura instead of one hard band.
+    const e = d.emit * (d.emitJitter ? 1 - d.emitJitter + Math.random() * 2 * d.emitJitter : 1);
+    out.vx = d.edge[k * 4 + 2] * speed * e;
+    out.vy = d.edge[k * 4 + 3] * speed * e;
   } else if (d.face.length) {
     let k;
     if (d.faceCdf) {

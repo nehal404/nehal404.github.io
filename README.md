@@ -102,9 +102,10 @@ Between two shapes, new particles are born on the old form and fly to the new on
   emitter on the text surface (2s lifetime, linear fade), Fbm noise, and an attractor
   force that follows the cursor and gathers particles into a glowing ball. The Spline
   settings are listed at the top of `src/shared/particles.js`; tweak the constants there.
-- The portrait is the photo drawn in light: particles are born more often on bright
-  pixels, plus a thin rim on the silhouette. The real photo fades in under it with
-  `mix-blend-mode: screen`.
+- The portrait is an aura: particles are born only on the photo's silhouette and drift
+  outward. The real photo sits in front of the particle layer (which is behind the
+  page), so the light frames the face and never covers it. `imageShape` can also draw a
+  whole picture in light (luminance-weighted) by lowering `rim`.
 - It renders with WebGL (point sprites, additive blending, a cheap bloom pass) and falls
   back to canvas 2D. 12k particles cost ~2.6 ms/frame on desktop (physics ~0.8 ms, draw
   ~1.8 ms); `maxParticles` is lower on phones and on the 2D fallback.

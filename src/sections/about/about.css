@@ -26,8 +26,8 @@
   margin-inline: auto;
 }
 
-/* The real photo, under the light. Screen blending adds it onto the particles
-   (black stays black), so it reads as the light settling into a face. */
+/* The real photo, in front of the light: the particle layer is behind the page, so the
+   light only shows around the silhouette (outline + aura) and never on the face. */
 .portrait-photo {
   position: absolute;
   inset: 0;
@@ -35,7 +35,6 @@
   height: 100%;
   object-fit: contain;
   object-position: bottom;
-  mix-blend-mode: screen;
   opacity: 0;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
@@ -141,5 +140,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portrait-photo { opacity: 1; mix-blend-mode: normal; }
+  .portrait-photo { opacity: 1; }
 }
