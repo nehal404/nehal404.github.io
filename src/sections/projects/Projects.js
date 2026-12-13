@@ -23,7 +23,10 @@ function caseHtml(p, i) {
   const links = [
     ...(p.video ? [`<a class="btn btn-primary" href="${p.video}" data-video="${p.video}">Watch video</a>`] : []),
     ...(p.links || []).map(
-      (l) => `<a class="btn btn-ghost" href="${l.href}" target="_blank" rel="noopener">${l.label} <span aria-hidden="true">↗</span></a>`
+      (l) =>
+        l.href.startsWith('#')
+          ? `<a class="btn btn-ghost" href="${l.href}">${l.label} <span aria-hidden="true">↓</span></a>`
+          : `<a class="btn btn-ghost" href="${l.href}" target="_blank" rel="noopener">${l.label} <span aria-hidden="true">↗</span></a>`
     ),
   ].join('');
 

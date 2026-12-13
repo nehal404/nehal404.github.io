@@ -1,263 +1,248 @@
+// The agent section: two modes in one panel.
+//  - Ask: questions about Nehal, streamed from the portfolio backend (api/chat).
+//  - Interview: upload a CV, get matched to job profiles, then a mock interview
+//    (src/features/interview, loaded on first use).
+// Links to "#interview" anywhere on the page open this section in interview mode.
+
 import './chatbot.css';
 import { CHATBOT } from '../../data/site.js';
 
-const BACKEND_URL = CHATBOT.backendUrl;
-const SAMPLE_QUESTIONS = CHATBOT.sampleQuestions;
-
-function escapeHtml(str) {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function inline(text) {
-  return escapeHtml(text)
+  return esc(text)
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 }
 
-// Small markdown-ish renderer: real <ul><li> for "- "/"* " list lines instead of the
-// old regex-only formatter, which left bullet markers as literal asterisks because it
-// only handled **bold**/*italic* pairs, not list syntax.
+/** Small markdown renderer: paragraphs, "-"/"*" bullet lists, bold, italic, code, links. */
 function formatMessage(content) {
-  const codeBlocks = [];
-  const withoutCodeBlocks = content.replace(/```([\s\S]*?)```/g, (_, code) => {
-    codeBlocks.push(code);
-    return `\u0000CODEBLOCK${codeBlocks.length - 1}\u0000`;
-  });
-
-  const lines = withoutCodeBlocks.split('\n');
   const html = [];
-  let listBuffer = [];
-
-  const flushList = () => {
-    if (listBuffer.length) {
-      html.push(`<ul>${listBuffer.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`);
-      listBuffer = [];
-    }
+  let list = [];
+  const flush = () => {
+    if (list.length) html.push(`<ul>${list.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>`);
+    list = [];
   };
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    const listMatch = /^[-*]\s+(.*)$/.exec(line);
-    if (listMatch) {
-      listBuffer.push(listMatch[1]);
+  for (const raw of content.split('\n')) {
+    const line = raw.trim();
+    const item = /^[-*•]\s+(.*)$/.exec(line);
+    if (item) {
+      list.push(item[1]);
       continue;
     }
-    flushList();
-    if (line === '') continue;
-    html.push(`<p>${inline(line)}</p>`);
+    flush();
+    if (line) html.push(`<p>${inline(line.replace(/^#+\s*/, ''))}</p>`);
   }
-  flushList();
-
-  let result = html.join('');
-  codeBlocks.forEach((code, i) => {
-    result = result.replace(`\u0000CODEBLOCK${i}\u0000`, `<code>${escapeHtml(code)}</code>`);
-  });
-  return result || inline(content);
+  flush();
+  return html.join('');
 }
 
 export function mount(container) {
   container.innerHTML = `
-    <div class="chat-container">
-      <div class="chat-header"><h1>My AI Assistant</h1></div>
-      <div class="chat-window">
-        <div class="messages-container" data-lenis-prevent>
-          <div class="welcome-message">
-            <p>Hi! I'm Nehal's AI assistant. I can answer questions about her experience, projects, and skills.</p>
-            <p>Try asking about her work on RoboDoc, AI projects, or anything on your mind!</p>
-          </div>
-          <div class="sample-questions">
-            ${SAMPLE_QUESTIONS.map((q) => `<div class="sample-question">${q}</div>`).join('')}
-          </div>
+    <div class="agent">
+      <header class="agent-head">
+        <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Agent · online</p>
+        <h2 class="agent-title">Ask my agent, or let it <em class="serif-accent">interview you</em>.</h2>
+        <div class="demo-seg agent-modes" role="tablist" aria-label="Agent mode">
+          <button type="button" role="tab" data-mode="ask" aria-pressed="true" aria-selected="true">Ask about me</button>
+          <button type="button" role="tab" data-mode="interview" aria-pressed="false" aria-selected="false">Mock interview</button>
         </div>
-        <div class="typing-indicator">
-          <div class="message-avatar" style="background: linear-gradient(135deg, #059669, #0d9488);">NA</div>
-          <div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
-        </div>
-        <div class="input-section">
-          <div class="input-container">
-            <div class="input-wrapper">
-              <textarea id="messageInput" placeholder="Ask me about Nehal..." rows="1"></textarea>
+      </header>
+
+      <div class="agent-panel">
+        <div class="agent-mode agent-ask" data-pane="ask" role="tabpanel">
+          <div class="agent-log" data-lenis-prevent aria-live="polite">
+            <div class="agent-msg agent-welcome">
+              <p class="label">Agent</p>
+              <p class="agent-text">Hi, I’m Nehal’s agent. Ask me about her work in AI automation, her projects, awards or studies. I only answer from what she’s told me.</p>
             </div>
-            <button class="send-button" id="sendButton" aria-label="Send message">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="send-icon">
-                <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
-              </svg>
-            </button>
+            <div class="agent-suggest">
+              ${CHATBOT.sampleQuestions.map((q) => `<button type="button" class="demo-chip">${esc(q)}</button>`).join('')}
+            </div>
           </div>
+          <form class="agent-form">
+            <textarea rows="1" maxlength="1000" placeholder="Ask anything about Nehal…" aria-label="Your question"></textarea>
+            <button type="submit" class="agent-send" aria-label="Send">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </form>
         </div>
+        <div class="agent-mode agent-interview" data-pane="interview" role="tabpanel" hidden></div>
       </div>
     </div>
   `;
 
-  const messagesContainer = container.querySelector('.messages-container');
-  const messageInput = container.querySelector('#messageInput');
-  const sendButton = container.querySelector('#sendButton');
-  const typingIndicator = container.querySelector('.typing-indicator');
+  const log = container.querySelector('.agent-log');
+  const form = container.querySelector('.agent-form');
+  const input = form.querySelector('textarea');
+  const sendBtn = form.querySelector('.agent-send');
+  const interviewPane = container.querySelector('[data-pane="interview"]');
+  const history = [];
+  let interview = null;
+  let loadingInterview = null;
 
-  let conversationHistory = [];
+  // ---------- modes ----------
 
-  function scrollToBottom() {
-    setTimeout(() => { messagesContainer.scrollTop = messagesContainer.scrollHeight; }, 100);
-  }
-
-  function addMessage(content, type) {
-    const messageDiv = document.createElement('div');
-    messageDiv.className = `message ${type}`;
-
-    const avatar = document.createElement('div');
-    avatar.className = 'message-avatar';
-    avatar.textContent = type === 'user' ? 'YOU' : 'NA';
-
-    const messageContent = document.createElement('div');
-    messageContent.className = 'message-content';
-    messageContent.innerHTML = formatMessage(content);
-
-    messageDiv.appendChild(avatar);
-    messageDiv.appendChild(messageContent);
-
-    if (type === 'user') {
-      container.querySelector('.welcome-message')?.remove();
-      container.querySelector('.sample-questions')?.remove();
+  async function setMode(mode) {
+    container.querySelectorAll('.agent-modes button').forEach((b) => {
+      const on = b.dataset.mode === mode;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-selected', String(on));
+    });
+    container.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== mode));
+    if (mode === 'interview' && !interview) {
+      loadingInterview ||= import('../../features/interview/Interview.js').then(({ mountInterview }) => {
+        interview = mountInterview(interviewPane, { endpoint: CHATBOT.interviewUrl });
+      });
+      await loadingInterview;
     }
-
-    messagesContainer.appendChild(messageDiv);
-    scrollToBottom();
-    return messageDiv;
   }
 
-  function showError(message) {
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'error-message';
-    errorDiv.textContent = `Warning: ${message}`;
-    messagesContainer.appendChild(errorDiv);
-    scrollToBottom();
-    setTimeout(() => errorDiv.remove(), 5000);
+  container.querySelector('.agent-modes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (b) setMode(b.dataset.mode);
+  });
+
+  const onInterviewLink = (e) => {
+    const a = e.target.closest('a[href="#interview"]');
+    if (!a) return;
+    e.preventDefault();
+    setMode('interview');
+    window.portfolioApp?.scrollToSection?.('chatbot');
+  };
+  const onHash = () => {
+    if (location.hash !== '#interview') return;
+    setMode('interview');
+    window.portfolioApp?.scrollToSection?.('chatbot');
+  };
+  document.addEventListener('click', onInterviewLink);
+  window.addEventListener('hashchange', onHash);
+  if (location.hash === '#interview') setMode('interview');
+
+  // ---------- ask mode ----------
+
+  const scrollDown = () => requestAnimationFrame(() => (log.scrollTop = log.scrollHeight));
+
+  function addMessage(who, html) {
+    const el = document.createElement('div');
+    el.className = `agent-msg${who === 'me' ? ' is-me' : ''}`;
+    el.innerHTML = `<p class="label">${who === 'me' ? 'You' : 'Agent'}</p><div class="agent-text">${html}</div>`;
+    log.appendChild(el);
+    scrollDown();
+    return el.querySelector('.agent-text');
   }
 
-  async function sendMessage(text) {
-    const message = (text ?? messageInput.value).trim();
-    if (!message) return;
+  function notice(text) {
+    const el = document.createElement('p');
+    el.className = 'agent-notice';
+    el.textContent = text;
+    log.appendChild(el);
+    scrollDown();
+  }
 
-    messageInput.disabled = true;
-    sendButton.disabled = true;
+  async function send(raw) {
+    const message = raw.trim();
+    if (!message || input.disabled) return;
+    container.querySelector('.agent-suggest')?.remove();
+    input.value = '';
+    autosize();
+    input.disabled = sendBtn.disabled = true;
 
-    conversationHistory.push({ role: 'user', content: message });
-    addMessage(message, 'user');
-    messageInput.value = '';
-    messageInput.style.height = 'auto';
-
-    typingIndicator.classList.add('show');
-    scrollToBottom();
+    history.push({ role: 'user', content: message });
+    addMessage('me', `<p>${esc(message)}</p>`);
+    const out = addMessage('ai', '<span class="agent-typing"><i></i><i></i><i></i></span>');
 
     try {
-      const response = await fetch(BACKEND_URL, {
+      const res = await fetch(CHATBOT.backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: [...conversationHistory] }),
+        body: JSON.stringify({ messages: history }),
       });
+      if (!res.ok) {
+        let msg = 'Something went wrong. Please try again in a moment.';
+        try {
+          msg = (await res.json()).message || msg;
+        } catch {
+          /* keep default */
+        }
+        throw new Error(msg);
+      }
 
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-      const reader = response.body.getReader();
+      // AI SDK data stream: one `<type>:<json>` part per line; keep partial lines buffered.
+      const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      let aiResponse = '';
-      let streamError = '';
+      let text = '';
       let buffer = '';
-
-      typingIndicator.classList.remove('show');
-      const aiMessageDiv = addMessage('', 'ai');
-      const aiMessageContent = aiMessageDiv.querySelector('.message-content');
-
-      // AI SDK data stream: one `<type>:<json>` part per line. Network chunks don't
-      // respect line boundaries, so keep the unfinished tail in `buffer` (the old code
-      // split each chunk on its own and silently dropped text cut across chunks).
-      const handleLine = (line) => {
+      let streamError = '';
+      const handle = (line) => {
         const sep = line.indexOf(':');
         if (sep < 1) return;
-        const type = line.slice(0, sep);
         let payload;
         try {
           payload = JSON.parse(line.slice(sep + 1));
         } catch {
           return;
         }
+        const type = line.slice(0, sep);
         if (type === '0' && typeof payload === 'string') {
-          aiResponse += payload;
-          aiMessageContent.innerHTML = formatMessage(aiResponse);
-          scrollToBottom();
+          text += payload;
+          out.innerHTML = formatMessage(text);
+          scrollDown();
         } else if (type === '3') {
           streamError = typeof payload === 'string' ? payload : 'Something went wrong.';
         }
       };
-
-      while (true) {
+      for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop();
-        lines.forEach(handleLine);
+        lines.forEach(handle);
       }
       buffer += decoder.decode();
-      if (buffer) handleLine(buffer);
+      if (buffer) handle(buffer);
 
-      if (aiResponse.trim()) {
-        conversationHistory.push({ role: 'assistant', content: aiResponse });
-      } else {
-        // Don't keep a failed turn in the history that gets sent with the next question.
-        aiMessageDiv.remove();
-        conversationHistory.pop();
-        showError(streamError || 'Sorry, I could not generate a response. Please try again.');
-      }
-    } catch (error) {
-      console.error('Chatbot error:', error);
-      typingIndicator.classList.remove('show');
-      conversationHistory.pop();
-
-      if (error.message.includes('Failed to fetch')) {
-        showError('Unable to connect to the AI service. Please check your internet connection and try again.');
-      } else if (error.message.includes('400')) {
-        showError('Invalid request format. Please try again.');
-      } else {
-        showError('Something went wrong. Please try again later.');
-      }
+      if (!text.trim()) throw new Error(streamError || 'No answer came back. Please try again.');
+      history.push({ role: 'assistant', content: text });
+    } catch (err) {
+      out.closest('.agent-msg').remove();
+      history.pop();
+      notice(/fetch|network/i.test(err.message) ? 'Could not reach the agent. Check your connection and try again.' : err.message);
     } finally {
-      messageInput.disabled = false;
-      sendButton.disabled = false;
-      messageInput.focus();
+      input.disabled = sendBtn.disabled = false;
+      input.focus({ preventScroll: true });
     }
   }
 
-  const onInput = () => {
-    messageInput.style.height = 'auto';
-    messageInput.style.height = `${Math.min(messageInput.scrollHeight, 120)}px`;
-  };
-  const onKeydown = (e) => {
+  function autosize() {
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    send(input.value);
+  });
+  input.addEventListener('input', autosize);
+  input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      sendMessage();
+      send(input.value);
     }
-  };
-  const onSendClick = () => sendMessage();
-  const onSampleClick = (e) => {
-    const el = e.target.closest('.sample-question');
-    if (el) sendMessage(el.textContent.trim());
-  };
-
-  messageInput.addEventListener('input', onInput);
-  messageInput.addEventListener('keydown', onKeydown);
-  sendButton.addEventListener('click', onSendClick);
-  container.querySelector('.sample-questions').addEventListener('click', onSampleClick);
+  });
+  log.addEventListener('click', (e) => {
+    const chip = e.target.closest('.agent-suggest .demo-chip');
+    if (chip) send(chip.textContent);
+  });
 
   return {
-    destroy: () => {
-      messageInput.removeEventListener('input', onInput);
-      messageInput.removeEventListener('keydown', onKeydown);
-      sendButton.removeEventListener('click', onSendClick);
+    destroy() {
+      document.removeEventListener('click', onInterviewLink);
+      window.removeEventListener('hashchange', onHash);
+      interview?.destroy();
     },
   };
 }
