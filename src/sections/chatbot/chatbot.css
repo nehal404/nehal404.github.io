@@ -36,30 +36,6 @@
 .halo-avatar:active { cursor: grabbing; }
 .halo-avatar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* Halo's voice toggle, tucked under its fur. */
-.halo-sound {
-  grid-area: avatar;
-  align-self: end;
-  justify-self: end;
-  z-index: 2;
-  width: 30px;
-  height: 30px;
-  margin: 0 6px -2px 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(10, 10, 12, 0.75);
-  color: rgba(255, 255, 255, 0.6);
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-.halo-sound svg { width: 16px; height: 16px; }
-.halo-sound:hover { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
-.halo-sound[aria-pressed='true'] { color: #fff; border-color: rgba(255, 255, 255, 0.6); box-shadow: 0 0 12px rgba(255, 255, 255, 0.35); }
-.halo-sound[aria-pressed='true'] .halo-sound-off,
-.halo-sound[aria-pressed='false'] .halo-sound-on { display: none; }
-
 /* Halo's speech / thought bubble: sits on the label row, grows upwards, tail points at Halo. */
 .agent-head { position: relative; }
 .halo-bubble {

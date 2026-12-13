@@ -8,7 +8,6 @@ import './chatbot.css';
 import { CHATBOT, SITE } from '../../data/site.js';
 import { createHaloAvatar } from '../../features/halo/HaloAvatar.js';
 import { createHaloMind } from '../../features/halo/HaloMind.js';
-import { createHaloVoice } from '../../features/halo/HaloVoice.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -47,9 +46,6 @@ export function mount(container) {
     <div class="agent">
       <header class="agent-head">
         <div class="halo-avatar" aria-hidden="true"></div>
-        <button type="button" class="halo-sound" aria-pressed="false" aria-label="Halo’s voice: off" title="Halo’s voice">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="halo-sound-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="halo-sound-off" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
         <div class="halo-bubble">
           <p class="halo-bubble-text"></p>
           <div class="halo-bubble-actions"></div>
@@ -146,22 +142,9 @@ export function mount(container) {
   });
   input.addEventListener('blur', () => !busy && halo.state === 'listening' && halo.setState('idle'));
 
-  const voice = createHaloVoice();
-  const soundBtn = container.querySelector('.halo-sound');
-  const syncSound = (on) => {
-    soundBtn.setAttribute('aria-pressed', String(on));
-    soundBtn.setAttribute('aria-label', `Halo’s voice: ${on ? 'on' : 'off'}`);
-  };
-  syncSound(voice.enabled);
-  voice.onChange(syncSound);
-  soundBtn.addEventListener('click', () => {
-    voice.setEnabled(!voice.enabled);
-    if (voice.enabled) voice.chirp('on');
-  });
 
   const mind = createHaloMind({
     halo,
-    voice,
     bubble: container.querySelector('.halo-bubble'),
     input,
     ask: (q) => send(q),
@@ -318,7 +301,6 @@ export function mount(container) {
       let buffer = '';
       let streamError = '';
       let acted = false;
-      let voiced = true;
       const calls = new Map();
       const handle = (line) => {
         const sep = line.indexOf(':');
@@ -334,15 +316,10 @@ export function mount(container) {
           if (halo.state !== 'speaking') {
             halo.setState('speaking');
             mind.answering();
-            voiced = false;
           }
           halo.pulse();
           text += payload;
-          // Babble the opening of the reply (once), then let the text do the talking.
-          if (!voiced && (/[.!?]\s/.test(text) || text.length > 90)) {
-            voiced = true;
-            voice.say(text.slice(0, 90), 'speaking');
-          }
+
           out.innerHTML = formatMessage(text);
           scrollDown();
         } else if (type === '9' && payload?.toolName) {
@@ -423,7 +400,6 @@ export function mount(container) {
     },
     destroy() {
       mind.destroy();
-      voice.destroy();
       halo.destroy();
       document.removeEventListener('click', onInterviewLink);
       window.removeEventListener('hashchange', onHash);
