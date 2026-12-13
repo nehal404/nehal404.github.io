@@ -1,0 +1,249 @@
+/* Shared look for the interactive demos inside case studies (src/demos/*.js).
+   Same identity as the rest of the site: black, white light, mono labels, hairlines.
+   Demos use these primitives and keep their own CSS small. */
+
+/* ---- The "Try it" block inside a case study --------------------------------------- */
+
+.case-demo {
+  grid-column: 1 / -1;
+  margin-top: clamp(32px, 5vh, 56px);
+  padding-top: clamp(24px, 4vh, 40px);
+  border-top: 1px solid var(--line);
+}
+
+.case-demo-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  column-gap: 24px;
+  row-gap: 8px;
+  margin-bottom: 20px;
+}
+
+.case-demo-head .label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg);
+}
+
+.case-demo-title {
+  font-size: var(--t-lead);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.case-demo-note {
+  justify-self: end;
+}
+
+.case-note {
+  color: var(--fg-2);
+}
+
+@media (max-width: 699px) {
+  .case-demo-head { grid-template-columns: 1fr; }
+  .case-demo-note { justify-self: start; }
+}
+
+.demo-stage {
+  position: relative;
+  width: 100%;
+}
+
+.demo-error { padding: 24px 0; }
+
+/* ---- Primitives ------------------------------------------------------------------- */
+
+/* A framed surface (canvas area, output box…). */
+.demo-panel {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #050505;
+  overflow: hidden;
+}
+
+/* Two columns that stack on narrow screens. */
+.demo-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+}
+@media (max-width: 899px) {
+  .demo-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+.demo-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y; /* never trap page scrolling on phones */
+}
+
+/* A row of controls. */
+.demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+
+/* Small pill button. */
+.demo-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.3s var(--ease-out), color 0.3s var(--ease-out), border-color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+.demo-btn:hover { border-color: var(--fg); box-shadow: 0 0 18px rgba(255, 255, 255, 0.15); }
+.demo-btn:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+.demo-btn:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+.demo-btn.is-primary { background: var(--fg); color: #000; border-color: var(--fg); }
+.demo-btn.is-primary:hover { box-shadow: 0 0 24px rgba(255, 255, 255, 0.45); }
+
+/* Segmented choice: buttons with aria-pressed. */
+.demo-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.demo-seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fg-2);
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.3s var(--ease-out), color 0.3s var(--ease-out);
+}
+.demo-seg button:hover { color: var(--fg); }
+.demo-seg button[aria-pressed='true'] { background: var(--fg); color: #000; }
+.demo-seg button:focus-visible { outline: 1px solid var(--fg); outline-offset: 2px; }
+
+/* Labelled slider. Markup:
+   <label class="demo-range"><span class="label">Name</span><input type="range"><output></output></label> */
+.demo-range {
+  display: grid;
+  grid-template-columns: auto minmax(90px, 1fr) 4.5em;
+  align-items: center;
+  gap: 12px;
+  min-width: min(100%, 280px);
+  flex: 1 1 240px;
+}
+.demo-range output {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  text-align: right;
+}
+.demo-range input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+.demo-range input[type='range']::-webkit-slider-runnable-track { height: 1px; background: var(--line-strong); }
+.demo-range input[type='range']::-moz-range-track { height: 1px; background: var(--line-strong); }
+.demo-range input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6.5px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+}
+.demo-range input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+}
+.demo-range input[type='range']:focus-visible { outline: 1px solid var(--fg); outline-offset: 4px; }
+
+/* Text inputs. */
+.demo-input,
+.demo-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #050505;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.demo-input:focus,
+.demo-textarea:focus { outline: none; border-color: var(--line-strong); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06); }
+
+/* Big readout numbers. */
+.demo-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+}
+.demo-stat { display: flex; flex-direction: column; gap: 4px; }
+.demo-stat b {
+  order: -1;
+  font-weight: 300;
+  font-size: clamp(24px, 2vw + 10px, 36px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small mono tag. */
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+.demo-chip.is-on { color: #000; background: var(--fg); border-color: var(--fg); }
+
+/* Plain-language caption under a demo. */
+.demo-caption {
+  margin-top: 12px;
+  color: var(--fg-3);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-btn, .demo-seg button { transition: none; }
+}

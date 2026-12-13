@@ -123,7 +123,8 @@
   padding: 8px 0 clamp(40px, 6vh, 64px) calc(64px + clamp(12px, 2vw, 32px));
 }
 
-.case-inner.no-media { grid-template-columns: minmax(0, 1fr); max-width: 820px; }
+.case-inner.no-media { grid-template-columns: minmax(0, 1fr); }
+.case-inner.no-media .case-body { max-width: 820px; }
 
 .case-media {
   margin: 0;

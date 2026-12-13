@@ -1,0 +1,171 @@
+/* Recruitment demo: JD on the left, ranked candidates on the right. */
+
+@media (min-width: 900px) {
+  .recruitment-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+}
+
+.recruitment-jd {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.recruitment-jd .demo-seg { align-self: flex-start; }
+.recruitment-jd-label { margin-top: 6px; }
+.recruitment-textarea {
+  flex: 1 1 auto;
+  min-height: 150px;
+  color: var(--fg-2);
+}
+.recruitment-textarea:focus { color: var(--fg); }
+
+.recruitment-results { min-width: 0; display: flex; flex-direction: column; }
+
+.recruitment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+/* Parse → Match → Rank strip. */
+.recruitment-pipe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.recruitment-pipe li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.5s var(--ease-out), text-shadow 0.5s var(--ease-out);
+}
+.recruitment-pipe li + li::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: var(--line-strong);
+  transition: background 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
+}
+.recruitment-pipe li.is-lit { color: var(--fg); text-shadow: 0 0 10px rgba(255, 255, 255, 0.7); }
+.recruitment-pipe li.is-lit::before { background: var(--fg); box-shadow: 0 0 8px rgba(255, 255, 255, 0.8); }
+
+/* Ranked list. */
+.recruitment-list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.recruitment-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 16px;
+  background: #050505;
+  transition: opacity 0.5s var(--ease-out);
+}
+.recruitment-row + .recruitment-row { border-top: 1px solid var(--line); }
+.recruitment-row.is-zero { opacity: 0.45; }
+
+.recruitment-rank {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.recruitment-row.is-top .recruitment-rank { color: var(--fg); }
+
+.recruitment-main { min-width: 0; }
+.recruitment-who {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.recruitment-name { font-size: 14px; color: var(--fg); }
+.recruitment-headline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  color: var(--fg-3);
+}
+
+.recruitment-chips {
+  display: flex;
+  gap: 4px;
+  margin: 3px 0 0;
+  height: 16px;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+.recruitment-chip { padding: 1px 7px; font-size: 9.5px; line-height: 12px; }
+.recruitment-none { font-size: 12px; line-height: 16px; color: var(--fg-3); }
+
+/* Score: number + thin bar; top three glow. */
+.recruitment-score { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.recruitment-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+.recruitment-bar {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+  border-radius: 2px;
+}
+.recruitment-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: 2px;
+  background: var(--fg-3);
+  transition: width 0.7s var(--ease-out), background 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out);
+}
+.recruitment-row.is-top .recruitment-num { color: var(--fg); }
+.recruitment-row.is-top .recruitment-fill {
+  background: var(--fg);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8), 0 0 18px rgba(255, 255, 255, 0.35);
+}
+
+.recruitment-more { display: none; align-self: flex-start; margin-top: 10px; }
+
+.recruitment-summary {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-2);
+  text-align: right;
+}
+
+/* Phones: hide headlines, show the top five until asked. */
+@media (max-width: 599px) {
+  .recruitment-textarea { min-height: 0; height: 96px; flex: none; }
+  .recruitment-terms { display: none; }
+  .recruitment-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .recruitment-summary { text-align: left; }
+  .recruitment-headline { display: none; }
+  .recruitment-row { grid-template-columns: 22px minmax(0, 1fr) 64px; gap: 10px; padding: 6px 12px; }
+  .recruitment-list:not(.is-expanded) .recruitment-row:nth-child(n + 6) { display: none; }
+  .recruitment-more { display: inline-flex; }
+}
+
+.recruitment.is-still *,
+.recruitment.is-still *::before { transition: none !important; }

@@ -26,7 +26,7 @@ export const SITE = {
     ],
   },
 
-  bio: "I'm an AI engineer who builds computer-vision and deep-learning systems for healthcare and agriculture, from collecting the data to deploying the model on real hardware. I'm currently working as an AI Automation Engineer and doing an MSc in Computer Science at AUC, after an AI & Data Engineering internship at Saudi German Health where I built AI recruitment and healthcare-data pipelines.",
+  bio: "I'm an AI engineer who builds computer-vision and deep-learning systems for healthcare and agriculture, from collecting the data to deploying the model on real hardware. I'm currently working as an AI Automation Engineer and doing an MSc in Computer Science at AUC, after an AI & Data Engineering internship at a large healthcare group where I built AI recruitment and healthcare-data pipelines.",
   profileImage: {
     src: '/images/profile/nehal-600.webp',
     srcset: '/images/profile/nehal-600.webp 600w, /images/profile/nehal-1100.webp 1100w',

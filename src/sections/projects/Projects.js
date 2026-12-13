@@ -1,6 +1,12 @@
 import './projects.css';
 import { PROJECTS } from '../../data/projects.js';
 import { gsap, ScrollTrigger, reducedMotion, scrollToElement } from '../../app/scroll.js';
+import '../../demos/demos.css';
+
+// Each project can have a small interactive demo (src/demos/<id>.js). They are loaded
+// only when their case study opens, and torn down when it closes.
+const DEMO_MODULES = import.meta.glob('../../demos/*.js');
+const demoLoader = (id) => DEMO_MODULES[`../../demos/${id}.js`];
 
 /**
  * Selected work: an index of projects. Each row opens into a short case study
@@ -27,20 +33,30 @@ function caseHtml(p, i) {
         ${media}
         <div class="case-body">
           <p class="case-summary">${p.summary}</p>
+          ${p.note ? `<p class="case-note label">${p.note}</p>` : ''}
           <div class="case-block">
-            <h4 class="label">Problem</h4>
+            <h4 class="label">${p.problemLabel || 'Problem'}</h4>
             <p>${p.problem}</p>
           </div>
           <div class="case-block">
-            <h4 class="label">What I built</h4>
+            <h4 class="label">${p.builtLabel || 'What I built'}</h4>
             <ul>${p.built.map((b) => `<li>${b}</li>`).join('')}</ul>
           </div>
-          <dl class="case-results">
+          ${p.results?.length ? `<dl class="case-results">
             ${p.results.map((r) => `<div><dt class="label">${r.label}</dt><dd>${r.value}</dd></div>`).join('')}
-          </dl>
+          </dl>` : ''}
           <ul class="case-stack" aria-label="Tools">${p.stack.map((s) => `<li>${s}</li>`).join('')}</ul>
           ${links ? `<div class="case-links">${links}</div>` : ''}
         </div>
+        ${p.demo && demoLoader(p.demo.id) ? `
+        <section class="case-demo" aria-label="Interactive demo: ${p.demo.title}">
+          <header class="case-demo-head">
+            <p class="label"><span class="pulse-dot"></span>Try it</p>
+            <h4 class="case-demo-title">${p.demo.title}</h4>
+            ${p.demo.note ? `<p class="case-demo-note label">${p.demo.note}</p>` : ''}
+          </header>
+          <div class="demo-stage" data-demo="${p.demo.id}"></div>
+        </section>` : ''}
       </div>
     </div>`;
 }
@@ -83,27 +99,58 @@ export function mount(container) {
   const rows = [...container.querySelectorAll('.work-row')];
   container.querySelectorAll('.work-case').forEach((p) => { p.inert = true; });
 
+  // ---- Demos ---------------------------------------------------------------------
+  const mountedDemos = new Map(); // stage element -> { destroy }
+
+  async function mountDemo(panel) {
+    const stage = panel.querySelector('.demo-stage');
+    if (!stage || mountedDemos.has(stage)) return;
+    mountedDemos.set(stage, null); // reserve: a second click while loading is a no-op
+    try {
+      const mod = await demoLoader(stage.dataset.demo)();
+      if (!mountedDemos.has(stage)) return; // closed while loading
+      mountedDemos.set(stage, mod.mount(stage, { reducedMotion }) || null);
+    } catch (err) {
+      console.error('Demo failed to load', err);
+      stage.innerHTML = '<p class="demo-error label">This demo could not load.</p>';
+    }
+  }
+
+  function unmountDemo(panel) {
+    const stage = panel.querySelector('.demo-stage');
+    if (!stage || !mountedDemos.has(stage)) return;
+    mountedDemos.get(stage)?.destroy?.();
+    mountedDemos.delete(stage);
+    stage.replaceChildren();
+  }
+
   // ---- Case studies: one open at a time ------------------------------------------
-  const setOpen = (row, open, { instant = false } = {}) => {
+  const setOpen = async (row, open, { instant = false } = {}) => {
     const panel = row.nextElementSibling;
+    // Mount the demo before measuring, so the panel opens to its full height.
+    if (open) await mountDemo(panel);
     row.setAttribute('aria-expanded', String(open));
     panel.inert = !open; // closed case studies: no tabbing into hidden links
     row.parentElement.classList.toggle('is-open', open);
     gsap.killTweensOf(panel);
     if (instant || reducedMotion) {
       gsap.set(panel, { height: open ? 'auto' : 0 });
-      return Promise.resolve();
+      if (!open) unmountDemo(panel);
+      return;
     }
     return new Promise((resolve) => {
       gsap.to(panel, {
         height: open ? 'auto' : 0,
         duration: open ? 0.9 : 0.6,
         ease: open ? 'expo.out' : 'power3.inOut',
-        onComplete: resolve,
+        onComplete: () => {
+          if (!open) unmountDemo(panel);
+          resolve();
+        },
       });
       if (open) {
         gsap.fromTo(
-          panel.querySelectorAll('.case-media, .case-body > *'),
+          panel.querySelectorAll('.case-media, .case-body > *, .case-demo'),
           { autoAlpha: 0, y: 16 },
           { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.05, ease: 'expo.out', delay: 0.1 }
         );
@@ -221,6 +268,8 @@ export function mount(container) {
       hidePreview();
     },
     destroy: () => {
+      mountedDemos.forEach((d) => d?.destroy?.());
+      mountedDemos.clear();
       document.removeEventListener('keydown', onEscape);
       window.removeEventListener('scroll', hidePreview);
     },
