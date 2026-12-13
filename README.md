@@ -146,7 +146,9 @@ Every case study in Selected work can have a small interactive demo ("Try it").
   the browser (`scoreQuest`). The backend's `/api/personality` writes the read (a name for
   their Halo, a line per trait, a teammate page, a line about working with Nehal). The
   visitor's own Halo is drawn from their scores (`lookFor` → the avatar's `look` option:
-  curl, tidy, length, glow, frizz, tint), and `questCard.js` draws a shareable card. The big
+  curl, tidy, length, glow, frizz, colour, body size, face, a signature accessory, a hairstyle
+  from `hairFor`, an eye style from `eyesFor`) and it rests in a mood from `restFor` (happy,
+  grumpy, shy, curious, sleepy). `questCard.js` draws a shareable card. The big
   Halo in the header acts each scene out. Story text lives in `story.js`. For fun only;
   nothing is stored. Any `<a href="#quest">` opens it.
 

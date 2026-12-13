@@ -416,10 +416,12 @@ export function mount(container) {
   return {
     activate: () => {
       halo.start();
+      quest?.resume?.();
       mind.activate();
     },
     deactivate: () => {
       halo.stop();
+      quest?.pause?.();
       mind.deactivate();
     },
     destroy() {

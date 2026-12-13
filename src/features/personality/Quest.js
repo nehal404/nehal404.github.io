@@ -59,11 +59,19 @@ export function lookFor(s) {
   // push the colour away from white so it reads even where the fur glows brightest
   const lo = Math.min(...mix);
   const tint = mix.map((c) => Math.max(0.12, (c - lo * 0.55) / (1 - lo * 0.55)));
-  // only a clearly strong trait earns an accessory
-  const acc = poles(s).filter((p) => p.w >= 15).map((p) => POLES[p.key].acc).find(Boolean) || null;
+  const hair = hairFor(s);
+  // only a clearly strong trait earns an accessory, and not one that clashes with the hair
+  const onTop = ['bows', 'mohawk', 'bun', 'cowlick', 'fringe'].includes(hair);
+  const acc =
+    poles(s)
+      .filter((p) => p.w >= 15)
+      .map((p) => POLES[p.key].acc)
+      .find((a) => a && !(onTop && (a === 'star' || a === 'leaf'))) || null;
   return {
     tint: tint.map((c) => Math.min(1, c)),
     acc,
+    hair,
+    eyes: eyesFor(s),
     size: 0.8 + n('E') * 0.38,
     len: 0.72 + n('E') * 0.5,
     bright: 0.72 + n('E') * 0.48,
@@ -77,6 +85,39 @@ export function lookFor(s) {
     blush: Math.max(0, n('A') - 0.55) * 2,
     smile: Math.max(0, (n('E') + n('A')) / 2 - 0.45) * 1.8,
   };
+}
+
+// A small number from the scores, so people in the middle still get varied looks.
+const mixOf = (s, n) => (s.O * 7 + s.C * 13 + s.E * 17 + s.A * 19 + s.N * 23) % n;
+
+/** Hairstyle: the boldest trait picks it. */
+export function hairFor(s) {
+  if (s.O >= 68 && s.E >= 60) return 'mohawk';
+  if (s.A >= 70) return 'bows';
+  if (s.O >= 65) return 'braid';
+  if (s.C >= 65) return 'bun';
+  if (s.C <= 35) return 'cowlick';
+  if (s.E <= 38) return 'fringe';
+  return ['braid', 'bun', 'fringe', 'cowlick', 'bows', null][mixOf(s, 6)];
+}
+
+/** Eye style. */
+export function eyesFor(s) {
+  if (s.N >= 65) return 'glossy';
+  if (s.A <= 35) return 'sharp';
+  if (s.O >= 65) return 'sparkle';
+  if (s.A >= 65) return 'lashes';
+  return ['round', 'sparkle', 'lashes', 'round'][mixOf(s, 4)];
+}
+
+/** The face their Halo rests with: grumpy, shy, happy, curious, sleepy or plain. */
+export function restFor(s) {
+  if (s.A <= 35) return 'angry';
+  if (s.N >= 62 && s.E <= 52) return 'shy';
+  if (s.E >= 65 || (s.E + s.A) / 2 >= 66) return 'happy';
+  if (s.O >= 70) return 'curious';
+  if (s.N <= 28 && s.E <= 50) return 'sleepy';
+  return 'idle';
 }
 
 /** One line on why their Halo looks like this (its two strongest traits). */
@@ -96,6 +137,7 @@ export function mountQuest(root, { endpoint, halo, say }) {
   let alive = true;
   let scores = null;
   let result = null;
+  let visible = true; // the section is on screen (Chatbot calls pause/resume)
 
   root.classList.add('qs');
   const T = () => UI[lang];
@@ -316,8 +358,10 @@ export function mountQuest(root, { endpoint, halo, say }) {
     const { createHaloAvatar } = await import('../halo/HaloAvatar.js');
     if (!alive || !el.isConnected) return;
     twin = createHaloAvatar(el, { strands: 900, look: lookFor(scores), moment: null });
+    if (visible) twin.start();
+    // a happy hello, then the face it rests with
     twin.setState('happy');
-    setTimeout(() => twin?.setState?.('idle'), 2200);
+    setTimeout(() => twin?.setState?.(restFor(scores)), 2200);
   }
   function destroyTwin() {
     twin?.destroy?.();
@@ -330,8 +374,9 @@ export function mountQuest(root, { endpoint, halo, say }) {
     btn.disabled = true;
     try {
       const { drawQuestCard } = await import('./questCard.js');
-      const portrait = twin?.snapshot?.('happy', 560);
-      twin?.setState?.('idle');
+      const rest = restFor(scores);
+      const portrait = twin?.snapshot?.(rest === 'idle' ? 'happy' : rest, 560);
+      twin?.setState?.(rest);
       const canvas = drawQuestCard({ lang, scores, title: result?.title, portrait });
       const url = canvas.toDataURL('image/png');
       const name = 'my-halo.png';
@@ -362,6 +407,14 @@ export function mountQuest(root, { endpoint, halo, say }) {
   renderStart();
 
   return {
+    pause() {
+      visible = false;
+      twin?.stop?.();
+    },
+    resume() {
+      visible = true;
+      twin?.start?.();
+    },
     destroy() {
       alive = false;
       destroyTwin();
