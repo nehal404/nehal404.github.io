@@ -21,7 +21,7 @@
 /* The box the particle portrait is fitted into (same aspect as the photo). */
 .portrait-slot {
   width: 100%;
-  aspect-ratio: 1100 / 1323;
+  aspect-ratio: 1100 / 1339;
   max-height: calc(100svh - var(--nav-h) - 12vh);
   margin-inline: auto;
 }
