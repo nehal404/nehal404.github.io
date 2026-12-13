@@ -11,7 +11,7 @@
  *    pointer leaving the page and coming back; to what is typed; to its own actions and
  *    errors; and it dozes off when nobody is around.
  *
- * createHaloMind({ halo, bubble, input, ask, interview, isBusy }) → controller
+ * createHaloMind({ halo, bubble, input, ask, interview, quest, isBusy }) → controller
  */
 
 import { currentMoment, MOMENTS } from './haloMoments.js';
@@ -21,7 +21,7 @@ const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches 
 const touch = window.matchMedia?.('(hover: none)').matches ?? false;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) {
+export function createHaloMind({ halo, bubble, input, ask, interview, quest, isBusy }) {
   const text = bubble.querySelector('.halo-bubble-text');
   const actions = bubble.querySelector('.halo-bubble-actions');
   const avatarEl = bubble.parentElement.querySelector('.halo-avatar');
@@ -165,6 +165,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     () => say('…wondering what you’re hiring for.', { kind: 'thought', mood: 'thinking', ms: 3600 }),
     () => say('Hiring? Paste a job description and I’ll check how she fits.', { ms: 7000, buttons: [{ label: 'Check a role', run: () => prefill('Does she fit this role? ') }] }),
     () => say('I can interview you too. Fair warning: I ask follow-ups.', { ms: 7000, mood: 'happy', buttons: [{ label: 'Interview me', run: interview }] }),
+    () => say('I lost my light in the Dark Forest… help me find it? You’ll find out what kind of Halo you are.', { ms: 8000, mood: 'curious', buttons: [{ label: 'Let’s go', run: quest }] }),
     () => say('Ask me how her algae purifier ended up in front of Egypt’s Prime Minister.', { ms: 7000, buttons: [{ label: 'Tell me', run: () => ask('How did Oxygreen end up in front of the Prime Minister?') }] }),
     () => say('Want to see her best automation work? I’ll open it for you.', { ms: 7000, buttons: [{ label: 'Show me', run: () => ask('Show me her best automation work') }] }),
     () => say('Leave her a message? I’ll draft it, you send it.', { ms: 7000, buttons: [{ label: 'Write one', run: () => prefill('I’d like to leave Nehal a message: ') }] }),
@@ -407,6 +408,8 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       endChallenge();
       hide();
     },
+    /** A line from outside (the game uses it to narrate). */
+    say: (line, mood) => say(line, { mood, ms: 6500 }),
     thinking() {
       asked++;
       typedReaction = '';
@@ -429,6 +432,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
         assess_fit: 'There’s the fit card. Honest gaps included.',
         contact_nehal: 'Drafted! You just hit send.',
         start_mock_interview: 'Interview mode. Deep breath, you’ve got this.',
+        start_personality_quest: 'Yay, a game! Let’s find my light.',
       };
       if (lines[tool]) say(lines[tool], { mood: 'happy', moodMs: 1800 });
     },

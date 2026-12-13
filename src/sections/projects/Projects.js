@@ -78,6 +78,8 @@ function rowHtml(p, i) {
     </li>`;
 }
 
+const afterLoad = (fn) => (document.readyState === 'complete' ? setTimeout(fn, 400) : window.addEventListener('load', () => setTimeout(fn, 400), { once: true }));
+
 export function mount(container) {
   container.innerHTML = `
     <div class="work">
@@ -311,7 +313,8 @@ export function mount(container) {
   const onHash = () => location.hash === '#interview' && openInterview();
   document.addEventListener('click', onInterviewLink);
   window.addEventListener('hashchange', onHash);
-  if (location.hash === '#interview') setTimeout(openInterview, 600);
+  // after the page has loaded: the browser restores the old scroll position on load
+  if (location.hash === '#interview') afterLoad(openInterview);
 
   return {
     deactivate: () => {

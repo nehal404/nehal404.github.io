@@ -135,17 +135,29 @@ Every case study in Selected work can have a small interactive demo ("Try it").
 - Touch handlers are passive and never call `preventDefault`, so scrolling on phones is
   never blocked by the particle effects.
 
-## The agent (chat + mock interview)
+## The agent (chat + Halo's lost light) and the mock interview
 
 `src/sections/chatbot` has two modes in one panel:
 
-- **Ask about me:** streams answers from the backend's `/api/chat`.
-- **Mock interview** (`src/features/interview`, loaded on first use): the visitor uploads
-  a CV (PDF via pdf.js, DOCX via fflate, TXT, or paste, all read in the browser).
-  Emails, phone numbers and links are stripped. The backend's `/api/interview` predicts
-  three job profiles with the real platform's weighted score, runs a five-question
-  interview, and returns a rubric report. Sample CVs in `samples.js` are fictional.
-  Any `<a href="#interview">` on the page opens this mode.
+- **Ask Halo:** streams answers from the backend's `/api/chat`.
+- **Halo's lost light** (`src/features/personality`, loaded on first use): a 3-minute story
+  game in English or Egyptian Arabic (RTL). Story choices nudge the Big Five traits, and
+  public-domain IPIP items (two per trait) are asked between scenes; scores are computed in
+  the browser (`scoreQuest`). The backend's `/api/personality` writes the read (a name for
+  their Halo, a line per trait, a teammate page, a line about working with Nehal). The
+  visitor's own Halo is drawn from their scores (`lookFor` → the avatar's `look` option:
+  curl, tidy, length, glow, frizz, tint), and `questCard.js` draws a shareable card. The big
+  Halo in the header acts each scene out. Story text lives in `story.js`. For fun only;
+  nothing is stored. Any `<a href="#quest">` opens it.
+
+The **mock interview** lives in the AI Recruitment Automation case study (the Saudi German
+Health platform): `src/demos/hiring.js` gives that demo two tabs, "Score candidates" and
+"Get interviewed" (`src/features/interview`, loaded on first use). The visitor uploads a CV
+(PDF via pdf.js, DOCX via fflate, TXT, or paste, all read in the browser); emails, phone
+numbers and links are stripped. The backend's `/api/interview` predicts three job profiles
+with the real platform's weighted score, runs a five-question interview, and returns a
+rubric report. Sample CVs in `samples.js` are fictional. Any `<a href="#interview">`, Halo's
+menu and Halo's `start_mock_interview` tool open that tab.
 
 The backend is a separate Vercel project (`portfolio-chatbot-backend`; see its README).
 Its base URL is in `src/data/site.js`. To test against a preview deployment, put
