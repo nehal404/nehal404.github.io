@@ -26,7 +26,16 @@ export function createStage() {
   const field = new ParticleField(canvas);
   field.setShapes([
     textShape({ anchor: nameSlot }),
-    imageShape({ anchor: portraitSlot, src: SITE.profileImage.srcset.split(', ').pop().split(' ')[0] }),
+    // Outline only: the real photo sits on top of the canvas, so the light traces the
+    // silhouette and glows out from behind it, and never covers the face.
+    imageShape({
+      anchor: portraitSlot,
+      src: SITE.profileImage.srcset.split(', ').pop().split(' ')[0],
+      rim: 1,
+      emit: 8,
+      emitJitter: 0.9,
+      bright: 0.78,
+    }),
     ambientShape(),
   ]);
 

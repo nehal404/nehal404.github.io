@@ -71,14 +71,15 @@ function reveal(container) {
     }, 0.7);
   });
 
-  // The real photo surfaces under the light once the portrait has formed.
+  // The light draws the outline first, then the photo appears inside it (fully opaque
+  // by the time the section fills the screen).
   gsap.fromTo(
     container.querySelector('.portrait-photo'),
     { opacity: 0 },
     {
-      opacity: 0.5,
+      opacity: 1,
       ease: 'none',
-      scrollTrigger: { trigger: root, start: 'top 35%', end: 'top -10%', scrub: true },
+      scrollTrigger: { trigger: root, start: 'top 60%', end: 'top 10%', scrub: true },
     }
   );
   ScrollTrigger.refresh();
