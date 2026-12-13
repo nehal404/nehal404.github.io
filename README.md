@@ -48,10 +48,11 @@ src/
   data/                  ← ALL editable content lives here
     site.js              Name, hero line, About statement/bio/numbers, photo, links, chatbot
     projects.js          Selected work: one entry per case study (problem, built, results, stack, links)
+    journey.js           Experience + education timeline (most recent first; type work/study/research)
     awards.js            Award cards
     skills.js            Skill Lake bubbles
   sections/<name>/       One folder per section: <Name>.js (markup + behaviour) + <name>.css
-    home/  about/  projects/  skills/  awards/  chatbot/
+    home/  about/  projects/  journey/  skills/  awards/  chatbot/
   shared/
     particles.js         Particle engine (shapes: text, image, ambient dust; morphing)
     carouselTap.js       Tap-to-pause behaviour for the Awards carousel
