@@ -19,7 +19,7 @@ export const SITE = {
     statement: 'From lab prototypes to real workflows, I turn *manual* work into systems that run on their own.',
     bio: "I started in biotech labs building computer-vision prototypes for healthcare and agriculture, and moved on to AI automation: workflows, matching engines and agents that replace hours of manual work. I'm now an AI Automation Engineer, doing an MSc in Computer Science at AUC.",
     stats: [
-      { value: 6, suffix: '', label: 'Awards' },
+      { value: 9, suffix: '', label: 'Awards & podiums' },
       { value: 500, suffix: 'K', label: 'EGP raised' },
       { value: 451, suffix: 'K', label: 'Records processed' },
       { value: 10, suffix: '+', label: 'Prototypes built' },

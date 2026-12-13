@@ -47,17 +47,17 @@ src/
     stage.js             The page-wide particle field and which form it takes where
   data/                  ← ALL editable content lives here
     site.js              Name, hero line, About statement/bio/numbers, photo, links, chatbot
-    projects.js          Project cards
+    projects.js          Selected work: one entry per case study (problem, built, results, stack, links)
     awards.js            Award cards
     skills.js            Skill Lake bubbles
   sections/<name>/       One folder per section: <Name>.js (markup + behaviour) + <name>.css
     home/  about/  projects/  skills/  awards/  chatbot/
   shared/
     particles.js         Particle engine (shapes: text, image, ambient dust; morphing)
-    carouselTap.js       Tap-to-pause behaviour for the auto-scrolling carousels
+    carouselTap.js       Tap-to-pause behaviour for the Awards carousel
 public/                  Copied as-is into the build
   images/profile/        Portrait cutout (transparent WebP, 600w + 1100w)
-  images/projects/       Project card images (WebP, ≤800px wide)
+  images/projects/       Case-study images (WebP ≤800px wide, or SVG); also the hover preview
   images/awards/         Award card images (WebP, ≤480px wide)
   videos/                Project videos (H.264 MP4)
   CNAME                  Custom domain for GitHub Pages
@@ -95,6 +95,12 @@ Between two shapes, new particles are born on the old form and fly to the new on
   `stage.js` (`textShape`, `imageShape` or `ambientShape`) and a ScrollTrigger for the
   transition.
 - Particles live in document coordinates, so a form scrolls with its section.
+- Extra layers (`field.addLayer`) draw alongside the shapes. `depthCloud` is the slowly
+  turning 3D cloud behind the portrait: real 3D points, perspective-projected, tilted by
+  the cursor, drawn in three depth tiers (near = bigger and brighter).
+- The portrait photo must have a clean transparent background. The original export had
+  a black fade baked into its bottom quarter, which showed as a box once light was
+  behind it; re-export from a clean cutout if the photo changes.
 
 ## Performance notes
 

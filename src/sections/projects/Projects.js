@@ -1,55 +1,191 @@
 import './projects.css';
 import { PROJECTS } from '../../data/projects.js';
-import { enableTapToPause } from '../../shared/carouselTap.js';
+import { gsap, ScrollTrigger, reducedMotion, scrollToElement } from '../../app/scroll.js';
 
-function cardHtml(p) {
-  const primaryLink = p.links?.[0]?.href;
-  const linkOverlay = primaryLink
-    ? `<a class="card-link" href="${primaryLink}" target="_blank" rel="noopener" aria-label="${p.title}"></a>`
+/**
+ * Selected work: an index of projects. Each row opens into a short case study
+ * (problem, what I built, results, stack, links). On desktop, hovering a closed row
+ * shows its picture floating next to the cursor.
+ */
+
+const pad = (n) => String(n).padStart(2, '0');
+
+function caseHtml(p, i) {
+  const media = p.media
+    ? `<figure class="case-media"><img src="${p.media.image}" alt="${p.media.alt}" loading="lazy" decoding="async"></figure>`
     : '';
-  const actions = p.video
-    ? `<a class="btn btn-watch" href="${p.video}" data-video="${p.video}">Watch video</a>`
-    : (p.links || []).map((a) => `<a class="btn" href="${a.href}" target="_blank" rel="noopener">${a.label}</a>`).join('');
+  const links = [
+    ...(p.video ? [`<a class="btn btn-primary" href="${p.video}" data-video="${p.video}">Watch video</a>`] : []),
+    ...(p.links || []).map(
+      (l) => `<a class="btn btn-ghost" href="${l.href}" target="_blank" rel="noopener">${l.label} <span aria-hidden="true">↗</span></a>`
+    ),
+  ].join('');
 
   return `
-    <article>
-      <div class="card">
-        ${linkOverlay}
-        <div class="content">
-          <div class="icon"><img src="${p.image}" alt="${p.title}" loading="lazy" decoding="async"></div>
-          <div class="bottom">
-            <h4>${p.title}</h4>
-            <p>${p.desc}</p>
-            <div class="card-actions">${actions}</div>
+    <div class="work-case" id="case-${i}" role="region" aria-labelledby="row-${i}">
+      <div class="case-inner${media ? '' : ' no-media'}">
+        ${media}
+        <div class="case-body">
+          <p class="case-summary">${p.summary}</p>
+          <div class="case-block">
+            <h4 class="label">Problem</h4>
+            <p>${p.problem}</p>
           </div>
+          <div class="case-block">
+            <h4 class="label">What I built</h4>
+            <ul>${p.built.map((b) => `<li>${b}</li>`).join('')}</ul>
+          </div>
+          <dl class="case-results">
+            ${p.results.map((r) => `<div><dt class="label">${r.label}</dt><dd>${r.value}</dd></div>`).join('')}
+          </dl>
+          <ul class="case-stack" aria-label="Tools">${p.stack.map((s) => `<li>${s}</li>`).join('')}</ul>
+          ${links ? `<div class="case-links">${links}</div>` : ''}
         </div>
       </div>
-    </article>
-  `;
+    </div>`;
+}
+
+function rowHtml(p, i) {
+  return `
+    <li class="work-item">
+      <button class="work-row" id="row-${i}" type="button" aria-expanded="false" aria-controls="case-${i}"
+              ${p.media ? `data-preview="${p.media.image}"` : ''}>
+        <span class="work-num label">${pad(i + 1)}</span>
+        <span class="work-name">${p.title}</span>
+        <span class="work-kind label">${p.kind}</span>
+        <span class="work-toggle" aria-hidden="true"></span>
+      </button>
+      ${caseHtml(p, i)}
+    </li>`;
 }
 
 export function mount(container) {
   container.innerHTML = `
-    <div class="projects">
-      <div class="carousel-wrapper">
-        <h2 class="projects-title">Projects</h2>
-        <div class="carousel" mask>
-          ${PROJECTS.map(cardHtml).join('')}
-        </div>
-      </div>
+    <div class="work">
+      <header class="work-head">
+        <p class="label work-label"><span>02</span>Selected work</p>
+        <h2 class="work-title">Things I’ve built, <em class="serif-accent">end to end</em>.</h2>
+        <p class="label work-count">(${pad(PROJECTS.length)})</p>
+      </header>
+      <ol class="work-list">${PROJECTS.map(rowHtml).join('')}</ol>
+      <div class="work-preview" aria-hidden="true"><img alt=""></div>
     </div>
     <div class="video-modal" aria-hidden="true" role="dialog" aria-label="Project video">
       <div class="video-backdrop" data-close></div>
       <div class="video-container">
-        <button class="video-close" type="button" aria-label="Close video" data-close>&#10005;</button>
+        <button class="video-close" type="button" aria-label="Close video" data-close>Close</button>
         <video class="project-video" controls playsinline preload="none"></video>
       </div>
     </div>
   `;
 
+  const list = container.querySelector('.work-list');
+  const rows = [...container.querySelectorAll('.work-row')];
+  container.querySelectorAll('.work-case').forEach((p) => { p.inert = true; });
+
+  // ---- Case studies: one open at a time ------------------------------------------
+  const setOpen = (row, open, { instant = false } = {}) => {
+    const panel = row.nextElementSibling;
+    row.setAttribute('aria-expanded', String(open));
+    panel.inert = !open; // closed case studies: no tabbing into hidden links
+    row.parentElement.classList.toggle('is-open', open);
+    gsap.killTweensOf(panel);
+    if (instant || reducedMotion) {
+      gsap.set(panel, { height: open ? 'auto' : 0 });
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      gsap.to(panel, {
+        height: open ? 'auto' : 0,
+        duration: open ? 0.9 : 0.6,
+        ease: open ? 'expo.out' : 'power3.inOut',
+        onComplete: resolve,
+      });
+      if (open) {
+        gsap.fromTo(
+          panel.querySelectorAll('.case-media, .case-body > *'),
+          { autoAlpha: 0, y: 16 },
+          { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.05, ease: 'expo.out', delay: 0.1 }
+        );
+      }
+    });
+  };
+
+  rows.forEach((row) => {
+    row.addEventListener('click', async () => {
+      const opening = row.getAttribute('aria-expanded') !== 'true';
+      hidePreview();
+      const others = rows.filter((r) => r !== row && r.getAttribute('aria-expanded') === 'true');
+      await Promise.all([...others.map((r) => setOpen(r, false)), setOpen(row, opening)]);
+      ScrollTrigger.refresh();
+      if (opening) {
+        const top = row.getBoundingClientRect().top;
+        if (top < 60 || top > window.innerHeight * 0.4) scrollToElement(row, { offset: -96 });
+      }
+    });
+  });
+
+  // ---- Hover preview (fine pointers only) ----------------------------------------
+  const preview = container.querySelector('.work-preview');
+  const previewImg = preview.querySelector('img');
+  const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+  const moveX = gsap.quickTo(preview, 'x', { duration: 0.6, ease: 'expo.out' });
+  const moveY = gsap.quickTo(preview, 'y', { duration: 0.6, ease: 'expo.out' });
+  let previewOn = false;
+
+  // overwrite: show and hide must cancel each other, or a slower show tween still
+  // running wins over a hide and the preview gets stuck on screen.
+  function showPreview(src) {
+    if (previewImg.getAttribute('src') !== src) previewImg.src = src;
+    if (!previewOn) {
+      previewOn = true;
+      gsap.to(preview, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'expo.out', overwrite: 'auto' });
+    }
+  }
+  function hidePreview() {
+    if (!previewOn) return;
+    previewOn = false;
+    gsap.to(preview, { autoAlpha: 0, scale: 0.92, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
+  }
+
+  if (finePointer && !reducedMotion) {
+    gsap.set(preview, { autoAlpha: 0, scale: 0.92, xPercent: -50, yPercent: -50 });
+    list.addEventListener('pointermove', (e) => {
+      const row = e.target.closest('.work-row');
+      if (!row || !row.dataset.preview || row.getAttribute('aria-expanded') === 'true') {
+        hidePreview();
+        return;
+      }
+      const box = container.querySelector('.work').getBoundingClientRect();
+      moveX(e.clientX - box.left + 180);
+      moveY(e.clientY - box.top);
+      showPreview(row.dataset.preview);
+    });
+    list.addEventListener('pointerleave', hidePreview);
+    // Wheel scrolling moves the rows without a pointermove, so the preview would be
+    // left floating over the wrong row.
+    window.addEventListener('scroll', hidePreview, { passive: true });
+  }
+
+  // ---- Reveal ----------------------------------------------------------------------
+  if (!reducedMotion) {
+    const tl = gsap.timeline({
+      defaults: { ease: 'expo.out' },
+      scrollTrigger: { trigger: container.querySelector('.work'), start: 'top 70%', once: true },
+    });
+    tl.from(container.querySelectorAll('.work-head > *'), { autoAlpha: 0, y: 18, duration: 1.2, stagger: 0.08 })
+      .from(container.querySelectorAll('.work-item'), { '--draw': 0, duration: 1.4, stagger: 0.06 }, 0.2)
+      // GSAP must not tween a property that also has a CSS transition on the same
+      // element (they fight and the tween sticks): the row has an opacity transition
+      // (hover dimming) and the name a transform one (hover nudge). So the row moves,
+      // and its children fade.
+      .from(rows, { y: 20, duration: 1.1, stagger: 0.06 }, 0.3)
+      .from(rows.map((r) => [...r.children]), { opacity: 0, duration: 1.1, stagger: 0.06 }, 0.3);
+  }
+
+  // ---- Video player ----------------------------------------------------------------
   const modal = container.querySelector('.video-modal');
   const videoEl = container.querySelector('.project-video');
-  const carousel = container.querySelector('.carousel');
 
   function openModal(src) {
     videoEl.src = src;
@@ -57,7 +193,6 @@ export function mount(container) {
     modal.setAttribute('aria-hidden', 'false');
     videoEl.play()?.catch(() => {});
   }
-
   function closeModal() {
     if (!modal.classList.contains('open')) return;
     videoEl.pause();
@@ -66,28 +201,28 @@ export function mount(container) {
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
   }
-
-  carousel.addEventListener('click', (e) => {
-    const btn = e.target.closest('.btn-watch');
-    if (!btn || e.defaultPrevented) return;
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-video]');
+    if (!btn) return;
     e.preventDefault();
     openModal(btn.dataset.video);
   });
   modal.addEventListener('click', (e) => {
     if (e.target.closest('[data-close]')) closeModal();
   });
-
   const onEscape = (e) => {
     if (e.key === 'Escape') closeModal();
   };
   document.addEventListener('keydown', onEscape);
-  const disableTap = enableTapToPause(carousel);
 
   return {
-    deactivate: closeModal,
+    deactivate: () => {
+      closeModal();
+      hidePreview();
+    },
     destroy: () => {
       document.removeEventListener('keydown', onEscape);
-      disableTap();
+      window.removeEventListener('scroll', hidePreview);
     },
   };
 }
