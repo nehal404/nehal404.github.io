@@ -1,136 +1,145 @@
-/* About hero. One fluid grid instead of per-breakpoint pixel offsets:
-   desktop  = photo | (name + bio)
-   narrow   = name / photo / bio, stacked and centered. */
+/* About: portrait of light | statement, bio, numbers. Stacks on narrow screens. */
 
-.about-hero {
+.about {
   width: 100%;
+  max-width: 1440px;
   min-height: 100vh;
   min-height: 100svh;
-  max-width: 1480px;
   margin: 0 auto;
-  /* Right padding keeps content clear of the fixed section dots. */
-  padding: 72px clamp(56px, 6vw, 88px) 0 clamp(16px, 4vw, 48px);
+  padding: calc(var(--nav-h) + 4vh) var(--gutter) 8vh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'photo text';
-  align-items: end;
-  column-gap: clamp(24px, 4vw, 64px);
-  box-sizing: border-box;
-  position: relative;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  column-gap: clamp(32px, 6vw, 112px);
 }
 
-/* Full-hero particle layer, above the photo so particles can fly over it, but never
-   intercepting clicks or touches. */
-.about-hero .particle-canvas {
+.about-portrait {
+  position: relative;
+  align-self: end;
+}
+
+/* The box the particle portrait is fitted into (same aspect as the photo). */
+.portrait-slot {
+  width: 100%;
+  aspect-ratio: 1100 / 1323;
+  max-height: calc(100svh - var(--nav-h) - 12vh);
+  margin-inline: auto;
+}
+
+/* The real photo, under the light. Screen blending adds it onto the particles
+   (black stays black), so it reads as the light settling into a face. */
+.portrait-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.about-hero .hero-photo {
-  grid-area: photo;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-self: end;
-}
-
-/* Soft light behind the cutout so it doesn't look pasted onto pure black. */
-.about-hero .hero-photo::before {
-  content: '';
-  position: absolute;
-  inset: 12% 8% 0;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.09), transparent);
-  z-index: 0;
-}
-
-.about-hero .hero-photo img {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  /* Sized by the viewport height so the portrait fills the hero from just under the
-     navbar to the bottom edge; the column width only caps it on narrow laptops. */
-  height: calc(88vh - 72px);
-  height: calc(88svh - 72px);
-  max-height: 820px;
   object-fit: contain;
   object-position: bottom;
-  /* Fade the flat bottom edge of the cutout into the page. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
 }
 
-.about-hero .hero-text {
-  grid-area: text;
-  /* Vertically centred against the portrait (which spans the full hero height). */
-  align-self: center;
+.about-copy {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: clamp(12px, 3vh, 32px);
-  padding-bottom: 4vh;
+  gap: clamp(20px, 3.2vh, 36px);
+  max-width: 640px;
 }
 
-.about-hero .hero-name {
-  margin: 0;
-  width: 100%;
+.about-label {
+  display: flex;
+  gap: 16px;
 }
 
-/* Box the particle name is fitted into. Its aspect ratio decides the layout: tall
-   boxes get "NEHAL / ALAA" stacked, which makes the name big enough to balance the
-   portrait. */
-.about-hero .name-slot {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1.75 / 1;
-  max-height: 46vh;
+.about-label span {
+  color: var(--fg);
 }
 
-.about-hero .bio {
-  margin: 0;
-  max-width: 600px;
-  font-size: clamp(15px, 1.35vw, 20px);
-  line-height: 1.8;
-  color: #c9c9c9;
-  text-align: center;
+.about-statement {
+  font-size: var(--t-statement);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--fg);
+  text-wrap: balance;
 }
 
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+.about-statement .serif-accent {
+  font-size: 1.12em;
+  line-height: 0.9;
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.55);
+}
+
+.about-bio {
+  font-size: var(--t-body);
+  line-height: 1.7;
+  color: var(--fg-2);
+  max-width: 54ch;
+}
+
+.about-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+
+.stat {
+  padding: 20px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Number above its label (the label stays first in the DOM, for screen readers). */
+.stat dd {
+  order: -1;
+}
+
+.stat + .stat {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+
+.stat dd {
+  font-size: var(--t-number);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.stat dt {
+  line-height: 1.5;
 }
 
 @media (max-width: 899px) {
-  .about-hero {
+  .about {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'name' 'photo' 'bio';
-    align-items: start;
-    justify-items: center;
-    row-gap: 12px;
-    padding-top: 64px;
-    padding-bottom: 32px;
+    row-gap: 32px;
+    padding-top: calc(var(--nav-h) + 2vh);
   }
-  /* Flatten .hero-text so its children join the outer grid in the order above. */
-  .about-hero .hero-text { display: contents; }
-  .about-hero .hero-name { grid-area: name; max-width: 640px; }
-  .about-hero .bio { grid-area: bio; }
-  .about-hero .hero-photo img {
-    width: min(78vw, 380px);
-    height: auto;
+  .about-portrait {
+    width: min(78vw, 360px);
+    margin: 0 auto;
+  }
+  .portrait-slot {
     max-height: 52svh;
+  }
+  .about-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+  .stat:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
   }
 }
 
-@media (max-width: 599px) {
-  .about-hero .name-slot { aspect-ratio: 1.7 / 1; }
+@media (prefers-reduced-motion: reduce) {
+  .portrait-photo { opacity: 1; mix-blend-mode: normal; }
 }

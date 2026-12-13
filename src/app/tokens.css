@@ -1,0 +1,126 @@
+/* Design tokens: the one place the site's look is defined.
+   Direction: "light out of the dark" (Igloo + OHZI). Black page, every bit of colour
+   comes from white light; few words, set large; small mono labels like an instrument HUD. */
+
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+
+:root {
+  /* Colour: monochrome light. Opacity steps instead of greys keep text tinted by the
+     particles glowing behind it. */
+  --bg: #000;
+  --fg: #f4f4f5;
+  --fg-2: rgba(244, 244, 245, 0.66);   /* body copy */
+  --fg-3: rgba(244, 244, 245, 0.42);   /* labels, captions */
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  --glow: 0 0 18px rgba(255, 255, 255, 0.35), 0 0 48px rgba(255, 255, 255, 0.12);
+
+  /* Type */
+  --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+
+  --t-label: 11px;                              /* mono, uppercase, tracked */
+  --t-body: clamp(15px, 0.35vw + 13.5px, 18px);
+  --t-lead: clamp(18px, 0.6vw + 14px, 22px);
+  --t-statement: clamp(30px, 3.2vw + 10px, 60px);
+  --t-number: clamp(34px, 2.6vw + 16px, 56px);
+
+  /* Space & motion */
+  --gutter: clamp(20px, 5vw, 80px);
+  --nav-h: 72px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-pill: 999px;
+}
+
+/* Shared primitives used across sections. */
+
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: box-shadow 0.4s var(--ease-out), background-color 0.4s var(--ease-out),
+    color 0.4s var(--ease-out), border-color 0.4s var(--ease-out);
+}
+
+.btn-primary {
+  color: #000;
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+}
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  box-shadow: var(--glow);
+}
+
+.btn-ghost {
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+}
+.btn-ghost:hover,
+.btn-ghost:focus-visible {
+  border-color: var(--fg);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.btn:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 4px;
+}
+
+/* A soft breathing dot, e.g. "available" status. */
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% { opacity: 0.35; box-shadow: 0 0 2px rgba(255, 255, 255, 0.4); }
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot { animation: none; }
+}

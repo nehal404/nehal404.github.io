@@ -1,7 +1,25 @@
 # nehalalaa.com
 
 Personal portfolio of Nehal Alaa. A single-page site built with [Vite](https://vite.dev) and
-plain JavaScript modules (no framework), deployed to GitHub Pages.
+plain JavaScript modules (no framework), deployed to GitHub Pages. Motion uses
+[GSAP](https://gsap.com) (ScrollTrigger, SplitText) and [Lenis](https://lenis.darkroom.engineering)
+for smooth scrolling.
+
+## Design direction
+
+"Light out of the dark", after [Igloo Inc](https://igloo.inc) and [OHZI](https://ohzi.io):
+
+- **Black page, monochrome light.** All colour comes from white light: particles, glow,
+  opacity steps. No brand colours, no gradients.
+- **Few words, set large.** One idea per screen. Statements in Geist; one accent word per
+  statement in Instrument Serif italic (write it as `*word*` in `src/data/site.js`).
+- **HUD labels.** Small uppercase Geist Mono for labels, indexes and status.
+- **Light tells the story.** One particle field lives behind the whole page and changes
+  form as you scroll: the name (hero) → the portrait (About) → drifting dust (the rest).
+- **Motion with a reason.** Text reveals once on scroll; nothing loops except the light.
+
+All tokens (colours, fonts, type scale, spacing, easing, buttons, labels) are in
+`src/app/tokens.css`. New sections should use them, not new values.
 
 ## Run it locally
 
@@ -17,25 +35,28 @@ Requires Node 20+.
 ## Project layout
 
 ```
-index.html               Entry HTML (meta tags, hero image preload)
+index.html               Entry HTML (meta tags)
 src/
   main.js                Lists the sections and their order — add/remove sections here
   app/
-    App.js               Page shell: navbar, mobile menu, section dots, keyboard nav,
+    App.js               Page shell: navbar, mobile menu, section index, keyboard nav,
                          lazy start/stop of each section's animation when on/off screen
-    global.css           Shell styles + shared rules (section sizing, scroll snapping)
+    tokens.css           Design tokens + shared primitives (.label, .btn, .serif-accent)
+    global.css           Shell styles + shared rules (page, nav, section sizing)
+    scroll.js            Lenis smooth scroll wired to GSAP; exports gsap/ScrollTrigger/SplitText
+    stage.js             The page-wide particle field and which form it takes where
   data/                  ← ALL editable content lives here
-    site.js              Name, bio, photo, social links, chatbot URL + sample questions
+    site.js              Name, hero line, About statement/bio/numbers, photo, links, chatbot
     projects.js          Project cards
     awards.js            Award cards
     skills.js            Skill Lake bubbles
   sections/<name>/       One folder per section: <Name>.js (markup + behaviour) + <name>.css
-    about/  projects/  skills/  awards/  chatbot/
+    home/  about/  projects/  skills/  awards/  chatbot/
   shared/
-    particles.js         Particle-name engine used by the hero
+    particles.js         Particle engine (shapes: text, image, ambient dust; morphing)
     carouselTap.js       Tap-to-pause behaviour for the auto-scrolling carousels
 public/                  Copied as-is into the build
-  images/profile/        Hero photo (WebP, 600w + 1100w)
+  images/profile/        Portrait cutout (transparent WebP, 600w + 1100w)
   images/projects/       Project card images (WebP, ≤800px wide)
   images/awards/         Award card images (WebP, ≤480px wide)
   videos/                Project videos (H.264 MP4)
@@ -63,16 +84,32 @@ To add a section: create `src/sections/<name>/`, then add it to the list in `src
     -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 96k public/videos/name.mp4
   ```
 
+### The particle stage
+
+`src/app/stage.js` puts one fixed canvas behind the page (`z-index: -1`; the page colour is
+on `<html>` only, so nothing paints over it) and gives `ParticleField` an ordered list of
+shapes. Scroll sets a progress value between them: 0 = name, 1 = portrait, 2 = dust.
+Between two shapes, new particles are born on the old form and fly to the new one.
+
+- To give a section its own form, add a slot element to it, add a shape to the list in
+  `stage.js` (`textShape`, `imageShape` or `ambientShape`) and a ScrollTrigger for the
+  transition.
+- Particles live in document coordinates, so a form scrolls with its section.
+
 ## Performance notes
 
-- The hero name is a 2D port of the original Spline scene ("final particle worked"):
-  an emitter on the text surface (2s lifetime, linear fade), Fbm noise, and an attractor
+- The name is a 2D port of the original Spline scene ("final particle worked"): an
+  emitter on the text surface (2s lifetime, linear fade), Fbm noise, and an attractor
   force that follows the cursor and gathers particles into a glowing ball. The Spline
   settings are listed at the top of `src/shared/particles.js`; tweak the constants there.
+- The portrait is the photo drawn in light: particles are born more often on bright
+  pixels, plus a thin rim on the silhouette. The real photo fades in under it with
+  `mix-blend-mode: screen`.
 - It renders with WebGL (point sprites, additive blending, a cheap bloom pass) and falls
   back to canvas 2D. 12k particles cost ~2.6 ms/frame on desktop (physics ~0.8 ms, draw
   ~1.8 ms); `maxParticles` is lower on phones and on the 2D fallback.
-- Animations stop when their section is off screen and respect `prefers-reduced-motion`.
+- The field pauses when the tab is hidden; with `prefers-reduced-motion` it draws still
+  frames, Lenis is off and text appears without animation.
 - Touch handlers are passive and never call `preventDefault`, so scrolling on phones is
   never blocked by the particle effects.
 

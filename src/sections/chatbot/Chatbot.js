@@ -64,7 +64,7 @@ export function mount(container) {
     <div class="chat-container">
       <div class="chat-header"><h1>My AI Assistant</h1></div>
       <div class="chat-window">
-        <div class="messages-container">
+        <div class="messages-container" data-lenis-prevent>
           <div class="welcome-message">
             <p>Hi! I'm Nehal's AI assistant. I can answer questions about her experience, projects, and skills.</p>
             <p>Try asking about her work on RoboDoc, AI projects, or anything on your mind!</p>

@@ -1,4 +1,6 @@
-/* Global shell styles: nav, hamburger, scroll indicator, section layout. */
+/* Global shell styles: page, nav, hamburger, scroll indicator, section layout. */
+@import './tokens.css';
+@import 'lenis/dist/lenis.css';
 
 * {
   margin: 0;
@@ -6,44 +8,63 @@
   box-sizing: border-box;
 }
 
-body {
-  font-family: 'Arial', sans-serif;
-  background: #000;
-  color: white;
-  overflow-x: hidden;
+/* The page colour lives on <html> only: it then paints the whole canvas *under* the
+   z-index:-1 particle stage. A background on <body> would paint over the stage. */
+html {
+  background: var(--bg);
 }
 
-/* Native section snapping replaces the old JS wheel hijack: identical on mouse wheel,
-   trackpad and touch, and never fights momentum scrolling. `proximity` only snaps
-   when you stop near a section edge, so tall sections still scroll freely. */
-html {
-  scroll-behavior: smooth;
-  scroll-snap-type: y proximity;
+body {
+  font-family: var(--font-sans);
+  font-size: var(--t-body);
+  line-height: 1.6;
+  color: var(--fg);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+
+::selection {
+  background: rgba(255, 255, 255, 0.9);
+  color: #000;
 }
+
+/* The particle stage: one fixed WebGL canvas behind the whole page. z-index -1 keeps it
+   above the page background but under every section, without giving sections their
+   own stacking contexts (so blend modes on section content still see the light). */
+.particle-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ---- Nav ------------------------------------------------------------------------ */
 
 .navbar {
   position: fixed;
   top: 0;
   width: 100%;
-  padding: 20px 50px;
+  height: var(--nav-h);
+  padding: 0 var(--gutter);
   z-index: 10000;
-  background: transparent;
-  transition: background-color 0.3s ease, padding 0.3s ease;
+  display: flex;
+  align-items: center;
+  transition: background-color 0.5s var(--ease-out);
 }
 
 /* The blur is only applied once there is content under the bar; a full-width
-   backdrop-filter over the animated hero canvas was re-blurred every frame. */
+   backdrop-filter over the animated canvas was re-blurred every frame. */
 .navbar.scrolled {
-  background: rgba(0, 0, 0, 0.85);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  padding: 15px 50px;
+  background: rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .nav-content {
+  width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -52,50 +73,68 @@ html {
 
 .nav-links {
   display: flex;
-  gap: 40px;
+  gap: clamp(18px, 2.4vw, 40px);
   list-style: none;
 }
 
 .nav-links a {
-  color: #ccc;
-  text-decoration: none;
-  font-size: 18px;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
   font-weight: 500;
-  transition: all 0.3s ease;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  text-decoration: none;
+  padding: 8px 0;
   position: relative;
-  padding: 8px 16px;
-  border-radius: 8px;
+  transition: color 0.3s ease;
 }
 
-.nav-links a:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease-out);
 }
 
+.nav-links a:hover,
 .nav-links a.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--fg);
+}
+
+.nav-links a.active::after {
+  transform: scaleX(1);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
 }
 
 .social-links {
   display: flex;
-  gap: 20px;
+  gap: 18px;
   align-items: center;
 }
 
-.linkedin-icon, .github-icon, .gmail-icon {
-  font-size: 24px;
-  transition: all 0.3s ease;
-  text-decoration: none;
+.social-links a {
+  display: inline-flex;
+  color: var(--fg-3);
+  transition: color 0.3s ease, filter 0.3s ease;
 }
 
-.linkedin-icon { color: #0077b5; }
-.github-icon { color: #ffffff; }
-.gmail-icon { color: #ea4335; }
+.social-links a:hover,
+.social-links a:focus-visible {
+  color: var(--fg);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
+}
 
-.github-icon:hover { color: #a4a4a4; transform: scale(1.1); }
-.linkedin-icon:hover { color: #00a0dc; transform: scale(1.1); }
-.gmail-icon:hover { color: #c5221f; transform: scale(1.1); }
+.social-links svg {
+  width: 20px;
+  height: 20px;
+}
 
 .hamburger {
   display: none;
@@ -104,26 +143,26 @@ html {
   background: none;
   border: 0;
   padding: 8px 4px;
-  gap: 4px;
+  gap: 5px;
   z-index: 10001;
 }
 
 .hamburger span {
-  width: 25px;
-  height: 3px;
-  background: white;
-  transition: all 0.3s ease;
-  border-radius: 2px;
+  width: 22px;
+  height: 1.5px;
+  background: var(--fg);
+  transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
-.hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(6px, 6px); }
+.hamburger.active span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
 .hamburger.active span:nth-child(2) { opacity: 0; }
-.hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(6px, -6px); }
+.hamburger.active span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+/* ---- Sections ---------------------------------------------------------------------- */
 
 .section {
   min-height: 100vh;
   min-height: 100svh; /* mobile: ignore the collapsing browser toolbar */
-  scroll-snap-align: start;
   position: relative;
   display: flex;
   align-items: center;
@@ -140,68 +179,70 @@ html {
   height: 100%;
 }
 
-.section-divider {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-  position: relative;
-  z-index: 100;
-}
-
+/* Section index, right edge: thin ticks instead of dots. */
 .scroll-indicator {
   position: fixed;
-  right: 30px;
+  right: calc(var(--gutter) / 2 - 8px);
   top: 50%;
   transform: translateY(-50%);
   z-index: 5000;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 14px;
 }
 
 .scroll-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
+  width: 16px;
+  height: 10px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  position: relative;
 }
 
-.scroll-dot.active {
-  background: rgba(255, 255, 255, 0.9);
-  transform: scale(1.2);
+.scroll-dot::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 8px;
+  height: 1px;
+  background: var(--fg-3);
+  transition: width 0.5s var(--ease-out), background-color 0.3s ease, box-shadow 0.3s ease;
 }
+
+.scroll-dot:hover::before { background: var(--fg-2); }
+
+.scroll-dot.active::before {
+  width: 16px;
+  background: var(--fg);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+}
+
+/* ---- Mobile nav -------------------------------------------------------------------- */
 
 @media (max-width: 768px) {
-  .navbar { padding: 15px 20px; }
-  .nav-links { gap: 20px; }
-  .nav-links a { font-size: 16px; padding: 6px 12px; }
-  .scroll-indicator { right: 20px; }
-  .scroll-dot { width: 10px; height: 10px; }
-  .linkedin-icon, .github-icon, .gmail-icon { font-size: 20px; }
+  :root { --nav-h: 60px; }
+  .nav-links { gap: 16px; }
 }
 
-@media (max-width: 425px) {
-  .navbar { padding: 12px 20px; }
-  .navbar.scrolled { padding: 10px 20px; }
+@media (max-width: 600px) {
   .hamburger { display: flex; }
 
   .nav-links {
     position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: rgba(0, 0, 0, 0.98);
+    top: calc(100% + 8px);
+    left: calc(var(--gutter) * -1);
+    right: calc(var(--gutter) * -1);
+    background: rgba(0, 0, 0, 0.96);
+    -webkit-backdrop-filter: blur(20px);
     backdrop-filter: blur(20px);
     flex-direction: column;
     gap: 0;
-    padding: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    transform: translateY(-20px);
+    padding: 12px var(--gutter) 24px;
+    border-bottom: 1px solid var(--line);
+    transform: translateY(-12px);
     opacity: 0;
     visibility: hidden;
-    transition: all 0.3s ease;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out), visibility 0.35s;
   }
 
   .nav-links.active {
@@ -210,62 +251,31 @@ html {
     visibility: visible;
   }
 
-  .nav-links li { margin-bottom: 8px; }
-
   .nav-links a {
     display: block;
-    width: 100%;
-    padding: 16px 20px;
-    font-size: 18px;
-    border-radius: 12px;
-    text-align: left;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    transition: all 0.3s ease;
+    padding: 16px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
   }
 
-  .nav-links a:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.15);
-    transform: translateX(8px);
-  }
+  .nav-links a::after { display: none; }
 
-  .nav-links a.active {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1);
-  }
-
-  .social-links { gap: 15px; }
-  .linkedin-icon, .github-icon, .gmail-icon { font-size: 22px; }
-  .scroll-indicator { display: none; } /* hamburger menu covers navigation on phones */
-  .scroll-dot { width: 8px; height: 8px; }
+  .scroll-indicator { display: none; } /* the menu covers navigation on phones */
 
   .nav-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
     z-index: 9999;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.3s ease;
+    transition: opacity 0.3s ease, visibility 0.3s;
   }
 
   .nav-overlay.active {
     opacity: 1;
     visibility: visible;
   }
-}
-
-@media (max-width: 375px) {
-  .navbar { padding: 10px 15px; }
-  .nav-links { padding: 15px; }
-  .nav-links a { font-size: 16px; padding: 14px 16px; }
-  .social-links { gap: 12px; }
-  .linkedin-icon, .github-icon, .gmail-icon { font-size: 20px; }
 }
 
 ::-webkit-scrollbar {

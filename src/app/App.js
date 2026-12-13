@@ -1,5 +1,6 @@
 import './global.css';
 import { SITE } from '../data/site.js';
+import { scrollToElement } from './scroll.js';
 
 const NAV_ICONS = `
   <a href="${SITE.socials.github}" target="_blank" rel="noopener" class="github-icon" title="GitHub" aria-label="GitHub">
@@ -84,10 +85,6 @@ export class App {
       section.appendChild(container);
       this.main.appendChild(section);
 
-      if (i < this.sectionDefs.length - 1) {
-        this.main.appendChild(Object.assign(document.createElement('div'), { className: 'section-divider' }));
-      }
-
       const controller = def.module.mount(container);
       if (controller) this.controllers.set(def.id, controller);
     });
@@ -100,6 +97,16 @@ export class App {
     });
 
     this.navOverlay.addEventListener('click', () => this.closeMobileMenu());
+
+    // "Talk to my agent": glide to the chat and put the cursor in its input.
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest?.('[data-action="agent"]');
+      if (!link) return;
+      e.preventDefault();
+      this.scrollToSection('chatbot', () => {
+        document.querySelector('#chatbot-section input, #chatbot-section textarea')?.focus({ preventScroll: true });
+      });
+    });
 
     document.addEventListener('click', (e) => {
       if (this.isMenuOpen && !this.navbar.contains(e.target)) {
@@ -163,7 +170,7 @@ export class App {
     });
 
     window.addEventListener('resize', () => {
-      if (window.innerWidth > 425 && this.isMenuOpen) this.closeMobileMenu();
+      if (window.innerWidth > 600 && this.isMenuOpen) this.closeMobileMenu();
     });
   }
 
@@ -209,10 +216,10 @@ export class App {
     document.body.style.overflow = '';
   }
 
-  scrollToSection(sectionId) {
+  scrollToSection(sectionId, onComplete) {
     const element = document.getElementById(`${sectionId}-section`);
     if (!element) return;
-    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToElement(element, { onComplete });
     this.currentSection = sectionId;
     this.updateActiveStates();
   }
