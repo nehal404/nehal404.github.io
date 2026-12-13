@@ -8,7 +8,7 @@
 // Each transition is tied to a ScrollTrigger: progress 0 -> 1 while the About section
 // scrolls in, 1 -> 2 while it scrolls out.
 
-import { ParticleField, textShape, imageShape, ambientShape } from '../shared/particles.js';
+import { ParticleField, textShape, imageShape, ambientShape, depthCloud } from '../shared/particles.js';
 import { ScrollTrigger, reducedMotion } from './scroll.js';
 import { SITE } from '../data/site.js';
 
@@ -38,6 +38,14 @@ export function createStage() {
     }),
     ambientShape(),
   ]);
+  // A slowly turning 3D cloud of light behind the portrait; the cursor tilts it. It
+  // fades in with the portrait and out as the About section leaves.
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+  field.addLayer(depthCloud({
+    anchor: portraitSlot,
+    count: coarse ? 800 : 1500,
+    visibility: (f) => 1 - Math.abs(f.progress - 1) * 1.8,
+  }));
 
   const parts = { in: 0, out: 0 };
   const update = () => {

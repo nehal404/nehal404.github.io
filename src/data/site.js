@@ -31,7 +31,7 @@ export const SITE = {
     src: '/images/profile/nehal-600.webp',
     srcset: '/images/profile/nehal-600.webp 600w, /images/profile/nehal-1100.webp 1100w',
     width: 1100,
-    height: 1323,
+    height: 1339,
   },
   socials: {
     github: 'https://github.com/nehal404/',

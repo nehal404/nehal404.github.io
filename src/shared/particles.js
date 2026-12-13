@@ -65,6 +65,7 @@ export class ParticleField {
 
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     this.shapes = [];
+    this.layers = [];
     this.progress = 0;
     this.interactive = true;
     this.pointer = { cx: 0, cy: 0, active: false };   // client coords
@@ -90,6 +91,7 @@ export class ParticleField {
       this._last = now;
       this.scrollY = window.scrollY;
       this._step(dt);
+      for (const l of this.layers) l.update(this, dt);
       this.renderer.draw(this);
       this.animationId = requestAnimationFrame(this._tick);
     };
@@ -145,12 +147,23 @@ export class ParticleField {
     const sx = window.scrollX;
     const sy = window.scrollY;
     const parts = [window.innerWidth, window.innerHeight];
-    this.shapes.forEach((s) => {
+    [...this.shapes, ...this.layers].forEach((s) => {
       if (!s.anchor) return;
       const r = s.anchor.getBoundingClientRect();
       parts.push(r.left + sx, r.top + sy, r.width, r.height);
     });
     return parts.map(Math.round).join(',');
+  }
+
+  /**
+   * Extra layers drawn with the field (e.g. depthCloud). Each has build(ctx),
+   * update(field, dt) and exposes pos (Float32Array x,y,alpha), count, size (px).
+   */
+  addLayer(layer) {
+    this.layers.push(layer);
+    layer.build({ w: this.w, h: this.h, scrollX: window.scrollX, scrollY: window.scrollY });
+    if (layer.anchor) this._layoutKey = ''; // include it in the next layout check
+    return layer;
   }
 
   /** 0 = first shape, 1 = second, fractions = morphing between neighbours. */
@@ -198,6 +211,7 @@ export class ParticleField {
 
     const ctx = { w: this.w, h: this.h, scrollX: window.scrollX, scrollY: window.scrollY };
     this.shapes.forEach((s) => { s.data = s.build(ctx); });
+    this.layers.forEach((l) => l.build(ctx));
     // Physics scale comes from the first shape that defines one (the name).
     this.unit = this.shapes.find((s) => s.data?.unit)?.data.unit || Math.max(0.6, this.h / 900);
 
@@ -319,6 +333,7 @@ export class ParticleField {
   renderFrame() {
     if (this._contextLost) return;
     this.scrollY = window.scrollY;
+    for (const l of this.layers) l.update(this, 0);
     this.renderer.draw(this);
   }
 
@@ -618,6 +633,130 @@ export function ambientShape({ density = 0.07, bright = 0.45 } = {}) {
   return { kind: 'ambient', build: () => ({ density, bright }) };
 }
 
+/**
+ * A cloud of light points in real 3D around a point of the page (e.g. behind the
+ * portrait): slowly turning, tilted by the cursor, perspective-projected so near points
+ * are bigger, brighter and move more (parallax). Anything in front of the canvas, like the
+ * photo, hides the part of the cloud behind it, so the cloud reads as depth behind it.
+ *
+ * @param {{anchor:HTMLElement, count?:number, radius?:number, centerY?:number,
+ *          visibility?:(field:ParticleField)=>number}} opts
+ *   radius   cloud radius as a fraction of the anchor's width
+ *   centerY  vertical centre as a fraction of the anchor's height
+ */
+export function depthCloud({ anchor, count = 1400, radius = 0.95, centerY = 0.42, visibility = () => 1 }) {
+  // Unit-sphere points: most in a soft volume, some on a thin shell, which is what
+  // makes the rotation read as a 3D form rather than flat noise.
+  const P = new Float32Array(count * 4); // x, y, z, twinkle phase
+  for (let i = 0; i < count; i++) {
+    let x;
+    let y;
+    let z;
+    do {
+      x = Math.random() * 2 - 1;
+      y = Math.random() * 2 - 1;
+      z = Math.random() * 2 - 1;
+    } while (x * x + y * y + z * z > 1);
+    if (i % 3 === 0) {
+      const l = Math.hypot(x, y, z) || 1;
+      const r = 0.92 + Math.random() * 0.08;
+      x = (x / l) * r;
+      y = (y / l) * r;
+      z = (z / l) * r;
+    }
+    P[i * 4] = x;
+    P[i * 4 + 1] = y * 0.9;
+    P[i * 4 + 2] = z;
+    P[i * 4 + 3] = Math.random() * Math.PI * 2;
+  }
+  const layer = {
+    anchor,
+    count,
+    pos: new Float32Array(count * 3),
+    size: 2,
+    cx: 0,
+    cy: 0,
+    R: 100,
+    yaw: 0,
+    tiltX: 0,
+    tiltY: 0,
+    time: 0,
+    build(ctx) {
+      const b = boxOf(anchor, ctx);
+      this.cx = b.x + b.w / 2;
+      this.cy = b.y + b.h * centerY;
+      this.R = b.w * radius;
+    },
+    update(field, dt) {
+      const vis = Math.max(0, Math.min(1, visibility(field)));
+      const pos = this.pos;
+      if (vis <= 0) {
+        for (let i = 0; i < count; i++) pos[i * 3 + 2] = 0;
+        return;
+      }
+      this.time += dt;
+      this.yaw += dt * 0.12;
+      // Cursor tilt (smoothed); eases back to rest when the cursor leaves.
+      const p = field.pointer;
+      const tx = p.active ? ((p.cx / field.w) * 2 - 1) * 0.45 : 0;
+      const ty = p.active ? ((p.cy / field.h) * 2 - 1) * 0.3 : 0;
+      const k = Math.min(1, dt * 2.5);
+      this.tiltX += (tx - this.tiltX) * k;
+      this.tiltY += (ty - this.tiltY) * k;
+      const yaw = this.yaw + this.tiltX;
+      const pitch = this.tiltY;
+      const cyw = Math.cos(yaw);
+      const syw = Math.sin(yaw);
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
+      const R = this.R;
+      const D = 2.8; // camera distance, in radii
+      const t = this.time;
+      this.size = Math.max(1.6, field.unit * 1.6);
+      // Points are written into three depth tiers (far | mid | near) so the renderer can
+      // draw each tier at its own sprite size: size is the strongest depth cue.
+      const bins = this.bins;
+      bins[0] = bins[1] = bins[2] = 0;
+      const tierOf = this._tier || (this._tier = new Uint8Array(count));
+      const tmp = this._tmp || (this._tmp = new Float32Array(count * 3));
+      for (let i = 0; i < count; i++) {
+        const j = i * 4;
+        const x0 = P[j];
+        const y0 = P[j + 1];
+        const z0 = P[j + 2];
+        // Rotate around Y (yaw), then X (pitch).
+        const x1 = x0 * cyw + z0 * syw;
+        const z1 = -x0 * syw + z0 * cyw;
+        const y2 = y0 * cp - z1 * sp;
+        const z2 = y0 * sp + z1 * cp;
+        const s = D / (D - z2);            // perspective: z toward the viewer is +
+        const near = (z2 + 1) * 0.5;       // 0 far .. 1 near
+        const tw = 0.7 + 0.3 * Math.sin(t * 1.7 + P[j + 3]);
+        tmp[i * 3] = this.cx + x1 * R * s;
+        tmp[i * 3 + 1] = this.cy + y2 * R * s;
+        tmp[i * 3 + 2] = vis * tw * (0.18 + 0.82 * near * near);
+        const tier = near < 0.45 ? 0 : near < 0.78 ? 1 : 2;
+        tierOf[i] = tier;
+        bins[tier]++;
+      }
+      // Counting sort into [far…, mid…, near…].
+      let o0 = 0;
+      let o1 = bins[0];
+      let o2 = bins[0] + bins[1];
+      for (let i = 0; i < count; i++) {
+        const tier = tierOf[i];
+        const o = tier === 0 ? o0++ : tier === 1 ? o1++ : o2++;
+        pos[o * 3] = tmp[i * 3];
+        pos[o * 3 + 1] = tmp[i * 3 + 1];
+        pos[o * 3 + 2] = tmp[i * 3 + 2];
+      }
+    },
+  };
+  layer.bins = [count, 0, 0];
+  layer.binScale = [0.8, 1.35, 2.1];
+  return layer;
+}
+
 function sampleShape(shape, field, speed) {
   const d = shape?.data;
   const out = { x: -9999, y: -9999, vx: 0, vy: 0, bright: 0, alive: false };
@@ -736,6 +875,7 @@ function createGLRenderer(canvas) {
     soft: gl.getUniformLocation(prog, 'uSoft'),
   };
   const buf = gl.createBuffer();
+  const layerBufs = new Map();
 
   return {
     kind: 'webgl',
@@ -768,9 +908,46 @@ function createGLRenderer(canvas) {
       gl.uniform1f(loc.alpha, 0.7);
       gl.uniform1f(loc.soft, 0);
       gl.drawArrays(gl.POINTS, 0, pt.count);
+      // Extra layers (depth cloud…), each with its own buffer.
+      for (const layer of pt.layers) {
+        let lb = layerBufs.get(layer);
+        if (!lb) {
+          lb = { buf: gl.createBuffer(), bytes: 0 };
+          layerBufs.set(layer, lb);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, lb.buf);
+        if (lb.bytes !== layer.pos.byteLength) {
+          gl.bufferData(gl.ARRAY_BUFFER, layer.pos, gl.DYNAMIC_DRAW);
+          lb.bytes = layer.pos.byteLength;
+        } else {
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, layer.pos);
+        }
+        gl.vertexAttribPointer(loc.pos, 3, gl.FLOAT, false, 0, 0);
+        // One draw per depth tier (or one for layers without tiers): a faint glow, then
+        // the points.
+        const bins = layer.bins || [layer.count];
+        const scales = layer.binScale || [1];
+        let first = 0;
+        for (let b = 0; b < bins.length; b++) {
+          const n = bins[b];
+          if (n > 0) {
+            const sz = layer.size * scales[b] * pt.dpr;
+            gl.uniform1f(loc.size, sz * 3.5);
+            gl.uniform1f(loc.alpha, 0.06);
+            gl.uniform1f(loc.soft, 1);
+            gl.drawArrays(gl.POINTS, first, n);
+            gl.uniform1f(loc.size, sz);
+            gl.uniform1f(loc.alpha, 1);
+            gl.uniform1f(loc.soft, 0);
+            gl.drawArrays(gl.POINTS, first, n);
+          }
+          first += n;
+        }
+      }
     },
     destroy() {
       gl.deleteBuffer(buf);
+      layerBufs.forEach((lb) => gl.deleteBuffer(lb.buf));
       gl.deleteProgram(prog);
     },
   };
@@ -803,6 +980,21 @@ class Canvas2DRenderer {
       if (a <= 0 || y < top || y > bottom) continue;
       ctx.globalAlpha = a * 0.85;
       ctx.drawImage(sprite, pt.pos[i * 3] - s / 2, y - s / 2, s, s);
+    }
+    for (const layer of pt.layers) {
+      const bins = layer.bins || [layer.count];
+      const scales = layer.binScale || [1];
+      let i = 0;
+      for (let b = 0; b < bins.length; b++) {
+        const ls = layer.size * scales[b];
+        for (const end = i + bins[b]; i < end; i++) {
+          const a = layer.pos[i * 3 + 2];
+          const y = layer.pos[i * 3 + 1];
+          if (a <= 0 || y < top || y > bottom) continue;
+          ctx.globalAlpha = Math.min(1, a);
+          ctx.drawImage(sprite, layer.pos[i * 3] - ls / 2, y - ls / 2, ls, ls);
+        }
+      }
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
