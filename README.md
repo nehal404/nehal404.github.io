@@ -151,6 +151,16 @@ The backend is a separate Vercel project (`portfolio-chatbot-backend`; see its R
 Its base URL is in `src/data/site.js`. To test against a preview deployment, put
 `VITE_AGENT_API=https://<preview-url>` in `.env.development.local` (git-ignored; dev only).
 
+### Halo, the agent
+
+The chat in the Chatbot section is **Halo**. Besides answering, it can open a project
+(`agent:open-project` event, handled in `src/sections/projects/Projects.js`), show a fit
+card for a role, prepare or send a message to Nehal (after the visitor confirms), and start
+the mock interview. Tool calls arrive in the stream (`9:` call, `a:` result) and are
+rendered by `runTool()` in `src/sections/chatbot/Chatbot.js`. To add a tool: define it in
+the backend's `api/_lib/agentTools.js`, then add a branch in `runTool()`.
+
+
 ## Deployment
 
 Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes

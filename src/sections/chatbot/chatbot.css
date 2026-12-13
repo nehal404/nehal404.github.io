@@ -148,3 +148,45 @@
 @media (prefers-reduced-motion: reduce) {
   .agent-typing i { animation: none; opacity: 0.6; }
 }
+
+/* ---- Halo's actions ---- */
+
+/* A one-line trace of what Halo did, like an agent log. */
+.agent-trace { margin: 0; color: var(--fg-2); }
+.agent-trace::first-letter { color: var(--fg); }
+
+.agent-card {
+  margin-top: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  max-width: 560px;
+}
+.agent-card p { margin: 0; }
+.agent-card .demo-btn { align-self: flex-start; text-decoration: none; }
+
+.agent-fit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.agent-fit-level { text-transform: capitalize; font-size: 18px; letter-spacing: -0.01em; }
+.agent-fit-level[data-fit='strong'], .agent-fit-level[data-fit='good'] { text-shadow: 0 0 14px rgba(255, 255, 255, 0.55); }
+.agent-fit-level[data-fit='weak'] { color: var(--fg-3); }
+.agent-fit-list, .agent-gaps { list-style: none; margin: 0; padding: 0; }
+.agent-fit-list li { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.agent-fit-list li span:first-child { color: var(--fg); }
+.agent-fit-list li span:first-child::before { content: '✓ '; color: var(--fg-2); }
+.agent-fit-list li span:last-child { color: var(--fg-2); }
+.agent-gaps li { color: var(--fg-2); padding: 3px 0; }
+.agent-gaps li::before { content: '△ '; color: var(--fg-3); }
+.agent-fit-sum { color: var(--fg-2); }
+
+.agent-draft-subject { color: var(--fg); }
+.agent-draft-body { color: var(--fg-2); white-space: pre-wrap; padding-left: 12px; border-left: 1px solid var(--line-strong); }
+
+@media (max-width: 899px) {
+  .agent-fit-list li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}

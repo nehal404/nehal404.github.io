@@ -265,6 +265,17 @@ export function mount(container) {
   };
   document.addEventListener('keydown', onEscape);
 
+  // The agent (Chatbot section) can open a case study: dispatch
+  // new CustomEvent('agent:open-project', { detail: { title } }).
+  const onAgentOpen = (e) => {
+    const want = String(e.detail?.title || '').toLowerCase();
+    const row = rows.find((r) => r.querySelector('.work-name')?.textContent.trim().toLowerCase() === want);
+    if (!row) return;
+    if (row.getAttribute('aria-expanded') === 'true') scrollToElement(row, { offset: -96 });
+    else row.click();
+  };
+  window.addEventListener('agent:open-project', onAgentOpen);
+
   return {
     deactivate: () => {
       closeModal();
@@ -275,6 +286,7 @@ export function mount(container) {
       mountedDemos.clear();
       document.removeEventListener('keydown', onEscape);
       window.removeEventListener('scroll', hidePreview);
+      window.removeEventListener('agent:open-project', onAgentOpen);
     },
   };
 }
