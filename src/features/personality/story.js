@@ -178,6 +178,48 @@ export const SCENES = [
   },
 ];
 
+// What happens after each choice: REACTIONS[scene][choice]. The 3D world plays a different
+// animation for every one (world3d.js), Halo reacts with `mood` and a body move (`halo`), and the
+// outcome is told in the caption before the visitor presses Next.
+export const REACTIONS = [
+  [
+    { mood: 'happy', halo: 'hop', en: 'You yank the door open and light pours out like a wave! I tumble through after you, giggling.', ar: 'شدّيت الباب مرة واحدة، والنور طلع زي الموج! وأنا اتكعبلت وراك وأنا بضحك.' },
+    { mood: 'thinking', halo: 'lean', en: 'We trace the carvings together. They light up one by one… it’s a riddle, and you solve it. The door opens all by itself.', ar: 'قعدنا نقرا النقش حرف حرف، وكل حرف بينوّر لوحده… طلعت فزّورة وإنت حليتها، والباب اتفتح لوحده.' },
+    { mood: 'shy', halo: 'turn', en: 'We turn back to the old path. Behind us the door sighs… and rolls a little piece of my light out from under it, just for us.', ar: 'رجعنا للطريق القديم. والباب ورانا اتنهّد… وزقّلنا حتة نور صغيرة من تحته، علشاننا إحنا بس.' },
+    { mood: 'thinking', halo: 'hesitate', en: 'Me? Hmm… I float closer, back away, peek… okay, okay. I knock very gently, and it creaks open.', ar: 'أنا؟ امم… قرّبت، ورجعت، وبصّيت… خلاص ماشي. خبّطت خبطة صغيرة خالص، والباب زيّق واتفتح.' },
+  ],
+  [
+    { mood: 'happy', halo: 'bounce', en: 'You dive in and the whole party cheers! The fireflies spin around you into a ring of light and drop my piece right in your hands.', ar: 'نزلت ترقص والحفلة كلها هلّلت! اليراعات لفّت حواليك لحد ما عملت دايرة نور، ورمت حتتي في إيدك.' },
+    { mood: 'shy', halo: 'lean', en: 'You find her by the mushrooms. She’s shy too. You talk for a while, and she gives my light back with a tiny bow.', ar: 'لقيتها قاعدة جنب عيش الغراب، وطلعت مكسوفة زيك. دردشتوا شوية، ورجّعتلنا النور وهي بتنحني انحناءة صغيرة.' },
+    { mood: 'curious', halo: 'peek', en: 'We wait in the shadows. When the music slows down, the firefly drifts over on her own. Patience pays.', ar: 'استنينا في الضلمة. ولما المزيكا هديت، اليراعة جت لوحدها. الصبر حلو برضه.' },
+    { mood: 'happy', halo: 'nod', en: 'You ask nicely, she hands it over, and we’re out before the next song. Efficient!', ar: 'طلبتها بذوق، اديتهالك، وخرجنا قبل الأغنية اللي بعدها. سريع ومحترم!' },
+  ],
+  [
+    { mood: 'thinking', halo: 'tiptoe', en: 'Step… tap… step. You test every plank, and the safe ones glow under your feet. We cross without a wobble.', ar: 'خطوة… خبطة… خطوة. جرّبت كل خشبة، واللي سليمة كانت بتنوّر تحت رجلك. وعدّينا من غير ما نتهز.' },
+    { mood: 'surprised', halo: 'jump', en: 'Three, two, one… JUMP! We fly over the gaps (I screamed a little) and land in a heap on the other side.', ar: 'تلاتة، اتنين، واحد… نط! طرنا فوق الفراغات (أنا صرخت شوية) ووقعنا فوق بعض على الناحية التانية.' },
+    { mood: 'happy', halo: 'swing', en: 'You weave the vines into a glowing rope swing. Wheee! We swing straight across.', ar: 'ضفّرت الحشايش وعملت منها مرجيحة منوّرة. ويييي! اتمرجحنا لحد الناحية التانية.' },
+    { mood: 'surprised', halo: 'hop', en: 'You shout for help, and an owl swoops down. “Hop on,” it hoots, and flies us over.', ar: 'زعّقت، وبومة نزلت من فوق: «اركبوا»، وطارت بينا للناحية التانية.' },
+  ],
+  [
+    { mood: 'happy', halo: 'bounce', en: 'He sniffs the sandwich… takes a bite… and smiles for the first time in a hundred years. He gives us the whole pile.', ar: 'شمّ الساندوتش… قضم حتة… وضحك لأول مرة من مية سنة. وادّانا الكومة كلها.' },
+    { mood: 'curious', halo: 'nod', en: 'You haggle like a pro. He grumbles, he sighs… then laughs: “Fine! Half now, half when you visit again.”', ar: 'فاصلت معاه فصال محترفين. اتنرفز، واتنهّد… وبعدين ضحك: «خلاص! نص دلوقتي، والنص لما تيجي تزورني تاني».' },
+    { mood: 'thinking', halo: 'lean', en: '“What has roots nobody sees?” He scratches his head… and his head… and gives up. The light is ours.', ar: '«إيه اللي ليه جدور ومحدش شايفها؟» هرش في دماغه… وهرش تاني… واستسلم. النور بقى بتاعنا.' },
+    { mood: 'shy', halo: 'squeeze', en: 'His lip wobbles. “Nobody ever asks.” He’s been lonely. You listen, and he hands over the light with a huge hug.', ar: 'شفايفه ارتعشت: «محدش بيسأل عليا». طلع وحيد. سمعته للآخر، وادّالنا النور مع حضن كبير.' },
+  ],
+  [
+    { mood: 'happy', halo: 'bounce', en: 'You tell a terrible joke. I laugh so hard my fur glows, the clouds glow too… and the rain stops.', ar: 'قلت نكتة بايخة جدًا. ضحكت لحد ما فروي نوّر، والسحاب كمان نوّر… والمطر وقف.' },
+    { mood: 'thinking', halo: 'tiptoe', en: 'We hold hands and keep walking through the rain, one step at a time, until we find a dry cave with light inside.', ar: 'مسكنا إيدين بعض وكمّلنا تحت المطر، خطوة خطوة، لحد ما لقينا كهف ناشف وجواه نور.' },
+    { mood: 'shy', halo: 'squeeze', en: 'You hug me tight. The thunder gets quieter and quieter… and when we look up, the stars are back.', ar: 'حضنتني جامد. والرعد بقى يوطى ويوطى… ولما بصّينا فوق، النجوم كانت رجعت.' },
+    { mood: 'curious', halo: 'peek', en: 'You watch the clouds and point: “It’s heading east.” We step west, and the storm rolls right past us.', ar: 'بصّيت للسحاب وشاورت: «رايحة ناحية الشرق». مشينا ناحية الغرب، والعاصفة عدّت من جنبنا.' },
+  ],
+  [
+    { mood: 'happy', halo: 'bounce', en: 'We throw the light into the sky and it bursts into fireworks over the whole forest!', ar: 'رمينا النور في السما واتفرقع صواريخ فوق الغابة كلها!' },
+    { mood: 'shy', halo: 'nod', en: 'A bit for the fireflies, a bit for the troll. The whole forest glows a little warmer.', ar: 'حتة لليراعات، وحتة للغول. والغابة كلها بقت أدفى شوية.' },
+    { mood: 'happy', halo: 'squeeze', en: 'We tuck it into a little jar. It hums softly next to me, like a night light.', ar: 'حطيناها في برطمان صغير. وبقت بتزنّ بهدوء جنبي، زي لمبة النوم.' },
+    { mood: 'surprised', halo: 'jump', en: 'You shape it into a brand-new star and hang it in the sky. It never existed before. Now it’s ours.', ar: 'شكّلتها نجمة جديدة خالص وعلّقتها في السما. عمرها ما كانت موجودة. ودلوقتي بقت بتاعتنا.' },
+  ],
+];
+
 // Free-text moments (optional): the AI reads these to explain the result in the visitor's
 // own words. Shown after scenes 1 and 4 (indexes), and at the very end.
 export const PROMPTS = {
