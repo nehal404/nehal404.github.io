@@ -1,398 +1,289 @@
-// Shared particle-text engine used by the About hero and the hand-tracking Playground.
-// Extracted from the old js/mainpage.js iframe script and fixed so touch interaction
-// never blocks native page scrolling (previously e.preventDefault() fired on almost
-// any touchmove because the canvas covered the full hero viewport).
+// Shared particle-text engine (About hero today, hand-tracking Playground later).
+//
+// Performance notes — this runs every frame, so the hot path is deliberately simple:
+// - Particles live in flat typed arrays (struct-of-arrays) instead of objects, so the
+//   update loop is cache-friendly and allocation-free.
+// - Each particle is drawn by stamping ONE pre-rendered glow sprite with drawImage.
+//   The old version did save/restore + shadowBlur + two arc() fills per particle,
+//   which cost ~7ms/frame for 2.4k particles; sprite stamping is a fraction of that.
+// - The soft halo behind the name is rendered once to an offscreen canvas on resize
+//   (it used to be a shadowBlur:120 fillText every frame).
+// - Canvas resolution follows devicePixelRatio (capped) so the name is crisp on
+//   retina/phone screens without blowing the fill-rate budget.
+// - Touch never calls preventDefault, so the hero never blocks native page scrolling.
 
-class Particle {
-  constructor(x, y) {
-    this.originalX = x;
-    this.originalY = y;
-    this.x = x;
-    this.y = y;
-    this.vx = (Math.random() - 0.5) * 0.4;
-    this.vy = (Math.random() - 0.5) * 0.4;
-    this.size = Math.random() * 1 + 0.5;
-    this.alpha = Math.random() * 0.5 + 0.5;
-    this.returnSpeed = 0.005 + Math.random() * 0.01;
-    this.attractionRadius = 150 + Math.random() * 150;
-    this.maxSpeed = 5 + Math.random() * 3;
-
-    this.randomMovement = 0.01 + Math.random() * 0.02;
-    this.driftAngle = Math.random() * Math.PI * 2;
-    this.isDead = false;
-    this.lifespan = 1300 + Math.random() * 200;
-    this.age = 0;
-    this.regenerationDelay = Math.random();
-  }
-
-  update(mouseX, mouseY, isInteracting) {
-    this.age++;
-
-    this.driftAngle += (Math.random() - 0.5) * 0.2;
-    this.vx += Math.cos(this.driftAngle) * this.randomMovement * (Math.random() * 0.5);
-    this.vy += Math.sin(this.driftAngle) * this.randomMovement * (Math.random() * 0.5);
-
-    if (isInteracting && mouseX !== undefined && mouseY !== undefined) {
-      const dx = mouseX - this.x;
-      const dy = mouseY - this.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-
-      if (distance < this.attractionRadius && distance > 0) {
-        const force = (this.attractionRadius - distance) / this.attractionRadius;
-        const attractionStrength = 15.0 + Math.random() * 8.0;
-        const normalizedDx = dx / distance;
-        const normalizedDy = dy / distance;
-
-        this.vx += normalizedDx * force * attractionStrength;
-        this.vy += normalizedDy * force * attractionStrength;
-      }
-    }
-
-    const returnDx = this.originalX - this.x;
-    const returnDy = this.originalY - this.y;
-    this.vx += returnDx * this.returnSpeed * (0.5 + Math.random() * 0.5);
-    this.vy += returnDy * this.returnSpeed * (0.5 + Math.random() * 0.5);
-
-    const friction = 0.9 + Math.random() * 0.05;
-    this.vx *= friction;
-    this.vy *= friction;
-
-    const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
-    if (speed > this.maxSpeed) {
-      this.vx = (this.vx / speed) * this.maxSpeed;
-      this.vy = (this.vy / speed) * this.maxSpeed;
-    }
-
-    this.x += this.vx;
-    this.y += this.vy;
-
-    if (
-      this.y < -100 ||
-      Math.abs(this.x - this.originalX) > 400 ||
-      Math.abs(this.y - this.originalY) > 400 ||
-      this.age > this.lifespan
-    ) {
-      this.isDead = true;
-    }
-  }
-
-  reset() {
-    this.x = this.originalX + (Math.random() - 0.5) * 6;
-    this.y = this.originalY + (Math.random() - 0.5) * 6;
-    this.vx = (Math.random() - 0.5) * 0.4;
-    this.vy = (Math.random() - 0.5) * 0.4;
-    this.isDead = false;
-    this.age = 0;
-    this.driftAngle = Math.random() * Math.PI * 2;
-
-    this.randomMovement = 0.01 + Math.random() * 0.02;
-    this.lifespan = 1300 + Math.random() * 200;
-    this.regenerationDelay = Math.random();
-  }
-
-  draw(ctx) {
-    const ageAlpha = Math.max(0.3, 1 - this.age / this.lifespan);
-
-    ctx.save();
-    ctx.globalAlpha = this.alpha * ageAlpha;
-    ctx.fillStyle = '#ffffff';
-
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 0.5 + Math.random() * 0.5;
-
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.globalAlpha = this.alpha * ageAlpha * 1.5;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size * 0.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-}
+const MAX_DPR = 2;
 
 export class ParticleText {
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {object} [options]
-   * @param {(w:number)=>{text:string|string[], fontSize:number, isMultiLine?:boolean, lineSpacing?:number}} [options.getTextConfig]
-   *   Returns the text + layout to render for the current canvas width. Defaults to "NEHAL ALAA".
-   * @param {number} [options.interiorFillStride] Sample every Nth interior pixel (in addition to
-   *   the edge) so the glyph reads as a filled mass instead of an outline. 0 disables interior fill.
+   * @param {(w:number,h:number)=>{lines:string[], fontSize:number, lineHeight?:number, x?:number, y?:number}} [options.getTextConfig]
+   *   Layout in CSS pixels for the current canvas size. Defaults to "NEHAL ALAA".
+   * @param {number} [options.density] Sampling step in CSS px; smaller = denser fill.
+   * @param {number} [options.maxParticles] Upper bound; the grid widens to stay under it.
    */
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.particles = [];
-    this.mouse = { x: undefined, y: undefined };
-    this.isInteracting = false;
-    this.interactionTimer = 0;
-    this.animationId = null;
-    this.running = false;
-
     this.getTextConfig = options.getTextConfig || defaultTextConfig;
-    this.interiorFillStride = options.interiorFillStride ?? 6;
+    this.density = options.density ?? 3;
+    // Phones get a smaller budget; the frame cost is linear in this number.
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+    this.maxParticles = options.maxParticles ?? (coarse ? 2500 : 4500);
 
-    this._onResize = () => {
-      this.resize();
-      this.createTextParticles();
+    this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    this.pointer = { x: 0, y: 0, active: false, idleFrames: 0 };
+    this.running = false;
+    this.animationId = null;
+    this.count = 0;
+
+    this.sprite = makeSprite();
+    this.halo = document.createElement('canvas');
+
+    // Rebuild whenever the canvas box itself changes size (window resize, rotation,
+    // layout shifts) — not just on window resize.
+    this._lastSize = '';
+    this._resizeObserver = new ResizeObserver(() => {
+      const r = this.canvas.getBoundingClientRect();
+      const key = `${Math.round(r.width)}x${Math.round(r.height)}`;
+      if (key === this._lastSize) return;
+      this._lastSize = key;
+      this.build();
+      if (!this.running) this.renderFrame(false);
+    });
+    this._onMouseMove = (e) => this._setPointer(e.clientX, e.clientY);
+    this._onTouch = (e) => {
+      const t = e.touches[0];
+      if (t) this._setPointer(t.clientX, t.clientY);
     };
-    this._onPointerMove = (x, y) => this.updateInteractionState(x, y);
+    this._tick = () => {
+      if (!this.running) return;
+      this.renderFrame(true);
+      this.animationId = requestAnimationFrame(this._tick);
+    };
 
-    this.resize();
-    this.createTextParticles();
-    this.bindEvents();
+    this.build();
+    this.renderFrame(false);
+    this._resizeObserver.observe(canvas);
+    document.addEventListener('mousemove', this._onMouseMove, { passive: true });
+    document.addEventListener('touchstart', this._onTouch, { passive: true });
+    document.addEventListener('touchmove', this._onTouch, { passive: true });
   }
 
-  resize() {
-    const rect = this.canvas.parentElement?.getBoundingClientRect();
-    this.canvas.width = rect?.width || window.innerWidth || 1920;
-    this.canvas.height = rect?.height || window.innerHeight || 1080;
+  _setPointer(clientX, clientY) {
+    if (!this.running) return;
+    // Map from viewport to canvas coordinates. The rect is read fresh (cheap, and
+    // correct after scrolling) instead of cached, so the pointer never drifts.
+    const r = this.canvas.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    const pad = 60;
+    if (x < -pad || y < -pad || x > r.width + pad || y > r.height + pad) return;
+    this.pointer.x = x;
+    this.pointer.y = y;
+    this.pointer.active = true;
+    this.pointer.idleFrames = 0;
   }
 
-  createTextParticles() {
-    const { textX, textY, fontSize, text, isMultiLine, lineSpacing } = this._getLayout();
+  build() {
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    this.w = w;
+    this.h = h;
+    this._lastSize = `${w}x${h}`;
+    this.dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
 
-    const canvasWidth = this.canvas.width || window.innerWidth || 1920;
-    const canvasHeight = this.canvas.height || window.innerHeight || 1080;
+    const cfg = this.getTextConfig(w, h);
+    const mask = document.createElement('canvas');
+    mask.width = w;
+    mask.height = h;
+    const mctx = mask.getContext('2d', { willReadFrequently: true });
 
-    const tempCanvas = document.createElement('canvas');
-    const tempCtx = tempCanvas.getContext('2d');
-    tempCanvas.width = canvasWidth;
-    tempCanvas.height = canvasHeight;
+    // Fit the text to the box by measuring it, so it never overflows regardless of
+    // which fallback font the device has (Arial Black isn't on Android/Linux).
+    const family = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
+    const ratio = cfg.lineHeight ?? 1;
+    mctx.font = `900 100px ${family}`;
+    const widest = Math.max(...cfg.lines.map((l) => mctx.measureText(l).width));
+    const fontSize = Math.floor(Math.min(
+      (w * (cfg.fill ?? 0.9) * 100) / widest,
+      (h * 0.78) / (cfg.lines.length * ratio),
+    ));
+    const font = `900 ${fontSize}px ${family}`;
+    const lineHeight = fontSize * ratio;
+    const cx = w / 2;
+    const cy = h / 2;
+    this.fontSize = fontSize;
 
-    if (tempCanvas.width === 0 || tempCanvas.height === 0) return;
+    // Rasterize the name once at CSS-pixel resolution and sample it on a grid.
+    mctx.fillStyle = '#fff';
+    mctx.font = font;
+    mctx.textAlign = 'center';
+    mctx.textBaseline = 'middle';
+    cfg.lines.forEach((line, i) => {
+      mctx.fillText(line, cx, cy + (i - (cfg.lines.length - 1) / 2) * lineHeight);
+    });
+    const data = mctx.getImageData(0, 0, w, h).data;
 
-    tempCtx.fillStyle = '#ffffff';
-    tempCtx.font = `1000 ${fontSize}px Arial`;
-    tempCtx.textAlign = 'center';
-    tempCtx.textBaseline = 'middle';
-
-    if (isMultiLine && Array.isArray(text)) {
-      text.forEach((line, index) => {
-        const lineY = textY + (index - (text.length - 1) / 2) * lineSpacing;
-        tempCtx.fillText(line, textX, lineY);
-      });
-    } else {
-      const textString = Array.isArray(text) ? text.join(' ') : text;
-      tempCtx.fillText(textString, textX, textY);
-    }
-
-    const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
-    const data = imageData.data;
-
-    this.particles = [];
-    const stride = this.interiorFillStride;
-
-    for (let y = 2; y < tempCanvas.height - 2; y += 2) {
-      for (let x = 2; x < tempCanvas.width - 2; x += 2) {
-        const index = (y * tempCanvas.width + x) * 4;
-        const alpha = data[index + 3];
-        if (alpha <= 128) continue;
-
-        const isEdge = isEdgePixel(data, x, y, tempCanvas.width, tempCanvas.height);
-        // Edges always get a particle (crisp outline); interior pixels are sampled at
-        // a lower density (every `stride`) so the glyph reads as a filled mass without
-        // multiplying the particle count by the full interior area.
-        const isSampledInterior =
-          stride > 0 && (x % stride === 0) && (y % stride === 0);
-
-        if (isEdge || isSampledInterior) {
-          const offsetX = (Math.random() - 0.5) * 2;
-          const offsetY = (Math.random() - 0.5) * 2;
-          this.particles.push(new Particle(x + offsetX, y + offsetY));
+    // Sample the glyphs on a grid. On very large screens the ink area grows with the
+    // square of the font size, so widen the grid to keep the particle budget fixed
+    // (frame cost is linear in particle count).
+    const sample = (step) => {
+      const pts = [];
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          if (data[(y * w + x) * 4 + 3] > 128) pts.push(x, y);
         }
       }
+      return pts;
+    };
+    let step = this.density;
+    let pts = sample(step);
+    const maxParticles = this.maxParticles;
+    if (pts.length / 2 > maxParticles) {
+      step = Math.ceil(step * Math.sqrt(pts.length / 2 / maxParticles));
+      pts = sample(step);
     }
+    this.step = step;
+    this._allocate(pts);
+
+    // Pre-render the soft halo once (was a shadowBlur:120 fillText every frame).
+    this.halo.width = this.canvas.width;
+    this.halo.height = this.canvas.height;
+    const hctx = this.halo.getContext('2d');
+    hctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    hctx.font = font;
+    hctx.textAlign = 'center';
+    hctx.textBaseline = 'middle';
+    hctx.filter = `blur(${Math.round(fontSize * 0.35)}px)`;
+    hctx.fillStyle = 'rgba(255,255,255,0.10)';
+    cfg.lines.forEach((line, i) => {
+      hctx.fillText(line, cx, cy + (i - (cfg.lines.length - 1) / 2) * lineHeight);
+    });
   }
 
-  _getLayout() {
-    const canvasWidth = this.canvas.width || window.innerWidth || 1920;
-    const canvasHeight = this.canvas.height || window.innerHeight || 1080;
-    const cfg = this.getTextConfig(canvasWidth, canvasHeight);
-    const textX = canvasWidth / 2;
-    const textY = cfg.textY ?? canvasHeight / 2;
-    return {
-      textX,
-      textY,
-      fontSize: cfg.fontSize,
-      text: cfg.text,
-      isMultiLine: !!cfg.isMultiLine,
-      lineSpacing: cfg.lineSpacing || 0,
-    };
-  }
-
-  updateInteractionState(x, y) {
-    this.mouse.x = x;
-    this.mouse.y = y;
-    this.isInteracting = true;
-    this.interactionTimer = 0;
-  }
-
-  bindEvents() {
-    window.addEventListener('resize', this._onResize);
-
-    this._onMouseMove = (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const scaleX = this.canvas.width / rect.width;
-      const scaleY = this.canvas.height / rect.height;
-      const x = (e.clientX - rect.left) * scaleX;
-      const y = (e.clientY - rect.top) * scaleY;
-      this.updateInteractionState(x, y);
-    };
-    document.addEventListener('mousemove', this._onMouseMove);
-
-    // Touch: update particle attraction from the touch position, but never call
-    // preventDefault — the particles don't need exclusive control of the gesture,
-    // and blocking it is what broke scrolling on mobile.
-    this._onTouchMove = (e) => {
-      const touch = e.touches[0];
-      if (!touch) return;
-      const rect = this.canvas.getBoundingClientRect();
-      const isOnCanvas =
-        touch.clientX >= rect.left &&
-        touch.clientX <= rect.right &&
-        touch.clientY >= rect.top &&
-        touch.clientY <= rect.bottom;
-      if (!isOnCanvas) return;
-
-      const scaleX = this.canvas.width / rect.width;
-      const scaleY = this.canvas.height / rect.height;
-      const x = (touch.clientX - rect.left) * scaleX;
-      const y = (touch.clientY - rect.top) * scaleY;
-      this.updateInteractionState(x, y);
-    };
-    document.addEventListener('touchstart', this._onTouchMove, { passive: true });
-    document.addEventListener('touchmove', this._onTouchMove, { passive: true });
+  _allocate(pts) {
+    const n = pts.length / 2;
+    this.count = n;
+    this.ox = new Float32Array(n);
+    this.oy = new Float32Array(n);
+    this.x = new Float32Array(n);
+    this.y = new Float32Array(n);
+    this.vx = new Float32Array(n);
+    this.vy = new Float32Array(n);
+    this.size = new Float32Array(n);
+    this.alpha = new Float32Array(n);
+    this.pull = new Float32Array(n);   // spring back to home position
+    this.reach = new Float32Array(n);  // pointer attraction radius
+    this.phase = new Float32Array(n);  // shimmer phase
+    for (let i = 0; i < n; i++) {
+      const hx = pts[i * 2] + (Math.random() - 0.5) * this.step;
+      const hy = pts[i * 2 + 1] + (Math.random() - 0.5) * this.step;
+      this.ox[i] = this.x[i] = hx;
+      this.oy[i] = this.y[i] = hy;
+      this.size[i] = 0.9 + Math.random() * 1.1;
+      this.alpha[i] = 0.55 + Math.random() * 0.45;
+      this.pull[i] = 0.015 + Math.random() * 0.02;
+      this.reach[i] = 110 + Math.random() * 90;
+      this.phase[i] = Math.random() * Math.PI * 2;
+    }
   }
 
   start() {
-    if (this.running) return;
+    if (this.running || this.reducedMotion) return;
     this.running = true;
-    this.animate();
-  }
-
-  animate() {
-    if (!this.running) return;
-
-    if (this.isInteracting) {
-      this.interactionTimer++;
-      if (this.interactionTimer > 30) {
-        this.isInteracting = false;
-        this.mouse.x = undefined;
-        this.mouse.y = undefined;
-      }
-    }
-
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.drawGlowingText();
-
-    for (let i = 0; i < this.particles.length; i++) {
-      const particle = this.particles[i];
-      particle.update(this.mouse.x, this.mouse.y, this.isInteracting);
-
-      if (particle.isDead) {
-        if (particle.regenerationDelay <= 0) {
-          particle.reset();
-        } else {
-          particle.regenerationDelay--;
-          continue;
-        }
-      }
-
-      if (!particle.isDead || particle.regenerationDelay <= 0) {
-        particle.draw(this.ctx);
-      }
-    }
-
-    this.animationId = requestAnimationFrame(() => this.animate());
-  }
-
-  drawGlowingText() {
-    const { textX, textY, fontSize, text, isMultiLine, lineSpacing } = this._getLayout();
-
-    this.ctx.save();
-    this.ctx.font = `1000 ${fontSize}px Arial`;
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.shadowColor = '#fff';
-    this.ctx.shadowBlur = 120;
-    this.ctx.fillStyle = 'rgba(255,255,255,0.01)';
-
-    if (isMultiLine && Array.isArray(text)) {
-      text.forEach((line, index) => {
-        const lineY = textY + (index - (text.length - 1) / 2) * lineSpacing;
-        this.ctx.fillText(line, textX, lineY);
-      });
-    } else {
-      const textString = Array.isArray(text) ? text.join(' ') : text;
-      this.ctx.fillText(textString, textX, textY);
-    }
-
-    this.ctx.restore();
+    this.animationId = requestAnimationFrame(this._tick);
   }
 
   stop() {
     this.running = false;
     if (this.animationId) cancelAnimationFrame(this.animationId);
+    this.animationId = null;
+  }
+
+  renderFrame(simulate) {
+    const { ctx, dpr, pointer } = this;
+    if (simulate) this._step();
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.drawImage(this.halo, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const sprite = this.sprite;
+    const t = performance.now() * 0.002;
+    for (let i = 0; i < this.count; i++) {
+      const s = this.size[i] * 3; // sprite includes the glow falloff around the core
+      ctx.globalAlpha = this.alpha[i] * (0.75 + 0.25 * Math.sin(t + this.phase[i]));
+      ctx.drawImage(sprite, this.x[i] - s / 2, this.y[i] - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+    // Keep the pointer "hot" for a short moment after the last move event.
+    if (pointer.active && ++pointer.idleFrames > 40) pointer.active = false;
+  }
+
+  _step() {
+    const { x, y, vx, vy, ox, oy, pull, reach, count, pointer } = this;
+    const px = pointer.x;
+    const py = pointer.y;
+    const active = pointer.active;
+    for (let i = 0; i < count; i++) {
+      let ax = (ox[i] - x[i]) * pull[i];
+      let ay = (oy[i] - y[i]) * pull[i];
+      if (active) {
+        const dx = x[i] - px;
+        const dy = y[i] - py;
+        const d2 = dx * dx + dy * dy;
+        const r = reach[i];
+        if (d2 < r * r && d2 > 1) {
+          // Push particles away from the pointer like dust scattering, then let the
+          // spring pull them back home.
+          const d = Math.sqrt(d2);
+          const f = ((r - d) / r) * 2.2;
+          ax += (dx / d) * f;
+          ay += (dy / d) * f;
+        }
+      }
+      vx[i] = (vx[i] + ax) * 0.88;
+      vy[i] = (vy[i] + ay) * 0.88;
+      x[i] += vx[i];
+      y[i] += vy[i];
+    }
   }
 
   destroy() {
     this.stop();
-    window.removeEventListener('resize', this._onResize);
+    this._resizeObserver.disconnect();
     document.removeEventListener('mousemove', this._onMouseMove);
-    document.removeEventListener('touchstart', this._onTouchMove);
-    document.removeEventListener('touchmove', this._onTouchMove);
+    document.removeEventListener('touchstart', this._onTouch);
+    document.removeEventListener('touchmove', this._onTouch);
   }
 }
 
-function isEdgePixel(data, x, y, width, height) {
-  const getAlpha = (px, py) => {
-    if (px < 0 || px >= width || py < 0 || py >= height) return 0;
-    return data[(py * width + px) * 4 + 3];
-  };
-
-  const currentAlpha = getAlpha(x, y);
-  if (currentAlpha < 128) return false;
-
-  const neighbors = [
-    [-1, -1], [0, -1], [1, -1],
-    [-1, 0], [1, 0],
-    [-1, 1], [0, 1], [1, 1],
-    [-2, 0], [2, 0], [0, -2], [0, 2],
-  ];
-
-  for (const [dx, dy] of neighbors) {
-    if (getAlpha(x + dx, y + dy) < 128) return true;
-  }
-  return false;
+function makeSprite() {
+  const size = 16;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.3, 'rgba(255,255,255,0.9)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.25)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  return c;
 }
 
-function defaultTextConfig(canvasWidth, canvasHeight) {
-  const isSmallMobile = canvasWidth <= 400;
-  const isMobile = canvasWidth <= 700;
-  // Matches the original vertical placement (legacy/js/mainpage.js getTextPosition):
-  // the name sits above center so it clears the profile photo underneath it.
-  const textY = isMobile ? canvasHeight / 2 - 150 : canvasHeight / 2 - 100;
-
-  if (isSmallMobile) {
-    // Matches the original behavior exactly (see legacy/js/mainpage.js): on very
-    // narrow screens only " NEHAL" renders. isMultiLine is intentionally inert here
-    // because `text` is a plain string, not an array — preserved as-is for Phase 0
-    // (zero-regression port); revisit as part of the Phase 1 copy/polish pass.
-    return {
-      fontSize: Math.min(canvasWidth / 3.5, 120),
-      text: ' NEHAL',
-      isMultiLine: true,
-      lineSpacing: Math.min(canvasWidth / 3.5, 120) * 1.2,
-      textY,
-    };
-  }
-  if (isMobile) {
-    return { fontSize: Math.min(canvasWidth / 6, 60), text: 'NEHAL ALAA', textY };
-  }
-  return { fontSize: Math.min(canvasWidth / 8, 120), text: 'NEHAL ALAA', textY };
+/**
+ * Default layout: "NEHAL ALAA" on one line in a wide box, stacked in a tall one.
+ * The engine fits the font size to the box; CSS decides the box's aspect ratio.
+ */
+export function defaultTextConfig(w, h) {
+  if (h / w > 0.42) return { lines: ['NEHAL', 'ALAA'], lineHeight: 1.0, fill: 0.86 };
+  return { lines: ['NEHAL ALAA'], lineHeight: 1.0, fill: 0.92 };
 }

@@ -1,6 +1,4 @@
-/* Global shell styles: nav, hamburger, scroll indicator, loading overlay, section
-   layout. Ported from legacy/css/style.css — the .section-frame iframe rule is gone
-   since sections are now real DOM nodes, not framed documents. */
+/* Global shell styles: nav, hamburger, scroll indicator, section layout. */
 
 * {
   margin: 0;
@@ -13,7 +11,17 @@ body {
   background: #000;
   color: white;
   overflow-x: hidden;
+}
+
+/* Native section snapping replaces the old JS wheel hijack: identical on mouse wheel,
+   trackpad and touch, and never fights momentum scrolling. `proximity` only snaps
+   when you stop near a section edge, so tall sections still scroll freely. */
+html {
   scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 
 .navbar {
@@ -22,14 +30,16 @@ body {
   width: 100%;
   padding: 20px 50px;
   z-index: 10000;
-  background: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(15px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0);
-  transition: all 0.3s ease;
+  background: transparent;
+  transition: background-color 0.3s ease, padding 0.3s ease;
 }
 
+/* The blur is only applied once there is content under the bar; a full-width
+   backdrop-filter over the animated hero canvas was re-blurred every frame. */
 .navbar.scrolled {
-  background: rgba(0, 0, 0, 0.95);
+  background: rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   padding: 15px 50px;
 }
 
@@ -91,6 +101,9 @@ body {
   display: none;
   flex-direction: column;
   cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 8px 4px;
   gap: 4px;
   z-index: 10001;
 }
@@ -109,6 +122,8 @@ body {
 
 .section {
   min-height: 100vh;
+  min-height: 100svh; /* mobile: ignore the collapsing browser toolbar */
+  scroll-snap-align: start;
   position: relative;
   display: flex;
   align-items: center;
@@ -130,38 +145,6 @@ body {
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
   position: relative;
   z-index: 100;
-}
-
-.loading-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 20000;
-  opacity: 1;
-  transition: opacity 0.8s ease-out;
-}
-
-.loading-overlay.hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.loading-text {
-  font-size: 24px;
-  font-weight: 300;
-  color: white;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
 }
 
 .scroll-indicator {
@@ -255,7 +238,7 @@ body {
 
   .social-links { gap: 15px; }
   .linkedin-icon, .github-icon, .gmail-icon { font-size: 22px; }
-  .scroll-indicator { right: 15px; gap: 12px; }
+  .scroll-indicator { display: none; } /* hamburger menu covers navigation on phones */
   .scroll-dot { width: 8px; height: 8px; }
 
   .nav-overlay {

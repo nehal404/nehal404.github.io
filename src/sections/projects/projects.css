@@ -117,22 +117,6 @@
 .projects .card .content, .projects .card .card-actions, .projects .card .icon { position: relative; z-index: 2; }
 .projects .card:hover { translate: 0 -0.2rem; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75); }
 
-.projects .light-layer { position: absolute; left: 0; top: 0; height: 100%; width: 100%; transform-style: preserve-3d; perspective: 400px; display: none; }
-.projects .light-layer .slit {
-  position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 64%; height: 1.2rem; transform: rotateX(-76deg);
-  background: #121212; box-shadow: 0 0 4px 0 #fff0; transition: all 0.4s ease-in-out;
-}
-.projects .light-layer .lumen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 100%; height: 100%; pointer-events: none; perspective: 400px; opacity: 0; transition: opacity 0.4s ease-in-out; }
-.projects .light-layer .lumen .min { width: 70%; height: 3rem; background: linear-gradient(#fff0, #fffa); position: absolute; left: 0; right: 0; top: 0; bottom: 2.5rem; margin: auto; transform: rotateX(-42deg); opacity: 0.4; }
-.projects .light-layer .lumen .mid { width: 74%; height: 13rem; background: linear-gradient(#fff0, #fffa); position: absolute; left: 0; right: 0; top: 0; bottom: 10em; margin: auto; transform: rotateX(-42deg); filter: blur(1rem); opacity: 0.8; border-radius: 100% 100% 0 0; }
-.projects .light-layer .lumen .hi  { width: 50%; height: 13rem; background: linear-gradient(#fff0, #fffa); position: absolute; left: 0; right: 0; top: 0; bottom: 12em; margin: auto; transform: rotateX(22deg); filter: blur(1rem); opacity: 0.6; border-radius: 100% 100% 0 0; }
-
-.projects .light-layer .darken { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto; width: 100%; height: 100%; pointer-events: none; perspective: 400px; transition: opacity 0.4s ease-in-out; opacity: 0.5; }
-.projects .light-layer .darken .sl  { width: 64%; height: 10rem; background: linear-gradient(#000, #0000); position: absolute; left: 0; right: 0; top: 9.6em; bottom: 0; margin: auto; filter: blur(0.2rem); opacity: 0.1; border-radius: 0 0 100% 100%; transform: rotateX(-22deg); }
-.projects .light-layer .darken .ll  { width: 62%; height: 10rem; background: linear-gradient(#000a, #0000); position: absolute; left: 0; right: 0; top: 11em; bottom: 0; margin: auto; filter: blur(0.8rem); opacity: 0.4; border-radius: 0 0 100% 100%; transform: rotateX(22deg); }
-.projects .light-layer .darken .slt { width: 0.5rem; height: 4rem; background: linear-gradient(#0005, #0000); position: absolute; left: 0; right: 11.5rem; top: 3.9em; bottom: 0; margin: auto; opacity: 0.6; border-radius: 0 0 100% 100%; transform: skewY(42deg); }
-.projects .light-layer .darken .srt { width: 0.5rem; height: 4rem; background: linear-gradient(#0005, #0000); position: absolute; right: 0; left: 11.5rem; top: 3.9em; bottom: 0; margin: auto; opacity: 0.6; border-radius: 0 0 100% 100%; transform: skewY(-42deg); }
-
 .projects .card .content .icon { position: relative; top: 0; left: 0; right: 0; margin: 0 auto 0.8rem; width: 100%; filter: drop-shadow(0 -1.2rem 1px transparent); transition: filter 0.4s ease-in-out; text-align: center; }
 .projects .card .content .icon img { width: 88%; height: auto; object-fit: contain; border-radius: 0.6rem; display: inline-block; }
 .projects .card .content { text-align: center; }
@@ -140,13 +124,6 @@
 .projects .card .content .bottom p { margin: 0 auto; padding-bottom: 0.6rem; color: #fff4; font-size: 0.8rem; font-weight: 100; border-bottom: 1px solid #fff1; max-width: 80%; }
 .projects .card .content .card-actions { justify-content: center; }
 
-.projects .card:hover .light-layer .slit { background: #fff; box-shadow: 0 0 4px 0 #fff; }
-.projects .card:hover .light-layer .lumen { opacity: 0.5; }
-.projects .card:hover .light-layer .darken { opacity: 0.8; }
-.projects .card:hover .light-layer .darken .sl { opacity: 0.2; }
-.projects .card:hover .light-layer .darken .ll,
-.projects .card:hover .light-layer .darken .slt,
-.projects .card:hover .light-layer .darken .srt { opacity: 1; }
 .projects .card:hover .content .icon { filter: none; }
 
 .projects .card-actions { display: flex; gap: 10px; }
