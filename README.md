@@ -135,10 +135,21 @@ Every case study in Selected work can have a small interactive demo ("Try it").
 - Touch handlers are passive and never call `preventDefault`, so scrolling on phones is
   never blocked by the particle effects.
 
-## Chatbot backend
+## The agent (chat + mock interview)
 
-The chatbot calls a separate Vercel project (`portfolio-chatbot-backend`) that streams
-answers from Groq. Its URL is in `src/data/site.js`.
+`src/sections/chatbot` has two modes in one panel:
+
+- **Ask about me:** streams answers from the backend's `/api/chat`.
+- **Mock interview** (`src/features/interview`, loaded on first use): the visitor uploads
+  a CV (PDF via pdf.js, DOCX via fflate, TXT, or paste, all read in the browser).
+  Emails, phone numbers and links are stripped. The backend's `/api/interview` predicts
+  three job profiles with the real platform's weighted score, runs a five-question
+  interview, and returns a rubric report. Sample CVs in `samples.js` are fictional.
+  Any `<a href="#interview">` on the page opens this mode.
+
+The backend is a separate Vercel project (`portfolio-chatbot-backend`; see its README).
+Its base URL is in `src/data/site.js`. To test against a preview deployment, put
+`VITE_AGENT_API=https://<preview-url>` in `.env.development.local` (git-ignored; dev only).
 
 ## Deployment
 

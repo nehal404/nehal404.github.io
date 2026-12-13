@@ -235,6 +235,8 @@
   color: var(--fg-2);
 }
 .demo-chip.is-on { color: #000; background: var(--fg); border-color: var(--fg); }
+button.demo-chip { background: transparent; cursor: pointer; transition: border-color 0.3s var(--ease-out), color 0.3s var(--ease-out); }
+button.demo-chip:hover, button.demo-chip:focus-visible { border-color: var(--fg); color: var(--fg); outline: none; }
 
 /* Plain-language caption under a demo. */
 .demo-caption {

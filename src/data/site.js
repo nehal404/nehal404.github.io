@@ -41,11 +41,14 @@ export const SITE = {
 };
 
 export const CHATBOT = {
-  backendUrl: 'https://portfolio-chatbot-backend-beta.vercel.app/api/chat',
+  // VITE_AGENT_API (optional, e.g. in .env.local) points the site at another backend
+  // deployment, such as a Vercel preview, while testing.
+  backendUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/chat`,
+  interviewUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/interview`,
   sampleQuestions: [
-    'Tell me about RoboDoc project',
-    "What are Nehal's main technical skills?",
+    'What does she automate?',
+    'Tell me about the hiring platform',
     'What awards has she won?',
-    'What is she working on right now?',
+    'Where did she study?',
   ],
 };
