@@ -5,7 +5,7 @@
 // Links to "#interview" anywhere on the page open this section in interview mode.
 
 import './chatbot.css';
-import { CHATBOT } from '../../data/site.js';
+import { CHATBOT, SITE } from '../../data/site.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -43,8 +43,8 @@ export function mount(container) {
   container.innerHTML = `
     <div class="agent">
       <header class="agent-head">
-        <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Agent · online</p>
-        <h2 class="agent-title">Ask my agent, or let it <em class="serif-accent">interview you</em>.</h2>
+        <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Halo · Nehal’s agent · online</p>
+        <h2 class="agent-title">Ask Halo, or let it <em class="serif-accent">interview you</em>.</h2>
         <div class="demo-seg agent-modes" role="tablist" aria-label="Agent mode">
           <button type="button" role="tab" data-mode="ask" aria-pressed="true" aria-selected="true">Ask about me</button>
           <button type="button" role="tab" data-mode="interview" aria-pressed="false" aria-selected="false">Mock interview</button>
@@ -55,8 +55,8 @@ export function mount(container) {
         <div class="agent-mode agent-ask" data-pane="ask" role="tabpanel">
           <div class="agent-log" data-lenis-prevent aria-live="polite">
             <div class="agent-msg agent-welcome">
-              <p class="label">Agent</p>
-              <p class="agent-text">Hi, I’m Nehal’s agent. Ask me about her work in AI automation, her projects, awards or studies. I only answer from what she’s told me.</p>
+              <p class="label">Halo</p>
+              <p class="agent-text">Hi, I’m Halo, Nehal’s agent. I don’t just answer: I can open any of her projects for you, check how she fits a role you’re hiring for, pass her a message, or interview you. I only use what she’s told me.</p>
             </div>
             <div class="agent-suggest">
               ${CHATBOT.sampleQuestions.map((q) => `<button type="button" class="demo-chip">${esc(q)}</button>`).join('')}
@@ -128,7 +128,7 @@ export function mount(container) {
   function addMessage(who, html) {
     const el = document.createElement('div');
     el.className = `agent-msg${who === 'me' ? ' is-me' : ''}`;
-    el.innerHTML = `<p class="label">${who === 'me' ? 'You' : 'Agent'}</p><div class="agent-text">${html}</div>`;
+    el.innerHTML = `<p class="label">${who === 'me' ? 'You' : 'Halo'}</p><div class="agent-text">${html}</div>`;
     log.appendChild(el);
     scrollDown();
     return el.querySelector('.agent-text');
@@ -142,6 +142,93 @@ export function mount(container) {
     scrollDown();
   }
 
+  // ---------- agent actions ----------
+  // Halo's tools arrive in the stream as a call (9:) and a result (a:). Each one renders
+  // a card under its message and, where it makes sense, acts on the page.
+  let actionNote = '';
+  const SECTIONS = { About: 'about', Skills: 'skills', Awards: 'awards' };
+
+  function trace(out, label) {
+    out.insertAdjacentHTML('beforebegin', `<p class="label agent-trace">↳ ${esc(label)}</p>`);
+  }
+  function card(out, html) {
+    const el = document.createElement('div');
+    el.className = 'agent-card';
+    el.innerHTML = html;
+    out.after(el);
+    scrollDown();
+    return el;
+  }
+  function openTarget(target) {
+    if (SECTIONS[target]) window.portfolioApp?.scrollToSection?.(SECTIONS[target]);
+    else window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { title: target } }));
+  }
+
+  /** Returns true when the tool produced something visible. */
+  function runTool(name, args, result, out) {
+    if (name === 'open_on_site' && result.opened) {
+      trace(out, `Opened ${result.opened}`);
+      actionNote = `Opening ${result.opened} for you.`;
+      const c = card(out, `<p>${esc(result.opened)} is open on the page.</p><button type="button" class="demo-btn">Show it again</button>`);
+      c.querySelector('button').addEventListener('click', () => openTarget(result.opened));
+      setTimeout(() => openTarget(result.opened), 700);
+      return true;
+    }
+    if (name === 'assess_fit' && args.role) {
+      trace(out, 'Checked fit against the role');
+      actionNote = 'Here’s how Nehal lines up with that role.';
+      const c = card(
+        out,
+        `<div class="agent-fit-head"><p class="label">Fit check · ${esc(args.role)}</p><p class="agent-fit-level" data-fit="${esc(args.fit)}">${esc(args.fit || '')} fit</p></div>
+        <ul class="agent-fit-list">${(args.matches || [])
+          .slice(0, 5)
+          .map((m) => `<li><span>${esc(m.requirement)}</span><span>${esc(m.evidence)}</span></li>`)
+          .join('')}</ul>
+        ${(args.gaps || []).length ? `<p class="label">Gaps</p><ul class="agent-gaps">${args.gaps.slice(0, 3).map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
+        ${args.summary ? `<p class="agent-fit-sum">${esc(args.summary)}</p>` : ''}
+        <button type="button" class="demo-btn is-primary">Message Nehal about this role</button>`,
+      );
+      c.querySelector('button').addEventListener('click', () => {
+        input.value = `I'd like to contact Nehal about the ${args.role} role.`;
+        autosize();
+        input.focus();
+      });
+      return true;
+    }
+    if (name === 'contact_nehal') {
+      if (result.delivered) {
+        trace(out, 'Sent your message to Nehal');
+        actionNote = 'Done. Nehal has your message.';
+        card(out, `<p><strong>Delivered.</strong> Nehal will reply to the email you gave.</p>`);
+        return true;
+      }
+      if (result.draft) {
+        trace(out, 'Prepared your message');
+        actionNote = 'Your message is ready. One tap sends it from your own email.';
+        const href = `mailto:${SITE.socials.email}?subject=${encodeURIComponent(result.draft.subject)}&body=${encodeURIComponent(result.draft.body)}`;
+        card(
+          out,
+          `<p class="label">Ready to send · to Nehal</p><p class="agent-draft-subject">${esc(result.draft.subject)}</p><p class="agent-draft-body">${esc(result.draft.body)}</p>
+          <a class="demo-btn is-primary" href="${href}">Send from my email</a>`,
+        );
+        return true;
+      }
+      // Not sent: the server needs the details, or an explicit yes in the latest message.
+      trace(out, result.needsConfirmation ? 'Waiting for your confirmation' : 'Collecting your details');
+      actionNote = result.needsConfirmation
+        ? `Before I send it to Nehal: ${args.name ? `${args.name}, ` : ''}${args.email ? `${args.email} · ` : ''}“${args.message || ''}”. Reply “yes, send it” to confirm.`
+        : 'Happy to pass a message to Nehal. What’s your name, your email, and the message?';
+      return true;
+    }
+    if (name === 'start_mock_interview') {
+      trace(out, 'Started the mock interview');
+      actionNote = 'Switching to the mock interview. Upload your CV to begin.';
+      setTimeout(() => setMode('interview'), 900);
+      return true;
+    }
+    return false;
+  }
+
   async function send(raw) {
     const message = raw.trim();
     if (!message || input.disabled) return;
@@ -150,6 +237,7 @@ export function mount(container) {
     autosize();
     input.disabled = sendBtn.disabled = true;
 
+    actionNote = '';
     history.push({ role: 'user', content: message });
     addMessage('me', `<p>${esc(message)}</p>`);
     const out = addMessage('ai', '<span class="agent-typing"><i></i><i></i><i></i></span>');
@@ -176,6 +264,8 @@ export function mount(container) {
       let text = '';
       let buffer = '';
       let streamError = '';
+      let acted = false;
+      const calls = new Map();
       const handle = (line) => {
         const sep = line.indexOf(':');
         if (sep < 1) return;
@@ -190,6 +280,11 @@ export function mount(container) {
           text += payload;
           out.innerHTML = formatMessage(text);
           scrollDown();
+        } else if (type === '9' && payload?.toolName) {
+          calls.set(payload.toolCallId, payload);
+        } else if (type === 'a' && calls.has(payload?.toolCallId)) {
+          const call = calls.get(payload.toolCallId);
+          acted = runTool(call.toolName, call.args || {}, payload.result || {}, out) || acted;
         } else if (type === '3') {
           streamError = typeof payload === 'string' ? payload : 'Something went wrong.';
         }
@@ -205,6 +300,11 @@ export function mount(container) {
       buffer += decoder.decode();
       if (buffer) handle(buffer);
 
+      if (!text.trim() && acted) {
+        // Halo acted without adding words: the action card speaks for itself.
+        text = actionNote;
+        out.innerHTML = formatMessage(text);
+      }
       if (!text.trim()) throw new Error(streamError || 'No answer came back. Please try again.');
       history.push({ role: 'assistant', content: text });
     } catch (err) {

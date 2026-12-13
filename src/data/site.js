@@ -46,9 +46,9 @@ export const CHATBOT = {
   backendUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/chat`,
   interviewUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/interview`,
   sampleQuestions: [
+    'Show me her best automation work',
+    'Does she fit my role?',
+    'Leave Nehal a message',
     'What does she automate?',
-    'Tell me about the hiring platform',
-    'What awards has she won?',
-    'Where did she study?',
   ],
 };
