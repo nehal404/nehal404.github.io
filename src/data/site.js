@@ -2,7 +2,7 @@
 
 export const SITE = {
   name: 'Nehal Alaa',
-  bio: "Hello, I'm an AI Engineer with experience in machine learning, computer vision, natural language processing, and IoT systems. Skilled in prototyping, developing and deploying ML models, and integrating embedded hardware. My approach combines a scientific mindset with practical implementation skills to make a meaningful impact.",
+  bio: "I'm an AI engineer who builds computer-vision and deep-learning systems for healthcare and agriculture, from collecting the data to deploying the model on real hardware. I'm currently doing an MSc in Computer Science at AUC and working as an AI & Data Engineering intern at Saudi German Health, building AI recruitment and healthcare-data pipelines.",
   profileImage: {
     src: '/images/profile/nehal-600.webp',
     srcset: '/images/profile/nehal-600.webp 600w, /images/profile/nehal-1100.webp 1100w',
@@ -17,11 +17,11 @@ export const SITE = {
 };
 
 export const CHATBOT = {
-  backendUrl: 'https://portfolio-chatbot-backend-8kcn113s5-nehals-projects-166c9d08.vercel.app/api/chat',
+  backendUrl: 'https://portfolio-chatbot-backend-beta.vercel.app/api/chat',
   sampleQuestions: [
     'Tell me about RoboDoc project',
     "What are Nehal's main technical skills?",
     'What awards has she won?',
-    'Tell me about her AI and IoT projects',
+    'What is she working on right now?',
   ],
 };
