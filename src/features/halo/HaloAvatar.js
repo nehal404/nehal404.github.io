@@ -22,6 +22,8 @@
  *      halo.setState(name, { holdMs }); halo.pulse(); halo.start(); halo.stop(); halo.destroy();
  */
 
+import { currentMoment } from './haloMoments.js';
+
 const TAU = Math.PI * 2;
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -43,7 +45,87 @@ const MOODS = {
   dizzy: { ...BASE, len: 1.15, bright: 0.95, swirl: 1.7, browTilt: 0.6, browY: 0.2 },
   angry: { ...BASE, len: 1.42, bright: 1.08, eye: 0.95, lid: 0.45, browTilt: -1.3, browY: -0.1 },
   shy: { ...BASE, len: 1.1, bright: 1.05, eye: 0.95, up: -0.45, lid: 0.25, browTilt: 0.5, browY: 0.2, tilt: -0.18 },
+  bored: { ...BASE, len: 0.98, bright: 0.78, eye: 0.95, lid: 0.5, browY: -0.15, tilt: 0.1 },
 };
+
+// ---- hands -----------------------------------------------------------------------------
+// Two little stick arms. Every pose gives each hand a target (in units of the canvas size,
+// from the body's centre), an optional fast jiggle on top, how closed the fingers are, and
+// what the hand does to the fur: 'comb' strokes it, 'pull' grabs and stretches it,
+// 'touch' just pushes it aside.
+const SHOULDER = { x: 0.13, y: 0.06 };
+const ARM = 0.34; // arm length: shorter reach bends the elbow, longer stretches the arm
+const rest = (side, now) => ({ x: side * 0.31, y: 0.27 + Math.sin(now / 1100 + side) * 0.008, rest: true });
+function handPose(mood, gesture, side, now, variant) {
+  const R = side === 1; // right hand (the visitor's right)
+  if (gesture === 'wave') {
+    if (!R) return rest(side, now);
+    return { x: 0.31, y: -0.2, jx: Math.sin(now / 105) * 0.04, grip: -0.2 };
+  }
+  if (gesture === 'point') {
+    // the left hand points out to the left, at whatever Halo is talking about
+    if (R) return rest(side, now);
+    return { x: -0.34, y: 0.02 + Math.sin(now / 300) * 0.012, grip: 0.7, point: true, dir: [-1, 0.12], bend: 0.4 };
+  }
+  switch (mood) {
+    case 'thinking':
+      // scratches its head, the other hand on its hip
+      if (R) return { x: 0.09, y: -0.235, jx: Math.sin(now / 55) * 0.013, jy: Math.cos(now / 55) * 0.006, grip: 0.35, wiggle: 1, mode: 'touch' };
+      return { x: -0.2, y: 0.17, grip: 0.8, low: true };
+    case 'curious':
+      // a finger on its chin (or on its lips), tapping
+      if (R) {
+        const tap = Math.max(0, Math.sin(now / 170)) * 0.01;
+        return variant < 0.5
+          ? { x: 0.05, y: 0.115 - tap, grip: 0.7, point: true, dir: [-0.35, -1], bend: 0.25 }
+          : { x: 0.035, y: 0.075 - tap * 0.5, grip: 0.7, point: true, dir: [-0.5, -1], bend: 0.25 };
+      }
+      return { x: -0.2, y: 0.17, grip: 0.8, low: true };
+    case 'bored': {
+      // combs its fur, over and over
+      if (!R) return { x: -0.24, y: 0.26, grip: 0.2, low: true };
+      const p = (now % 1900) / 1900;
+      if (p < 0.65) {
+        const t = p / 0.65;
+        const e = t * t * (3 - 2 * t);
+        return { x: 0.05 + e * 0.2, y: -0.22 + e * 0.05 - Math.sin(e * Math.PI) * 0.04, grip: 0.1, mode: 'comb', dir: [0.2, 1] };
+      }
+      const t = (p - 0.65) / 0.35;
+      return { x: 0.25 - t * 0.2, y: -0.17 - t * 0.05 - Math.sin(t * Math.PI) * 0.08, grip: 0.1, dir: [0.2, 1] };
+    }
+    case 'angry': {
+      // grabs its own fur and yanks it out at both sides
+      const yank = Math.max(0, Math.sin(now / 150 + (R ? 0 : 1.6))) ** 3;
+      return { x: side * (0.27 + yank * 0.11), y: -0.06 + yank * 0.03, grip: 1, mode: 'pull' };
+    }
+    case 'happy':
+      // both hands up, waving
+      return { x: side * 0.3, y: -0.19, jx: Math.sin(now / 115 + (R ? 0 : Math.PI)) * 0.03, jy: Math.cos(now / 115) * 0.012, grip: -0.2 };
+    case 'surprised':
+      return { x: side * 0.15, y: 0.025, grip: -0.4 };
+    case 'shy':
+      // fingertips together under its mouth, fidgeting
+      return { x: side * 0.03, y: 0.15, jx: Math.sin(now / 260) * 0.006 * side, grip: 0.5, point: true };
+    case 'sleepy':
+      // rubs an eye
+      if (R) return { x: 0.075, y: -0.015, jx: Math.cos(now / 190) * 0.011, jy: Math.sin(now / 190) * 0.008, grip: 0.6 };
+      return { x: -0.23, y: 0.28, grip: 0.2, low: true };
+    case 'dizzy':
+      return { x: side * 0.28 + Math.cos(now / 150 + side) * 0.05, y: Math.sin(now / 150 + side) * 0.09, grip: -0.2 };
+    case 'error':
+      // facepalm
+      if (R) return { x: 0.07, y: -0.02, grip: 0.1 };
+      return { x: -0.23, y: 0.28, grip: 0.2, low: true };
+    case 'listening':
+      // a hand by its "ear"
+      if (R) return { x: 0.23, y: -0.05, grip: 0.2 };
+      return rest(side, now);
+    case 'speaking':
+      return { x: side * 0.27, y: 0.1 + Math.sin(now / (R ? 230 : 270) + side) * 0.04, grip: 0.1 };
+    default:
+      return rest(side, now);
+  }
+}
 
 const SEGMENTS = 4; // pieces per strand along its curve
 const DEPTH_ALPHA = [0.26, 0.4, 0.58]; // back, side, front strands
@@ -85,11 +167,13 @@ function compile(gl, vs, fs) {
   return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
 }
 
-export function createHaloAvatar(host, { strands = 1300 } = {}) {
+export function createHaloAvatar(host, { strands = 1300, moment = currentMoment() } = {}) {
   const furCanvas = document.createElement('canvas');
   const faceCanvas = document.createElement('canvas');
-  host.append(furCanvas, faceCanvas);
+  const armCanvas = document.createElement('canvas'); // under the fur
+  host.append(armCanvas, furCanvas, faceCanvas);
   const face = faceCanvas.getContext('2d');
+  const arms = armCanvas.getContext('2d');
   let gl = furCanvas.getContext('webgl', { premultipliedAlpha: true, antialias: true, alpha: true });
 
   let glowProg;
@@ -178,6 +262,23 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
   let lastUp = 0;
   let lastBoop = 0;
   let shakeT = 0; // angry shake, 1 → 0
+  let moodSince = performance.now();
+  let variant = 0.3; // picks between two takes of some poses
+  let gesture = null;
+  let gestureUntil = 0;
+  // hand state: position/velocity in units of the size, from the centre
+  const hands = [-1, 1].map((side) => ({ side, x: side * 0.27, y: 0.22, vx: 0, vy: 0, grip: 0, jx: 0, jy: 0, pose: {} }));
+  const handsW = hands.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, mode: null }));
+  // Dust: settles on Halo while nobody plays with it; blow it off (or shake the cursor over
+  // it, or pet it) and it sneezes.
+  let dust = 0;
+  let dustyTold = false;
+  const specks = Array.from({ length: 70 }, () => {
+    const a = -Math.PI * (0.06 + rand() * 0.88); // the upper half, where dust lands
+    const r = 0.1 + rand() * 0.2;
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.95, s: 0.004 + rand() * 0.006, at: rand() };
+  }).filter((p) => !(Math.abs(p.x) < 0.11 && p.y > -0.12)); // keep the face clear
+  const flying = []; // dust blown off: { x, y, vx, vy, s, life }
   const spin = { a: null, acc: 0, t: 0 };
   const shake = { dir: 0, flips: 0, t: 0 };
   let stareT = 0;
@@ -199,7 +300,7 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     size = host.clientWidth || 160;
-    for (const cv of [furCanvas, faceCanvas]) {
+    for (const cv of [armCanvas, furCanvas, faceCanvas]) {
       cv.width = Math.round(size * dpr);
       cv.height = Math.round(size * dpr);
     }
@@ -213,6 +314,10 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
     if (next === 'angry') {
       shakeT = 1;
       puff = 1;
+    }
+    if (next !== mood) {
+      moodSince = performance.now();
+      variant = Math.random();
     }
     mood = next;
     if (holdMs) returnTimer = setTimeout(() => setState('idle'), holdMs);
@@ -254,6 +359,7 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
     gaze.ty = (dy / d) * k;
     const now = performance.now();
     pointerSeen = now;
+    if (mood === 'bored') setState('idle');
     const dt = Math.max(16, now - local.t) / 1000;
     if (local.t && now - local.t < 120) {
       local.vx = (nx - local.x) / dt;
@@ -298,7 +404,8 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
         shake.t = now;
         if (shake.flips >= 5) {
           shake.flips = 0;
-          emit('shake');
+          if (dust > 0.15) blow();
+          else emit('shake');
         }
       }
       shake.dir = dir;
@@ -396,7 +503,8 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
       petting = Math.min(1.6, petting + dt * speed * 0.35);
       if (petting > 1.2) {
         petting = 0;
-        emit('pet');
+        if (dust > 0.15) blow();
+        else if (!sneezing && now - lastSneeze > 2500) emit('pet');
         if (mood === 'idle' || mood === 'sleepy' || mood === 'curious') setState('happy', { holdMs: 1500 });
       }
     } else petting = Math.max(0, petting - dt * 0.6);
@@ -434,11 +542,26 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
     const cy = S / 2 + bob + m.lean * S * 0.02 + pullY * S * grip;
     const R = S * 0.17 * (1 + breathe);
     const L = S * 0.17 * m.len * (1 + puff * 0.18);
+    // Left alone long enough, Halo gets bored and starts combing its fur.
+    if (mood === 'idle' && !gesture && now - pointerSeen > 15000 && now - moodSince > 10000 && !reduced) {
+      setState('bored');
+      emit('bored');
+    }
+    if (now - pointerSeen > 25000 && !reduced) {
+      dust = Math.min(1, dust + dt / 70);
+      if (dust > 0.5 && !dustyTold) {
+        dustyTold = true;
+        emit('dusty');
+      }
+    }
+    updateHands(now, dt, S, cx, cy);
     const count = simulateFur(now, dt, S, cx, cy, R, L);
 
     if (gl) drawFurGL(count, S, cx, cy, R);
     else drawFur2D(count, S, cx, cy, R);
     drawFace(now, dt, S, cx, cy);
+    drawDust(now, dt, S, cx, cy);
+    drawHands(now, S, cx, cy);
   }
 
   /** Moves every strand and writes its ribbon into `verts`. Returns the vertex count. */
@@ -451,7 +574,7 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
     const sinT = Math.sin(0.25);
     const breeze = S * 0.006;
     const w0 = S * 0.011; // ribbon width at the root, in css px
-    const boost = Math.min(1.4, m.bright * (1 + puff * 0.35));
+    const boost = Math.min(1.4, m.bright * (1 + puff * 0.35)) * (1 - dust * 0.35);
     const pointerOn = local.x > -100;
     const px = local.x * S;
     const py = local.y * S;
@@ -494,6 +617,28 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
           const k = (1 - d / reach) ** 2;
           fx += (ddx / (d || 1)) * k * S * 0.09 + local.vx * k * S * 0.05;
           fy += (ddy / (d || 1)) * k * S * 0.09 + local.vy * k * S * 0.05;
+        }
+      }
+      for (let h = 0; h < 2; h++) {
+        const hw = handsW[h];
+        if (!hw.mode) continue;
+        const hx = tx0 - hw.x;
+        const hy = ty0 - hw.y;
+        const hd = Math.hypot(hx, hy);
+        const hr = S * (hw.mode === 'pull' ? 0.15 : 0.1);
+        if (hd > hr) continue;
+        const k = (1 - hd / hr) ** 2;
+        if (hw.mode === 'pull') {
+          // grabbed: the tip is dragged to the fist, so the fur stretches out after it
+          fx -= hx * k * 1.5;
+          fy -= hy * k * 1.5;
+        } else if (hw.mode === 'comb') {
+          // stroked along with the hand, and smoothed down a little
+          fx += hw.vx * k * S * 0.07 - ox * k * S * 0.03;
+          fy += hw.vy * k * S * 0.07 - oy * k * S * 0.03;
+        } else {
+          fx += (hx / (hd || 1)) * k * S * 0.05;
+          fy += (hy / (hd || 1)) * k * S * 0.05;
         }
       }
       if (f.grab) {
@@ -617,6 +762,397 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
     }
     c.stroke();
     c.globalCompositeOperation = 'source-over';
+  }
+
+  /** Springs each hand toward its pose; works out where it is on the canvas. */
+  function updateHands(now, dt, S, cx, cy) {
+    if (gesture && now > gestureUntil) gesture = null;
+    const tilt = m.tilt;
+    for (let i = 0; i < 2; i++) {
+      const h = hands[i];
+      let p = handPose(mood, gesture, h.side, now, variant);
+      if (moment === 'ramadan' && h.side === -1 && (p.rest || p.low)) p = { x: -0.29, y: 0.09 + Math.sin(now / 900) * 0.01, grip: 0.9, lantern: true };
+      h.pose = p;
+      // poses near the face follow the head's tilt
+      const near = Math.hypot(p.x, p.y) < 0.2;
+      const tx = near ? p.x * Math.cos(tilt) - p.y * Math.sin(tilt) : p.x;
+      const ty = near ? p.x * Math.sin(tilt) + p.y * Math.cos(tilt) : p.y;
+      if (reduced || dt === 0) {
+        h.x = tx;
+        h.y = ty;
+        h.vx = h.vy = 0;
+      } else {
+        const d = Math.min(dt, 0.05);
+        h.vx += ((tx - h.x) * 110 - h.vx * 15) * d;
+        h.vy += ((ty - h.y) * 110 - h.vy * 15) * d;
+        h.x += h.vx * d;
+        h.y += h.vy * d;
+      }
+      h.jx += ((reduced ? 0 : p.jx || 0) - h.jx) * Math.min(1, dt * 20);
+      h.jy += ((reduced ? 0 : p.jy || 0) - h.jy) * Math.min(1, dt * 20);
+      h.grip += ((p.grip ?? 0) - h.grip) * Math.min(1, dt * 10);
+      const w = handsW[i];
+      const nx = cx + (h.x + h.jx) * S;
+      const ny = cy + (h.y + h.jy) * S;
+      const fresh = w.x === 0 && w.y === 0;
+      w.vx = dt > 0 && !fresh ? (nx - w.x) / S / dt : 0;
+      w.vy = dt > 0 && !fresh ? (ny - w.y) / S / dt : 0;
+      w.x = nx;
+      w.y = ny;
+      w.mode = p.mode || null;
+    }
+  }
+
+  /** Stick arms with three-fingered hands: a white line with a dark edge.
+   *  The arms are drawn on a canvas *under* the fur, so they grow out of it at the sides
+   *  and the fur glows over their roots. A hand that touches the face or head is drawn a
+   *  second time on top, so its fingers stay visible over the fur. */
+  function drawHands(now, S, cx, cy) {
+    arms.setTransform(dpr, 0, 0, dpr, 0, 0);
+    arms.clearRect(0, 0, S, S);
+    const core = S * 0.011;
+    const edge = core + S * 0.009;
+    for (const ctx of [arms, face]) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+    for (let i = 0; i < 2; i++) {
+      const h = hands[i];
+      const p = h.pose;
+      const sx = cx + h.side * SHOULDER.x * S;
+      const sy = cy + SHOULDER.y * S;
+      const hx = handsW[i].x;
+      const hy = handsW[i].y;
+      // rubber-hose elbow: bend outwards by however much the arm is longer than the reach
+      const dx = hx - sx;
+      const dy = hy - sy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const slack = Math.sqrt(Math.max(0, (ARM * S) ** 2 - dist * dist)) * 0.55 * (p.bend ?? 1);
+      let nx = -dy / dist;
+      let ny = dx / dist;
+      if (nx * h.side < 0 || (Math.abs(nx) < 0.2 && ny < 0)) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const ex = (sx + hx) / 2 + nx * slack;
+      const ey = (sy + hy) / 2 + ny * slack;
+      // direction the hand points: along the forearm
+      let ux = p.dir ? p.dir[0] : hx - ex;
+      let uy = p.dir ? p.dir[1] : hy - ey;
+      const ul = Math.hypot(ux, uy) || 1;
+      ux /= ul;
+      uy /= ul;
+      const grip = h.grip;
+      const fl = S * 0.022 * (1 - Math.max(0, grip) * 0.55) * (1 - Math.min(0, grip) * 0.25);
+      const spread = 0.62 * (1 - Math.max(0, grip) * 0.5) * (1 - Math.min(0, grip) * 0.5);
+      const wig = p.wiggle ? Math.sin(now / 45) * 0.35 : 0;
+      const fingers = p.point ? [[0, 1.35], [-0.9, 0.35], [0.9, 0.35]] : [[-spread, 1], [0, 1.08], [spread, 1]];
+      const onBody = Math.hypot(hx - cx, hy - cy) < S * 0.27;
+      for (const ctx of onBody ? [arms, face] : [arms]) {
+        const top = ctx === face;
+        for (const pass of [0, 1]) {
+          ctx.strokeStyle = pass ? 'rgba(255,255,255,0.97)' : 'rgba(8,8,10,0.9)';
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.lineWidth = pass ? core : edge;
+          ctx.beginPath();
+          if (!top) {
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(ex, ey, hx, hy);
+          } else {
+            // just the wrist and hand on top of the fur
+            const t = 0.82;
+            const u = 1 - t;
+            ctx.moveTo(u * u * sx + 2 * u * t * ex + t * t * hx, u * u * sy + 2 * u * t * ey + t * t * hy);
+            ctx.lineTo(hx, hy);
+          }
+          for (const [a0, k] of fingers) {
+            const a = a0 + (a0 ? wig * Math.sign(a0) : wig * 0.5);
+            const fx = ux * Math.cos(a) - uy * Math.sin(a);
+            const fy = ux * Math.sin(a) + uy * Math.cos(a);
+            ctx.moveTo(hx, hy);
+            ctx.lineTo(hx + fx * fl * k, hy + fy * fl * k);
+          }
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(hx, hy, (pass ? S * 0.011 : S * 0.011 + (edge - core) / 2) * (1 + Math.max(0, grip) * 0.25), 0, TAU);
+          ctx.fill();
+        }
+      }
+      if (p.lantern) drawLantern(face, now, S, hx, hy);
+    }
+    arms.restore();
+    face.restore();
+  }
+
+  // ---- seasons and moments ----------------------------------------------------------------
+  function drawLantern(ctx, now, S, hx, hy) {
+    // a fanous hanging from Halo's hand, glowing warm
+    const top = hy + S * 0.012;
+    const by = hy + S * 0.09;
+    const w = S * 0.07;
+    const h = S * 0.105;
+    const flick = 0.85 + Math.sin(now / 90) * 0.06 + Math.sin(now / 37) * 0.04;
+    const g = ctx.createRadialGradient(hx, by, 0, hx, by, S * 0.16);
+    g.addColorStop(0, `rgba(255,205,110,${0.75 * flick})`);
+    g.addColorStop(0.4, `rgba(255,190,90,${0.25 * flick})`);
+    g.addColorStop(1, 'rgba(255,205,110,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(hx - S * 0.16, by - S * 0.16, S * 0.32, S * 0.32);
+    ctx.strokeStyle = 'rgba(70,50,20,0.95)';
+    ctx.lineWidth = S * 0.005;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx, top);
+    ctx.stroke();
+    // cap
+    ctx.fillStyle = '#b8862e';
+    ctx.beginPath();
+    ctx.moveTo(hx, top);
+    ctx.lineTo(hx + w * 0.55, top + h * 0.22);
+    ctx.lineTo(hx - w * 0.55, top + h * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    // glass body
+    const y0 = top + h * 0.22;
+    const y1 = top + h * 0.82;
+    ctx.fillStyle = `rgba(255,214,130,${0.95 * flick})`;
+    ctx.beginPath();
+    ctx.moveTo(hx - w * 0.5, y0);
+    ctx.lineTo(hx + w * 0.5, y0);
+    ctx.lineTo(hx + w * 0.38, y1);
+    ctx.lineTo(hx - w * 0.38, y1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8a6420';
+    ctx.lineWidth = S * 0.004;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(hx, y0);
+    ctx.lineTo(hx, y1);
+    ctx.stroke();
+    // bottom
+    ctx.fillStyle = '#b8862e';
+    ctx.beginPath();
+    ctx.moveTo(hx - w * 0.38, y1);
+    ctx.lineTo(hx + w * 0.38, y1);
+    ctx.lineTo(hx, top + h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /** What Halo wears on its head and body today. Drawn with the face, so it tilts too. */
+  function drawAccessory(ctx, now, S, cx, cy) {
+    if (!moment || moment === 'ramadan') return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (moment === 'newyear' || moment === 'eid') {
+      // party hat, cocked to one side
+      const gold = moment === 'eid';
+      ctx.translate(cx + S * 0.075, cy - S * 0.2);
+      ctx.rotate(0.32);
+      ctx.scale(1.25, 1.25);
+      const w = S * 0.065;
+      const h = S * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(-w, 0);
+      ctx.lineTo(0, -h);
+      ctx.lineTo(w, 0);
+      ctx.quadraticCurveTo(0, S * 0.02, -w, 0);
+      ctx.closePath();
+      ctx.fillStyle = gold ? '#d9a63a' : '#141418';
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = gold ? 'rgba(255,245,220,0.9)' : 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = S * 0.012;
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-w * 1.5, i * S * 0.04);
+        ctx.lineTo(w * 1.5, i * S * 0.04 - S * 0.05);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(8,8,10,0.9)';
+      ctx.lineWidth = S * 0.005;
+      ctx.stroke();
+      ctx.fillStyle = gold ? '#fff2cc' : '#f2c14e';
+      ctx.beginPath();
+      ctx.arc(0, -h, S * 0.017, 0, TAU);
+      ctx.fill();
+      // confetti
+      ctx.rotate(-0.32);
+      const colors = ['#f2c14e', '#ffffff', '#e86a5c', '#7cc6d8'];
+      for (let i = 0; i < 6; i++) {
+        const a = now / 900 + i * 1.05;
+        const r = S * (0.1 + 0.03 * Math.sin(now / 400 + i));
+        ctx.fillStyle = colors[i % 4];
+        ctx.save();
+        ctx.translate(Math.cos(a) * r, -S * 0.08 + Math.sin(a) * r * 0.5);
+        ctx.rotate(a * 2);
+        ctx.fillRect(-S * 0.006, -S * 0.003, S * 0.012, S * 0.006);
+        ctx.restore();
+      }
+    } else if (moment === 'winter') {
+      // a red scarf with a hanging end
+      const y = cy + S * 0.11;
+      const red = '#b3262e';
+      ctx.strokeStyle = 'rgba(8,8,10,0.85)';
+      ctx.fillStyle = red;
+      ctx.lineWidth = S * 0.005;
+      ctx.beginPath();
+      ctx.moveTo(cx - S * 0.2, y - S * 0.015);
+      ctx.quadraticCurveTo(cx, y + S * 0.045, cx + S * 0.2, y - S * 0.015);
+      ctx.lineTo(cx + S * 0.19, y + S * 0.04);
+      ctx.quadraticCurveTo(cx, y + S * 0.1, cx - S * 0.19, y + S * 0.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      const sway = Math.sin(now / 800) * S * 0.006;
+      ctx.beginPath();
+      ctx.moveTo(cx + S * 0.07, y + S * 0.05);
+      ctx.lineTo(cx + S * 0.125, y + S * 0.045);
+      ctx.lineTo(cx + S * 0.13 + sway, y + S * 0.16);
+      ctx.lineTo(cx + S * 0.08 + sway, y + S * 0.165);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // stripes and fringe
+      ctx.strokeStyle = 'rgba(255,240,230,0.9)';
+      ctx.lineWidth = S * 0.007;
+      for (const t of [0.42, 0.62]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + S * (0.072 + t * 0.008) + sway * t, y + S * (0.05 + t * 0.11));
+        ctx.lineTo(cx + S * (0.127 + t * 0.005) + sway * t, y + S * (0.045 + t * 0.11));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = red;
+      ctx.lineWidth = S * 0.005;
+      for (let i = 0; i < 4; i++) {
+        const fx = cx + S * (0.084 + i * 0.014) + sway;
+        ctx.beginPath();
+        ctx.moveTo(fx, y + S * 0.163);
+        ctx.lineTo(fx, y + S * 0.185);
+        ctx.stroke();
+      }
+    } else if (moment === 'summer') {
+      // sunglasses pushed up on its head
+      const y = cy - S * 0.165;
+      ctx.fillStyle = 'rgba(14,14,18,0.95)';
+      ctx.strokeStyle = 'rgba(14,14,18,0.95)';
+      ctx.lineWidth = S * 0.008;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.roundRect(cx + side * S * 0.047 - S * 0.037, y - S * 0.022, S * 0.074, S * 0.046, S * 0.018);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = S * 0.004;
+        ctx.beginPath();
+        ctx.moveTo(cx + side * S * 0.047 - S * 0.02, y - S * 0.008);
+        ctx.lineTo(cx + side * S * 0.047 - S * 0.006, y - S * 0.014);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(14,14,18,0.95)';
+        ctx.lineWidth = S * 0.008;
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx - S * 0.012, y - S * 0.006);
+      ctx.quadraticCurveTo(cx, y - S * 0.014, cx + S * 0.012, y - S * 0.006);
+      ctx.stroke();
+    } else if (moment === 'spring') {
+      // a flower tucked in its fur
+      const fx = cx - S * 0.12;
+      const fy = cy - S * 0.19;
+      ctx.translate(fx, fy);
+      ctx.scale(1.5, 1.5);
+      ctx.translate(-fx, -fy);
+      const spin = Math.sin(now / 1400) * 0.15;
+      for (let i = 0; i < 5; i++) {
+        const a = spin + (i / 5) * TAU;
+        ctx.fillStyle = '#f4a7c0';
+        ctx.beginPath();
+        ctx.ellipse(fx + Math.cos(a) * S * 0.018, fy + Math.sin(a) * S * 0.018, S * 0.016, S * 0.011, a, 0, TAU);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#f2c14e';
+      ctx.beginPath();
+      ctx.arc(fx, fy, S * 0.011, 0, TAU);
+      ctx.fill();
+    } else if (moment === 'autumn') {
+      // a leaf stuck in its fur
+      ctx.translate(cx + S * 0.12, cy - S * 0.19);
+      ctx.rotate(0.6 + Math.sin(now / 1100) * 0.12);
+      ctx.scale(1.45, 1.45);
+      ctx.fillStyle = '#d9822b';
+      ctx.beginPath();
+      ctx.moveTo(0, -S * 0.04);
+      ctx.quadraticCurveTo(S * 0.03, -S * 0.01, 0, S * 0.035);
+      ctx.quadraticCurveTo(-S * 0.03, -S * 0.01, 0, -S * 0.04);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(90,45,10,0.9)';
+      ctx.lineWidth = S * 0.004;
+      ctx.beginPath();
+      ctx.moveTo(0, -S * 0.035);
+      ctx.lineTo(0, S * 0.05);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Dust settled on the fur, and dust flying off after a sneeze. */
+  function drawDust(now, dt, S, cx, cy) {
+    const ctx = face;
+    if (dust > 0.02) {
+      ctx.fillStyle = 'rgba(64,58,52,0.85)';
+      for (const p of specks) {
+        if (p.at > dust) continue;
+        ctx.globalAlpha = Math.min(1, (dust - p.at) * 6);
+        ctx.beginPath();
+        ctx.arc(cx + p.x * S, cy + p.y * S, p.s * S, 0, TAU);
+        ctx.fill();
+      }
+    }
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const p = flying[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 0.6 * dt;
+      p.life -= dt * 0.9;
+      if (p.life <= 0) {
+        flying.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = 'rgba(120,112,104,0.9)';
+      ctx.beginPath();
+      ctx.arc(cx + p.x * S, cy + p.y * S, p.s * S, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Blows the dust off: a little sneeze, and the dust flies away. */
+  let sneezing = false;
+  let lastSneeze = -Infinity;
+  function blow() {
+    if (sneezing) return;
+    sneezing = true;
+    setState('surprised', { holdMs: 700 });
+    setTimeout(() => {
+      for (const p of specks) {
+        if (p.at > dust) continue;
+        const d = Math.hypot(p.x, p.y) || 1;
+        flying.push({ x: p.x, y: p.y, vx: (p.x / d) * (0.5 + rand() * 0.6), vy: (p.y / d) * (0.5 + rand() * 0.6) - 0.2, s: p.s, life: 1 });
+      }
+      dust = 0;
+      dustyTold = false;
+      pointerSeen = performance.now();
+      puff = 1;
+      squashV -= 10;
+      sneezing = false;
+      lastSneeze = performance.now();
+      emit('sneeze');
+    }, 450);
   }
 
   function drawFace(now, dt, S, cx, cy) {
@@ -780,6 +1316,12 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
       ctx.moveTo(mx - S * 0.016, my + S * 0.006);
       ctx.quadraticCurveTo(mx, my - S * 0.008, mx + S * 0.016, my + S * 0.006);
       ctx.stroke();
+    } else if (mood === 'bored') {
+      ctx.lineWidth = S * 0.009;
+      ctx.beginPath();
+      ctx.moveTo(mx - S * 0.016, my + S * 0.002);
+      ctx.lineTo(mx + S * 0.014, my - S * 0.003);
+      ctx.stroke();
     } else if (mood === 'sleepy') {
       ctx.beginPath();
       ctx.ellipse(mx, my, S * 0.008, S * 0.006 + Math.sin(now / 900) * S * 0.003, 0, 0, TAU);
@@ -791,6 +1333,7 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
       ctx.lineTo(mx + S * 0.01, my - S * 0.004);
       ctx.stroke();
     }
+    drawAccessory(ctx, now, S, cx, cy);
     ctx.restore();
   }
 
@@ -854,6 +1397,7 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
     const c = document.createElement('canvas');
     c.width = c.height = out;
     const g = c.getContext('2d');
+    g.drawImage(armCanvas, 0, 0, out, out);
     g.drawImage(furCanvas, 0, 0, out, out);
     g.drawImage(faceCanvas, 0, 0, out, out);
     if (wasRunning) start();
@@ -865,6 +1409,19 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
     pulse,
     speak,
     snapshot,
+    /** Blow the dust off (it sneezes). */
+    blow,
+    get dust() {
+      return dust;
+    },
+    set dust(v) {
+      dust = Math.max(0, Math.min(1, v));
+    },
+    /** A short gesture on top of the mood: 'wave' or 'point'. */
+    gesture(name, ms = 1800) {
+      gesture = name;
+      gestureUntil = performance.now() + ms;
+    },
     on(name, fn) {
       (listeners[name] ||= []).push(fn);
     },
@@ -884,6 +1441,7 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
       window.removeEventListener('pointercancel', onUp);
       gl?.getExtension('WEBGL_lose_context')?.loseContext();
       furCanvas.remove();
+      armCanvas.remove();
       faceCanvas.remove();
     },
   };

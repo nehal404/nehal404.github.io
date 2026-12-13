@@ -148,10 +148,18 @@
 .halo-pal.is-on.is-away { opacity: 0; transform: translateY(20px) scale(0.5); pointer-events: none; }
 .halo-pal.is-away .halo-pal-avatar { pointer-events: none; }
 
-/* Peeking out from behind the name: rises from below a clipped edge at the letters' tops. */
+/* Peeking out from behind the name. The peek sits *under* the particle canvas (z -1), so the
+   letters' light is drawn over Halo, and its lower edge fades out inside the letters instead
+   of ending on a hard, box-like cut. */
 .home-name { position: relative; }
-.halo-peek { position: absolute; z-index: 2; width: 130px; height: 130px; pointer-events: none; }
-.halo-peek-clip { position: absolute; inset: 0; overflow: hidden; }
+.halo-peek { position: absolute; z-index: -2; width: 130px; height: 130px; pointer-events: none; }
+.halo-peek-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
+}
 .halo-peek-avatar {
   position: absolute;
   left: 0;
@@ -163,8 +171,9 @@
   touch-action: none;
 }
 .halo-peek-avatar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.halo-peek.is-on { pointer-events: auto; }
-.halo-peek.is-on .halo-peek-avatar { transform: translateY(24%); cursor: pointer; }
+.halo-peek-hit { position: absolute; z-index: 2; display: none; border-radius: 50% 50% 0 0; cursor: pointer; touch-action: none; }
+.halo-peek-hit.is-on { display: block; }
+.halo-peek.is-on .halo-peek-avatar { transform: translateY(14%); cursor: pointer; }
 .halo-peek-tag {
   position: absolute;
   left: 72%;

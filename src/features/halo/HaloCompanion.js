@@ -16,6 +16,8 @@
  */
 import './halo-companion.css';
 import { createHaloAvatar } from './HaloAvatar.js';
+import { currentMoment, MOMENTS } from './haloMoments.js';
+import { listenForBlow } from './blow.js';
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -181,6 +183,7 @@ export function createHaloCompanion(app) {
   }
 
   // ---- menu -------------------------------------------------------------------------
+  let momentSaid = false;
   function menu() {
     if (tour?.paused) {
       say('Pick up where we left off?', {
@@ -193,7 +196,8 @@ export function createHaloCompanion(app) {
       });
       return;
     }
-    say(pick(['Hi! What can I do for you?', 'You rang?', 'Hello hello!']), {
+    const today = MOMENTS[currentMoment()];
+    say(today && !momentSaid && (momentSaid = true) ? `${today.line} What can I do for you?` : pick(['Hi! What can I do for you?', 'You rang?', 'Hello hello!']), {
       ms: 10000,
       mood: 'happy',
       buttons: [
@@ -269,6 +273,7 @@ export function createHaloCompanion(app) {
 
     const duration = Math.max(5200, stop.line.length * 62);
     const last = i === TOUR.length - 1;
+    halo.gesture('point', 3200); // "look, over here"
     say(stop.line, {
       ms: 0,
       mood: i === 0 ? 'happy' : pick(['happy', 'curious', 'speaking']),
@@ -379,11 +384,13 @@ export function createHaloCompanion(app) {
           ],
         });
       } else if (toured()) {
-        say('Welcome back! Boop me if you want anything.', { ms: 5000, mood: 'happy' });
+        const today = MOMENTS[currentMoment()];
+        say(today && Math.random() < 0.6 ? `Welcome back! ${today.line}` : 'Welcome back! Boop me if you want anything.', { ms: 5000 });
+        halo.gesture('wave', 2200);
       } else {
+        halo.gesture('wave', 2400);
         say(section === 'home' ? 'Ta-da! I’m Halo, made of Nehal’s light. Want a 60-second tour of her best work?' : 'Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', {
           ms: 14000,
-          mood: 'happy',
           buttons: [
             { label: 'Show me', run: () => startTour() },
             { label: 'I’ll explore', quiet: true, run: () => say('Have fun! Boop me anytime.', { ms: 3000, mood: 'shy' }) },
@@ -685,12 +692,25 @@ export function createHaloCompanion(app) {
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = '<div class="halo-peek-clip"><div class="halo-peek-avatar"></div></div><span class="halo-peek-tag"></span>';
     name.appendChild(el);
-    const ph = createHaloAvatar(el.querySelector('.halo-peek-avatar'), { strands: 420 });
+    const body = el.querySelector('.halo-peek-avatar');
+    const ph = createHaloAvatar(body, { strands: 420 });
+    // The peek is drawn *behind* the letters' particle canvas, so the page covers it. An
+    // invisible hit area over its visible top half takes the pointer and hands it on.
+    const hit = document.createElement('div');
+    hit.className = 'halo-peek-hit';
+    hit.setAttribute('aria-hidden', 'true');
+    name.appendChild(hit);
+    hit.addEventListener('pointerdown', (e) => body.dispatchEvent(new PointerEvent('pointerdown', e)));
+    hit.addEventListener('pointermove', () => clearTimeout(peekHideTimer), { passive: true });
+    hit.addEventListener('pointerleave', (e) => {
+      body.dispatchEvent(new PointerEvent('pointerleave', e));
+      if (!slot?.contains(e.relatedTarget)) hidePeek();
+    });
     ph.on('boop', () => {
       hidePeek(0);
       setTimeout(menu, 500);
     });
-    peek = { el, halo: ph, tag: el.querySelector('.halo-peek-tag') };
+    peek = { el, hit, halo: ph, tag: el.querySelector('.halo-peek-tag') };
     return peek;
   }
   function showPeek(clientX) {
@@ -717,7 +737,8 @@ export function createHaloCompanion(app) {
       }
       if (min < Infinity) letterTop = min;
     }
-    p.el.style.top = `${letterTop - host.top + 16 - p.el.offsetHeight}px`;
+    p.el.style.top = `${letterTop - host.top + 30 - p.el.offsetHeight}px`;
+    Object.assign(p.hit.style, { left: p.el.style.left, top: p.el.style.top, width: `${w}px`, height: `${p.el.offsetHeight - 30}px` });
     peeks++;
     p.tag.textContent = peeks === 1 ? 'Boo!' : pick(['Hi!', 'Found me!', 'Peekaboo!', 'Shh, I’m hiding.']);
     peeking = true;
@@ -726,7 +747,10 @@ export function createHaloCompanion(app) {
     hide();
     p.halo.start();
     p.halo.setState(peeks === 1 ? 'surprised' : 'curious', { holdMs: 1400 });
-    requestAnimationFrame(() => p.el.classList.add('is-on'));
+    requestAnimationFrame(() => {
+      p.el.classList.add('is-on');
+      p.hit.classList.add('is-on');
+    });
   }
   function hidePeek(delay = 900) {
     clearTimeout(peekTimer);
@@ -736,6 +760,7 @@ export function createHaloCompanion(app) {
     peekHideTimer = setTimeout(() => {
       peeking = false;
       peek.el.classList.remove('is-on');
+      peek.hit.classList.remove('is-on');
       root.classList.remove('is-away');
       setTimeout(() => !peeking && peek.halo.stop(), 600);
     }, delay);
@@ -755,13 +780,13 @@ export function createHaloCompanion(app) {
     }, 900);
   };
   const onNameLeave = (e) => {
-    if (peek?.el.contains(e.relatedTarget)) return;
+    if (peek?.hit.contains(e.relatedTarget)) return;
     clearTimeout(peekTimer);
     peekTimer = 0;
     hidePeek();
   };
   const onNameTap = (e) => {
-    if (e.pointerType === 'mouse' || peek?.el.contains(e.target)) return;
+    if (e.pointerType === 'mouse' || peek?.hit.contains(e.target)) return;
     showPeek(e.clientX);
     hidePeek(2600);
   };
@@ -771,6 +796,34 @@ export function createHaloCompanion(app) {
 
   // ---- personality ------------------------------------------------------------------
   halo.on('boop', menu);
+  // Dust: left alone for a while, Halo gets dusty. Blow into the mic (or shake the cursor
+  // over it, or pet it) and it sneezes the dust away.
+  halo.on('dusty', () => {
+    if (tour || !visible) return;
+    say('I’m getting dusty… Blow it off?', {
+      ms: 12000,
+      mood: 'sleepy',
+      buttons: [
+        { label: 'Blow (uses your mic)', run: () => blowOff() },
+        { label: matchMedia('(pointer: coarse)').matches ? 'Pet it off' : 'Shake it off', quiet: true, run: () => say(matchMedia('(pointer: coarse)').matches ? 'Stroke my fur!' : 'Wiggle your cursor over me, fast!', { ms: 4000 }) },
+      ],
+    });
+  });
+  async function blowOff() {
+    say('Blow on your microphone!', { ms: 9000, mood: 'curious' });
+    const blew = await listenForBlow();
+    if (blew) halo.blow();
+    else say('Couldn’t hear you. Wiggle your cursor over me instead!', { ms: 4200 });
+  }
+  halo.on('sneeze', () => say(pick(['ACHOO! …Thanks, much better.', 'Ah… ah… CHOO! Squeaky clean.']), { ms: 3400, mood: 'happy' }));
+
+  // Left alone, Halo combs its fur. Now and then it says so.
+  let lastBored = -Infinity;
+  halo.on('bored', () => {
+    if (performance.now() - lastBored < 90000 || tour) return;
+    lastBored = performance.now();
+    say(pick(['*combs fur* …anyone there?', 'Just fixing my fluff. Don’t mind me.', 'Bored. Boop me?']), { ms: 3800 });
+  });
   halo.on('doubleboop', () => say('Boop boop! Hi!', { ms: 2600, mood: 'happy' }));
   halo.on('pet', () => say(pick(['Mmm, nice.', 'Purr… I mean, hello.', 'More of that, please.']), { ms: 2600, mood: 'happy' }));
   halo.on('hug', () => say('Aww. Hi to you too.', { ms: 2800, mood: 'shy' }));
@@ -805,6 +858,7 @@ export function createHaloCompanion(app) {
       slot?.removeEventListener('pointerdown', onNameTap);
       peek?.halo.destroy();
       peek?.el.remove();
+      peek?.hit.remove();
       root.remove();
     },
   };
