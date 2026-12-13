@@ -160,6 +160,11 @@ the mock interview. Tool calls arrive in the stream (`9:` call, `a:` result) and
 rendered by `runTool()` in `src/sections/chatbot/Chatbot.js`. To add a tool: define it in
 the backend's `api/_lib/agentTools.js`, then add a branch in `runTool()`.
 
+Halo's face is `src/features/halo/HaloAvatar.js`: a ring of light with two eyes, drawn on
+one canvas. The chat sets its state (`idle`, `listening`, `thinking`, `speaking`, `happy`,
+`error`) and calls `pulse()` for each streamed chunk; it only animates while the section
+is on screen.
+
 
 ## Deployment
 
