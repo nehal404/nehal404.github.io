@@ -139,18 +139,18 @@ function rng(seed) {
 // ---- WebGL ------------------------------------------------------------------------------
 const GLOW_VS = `attribute vec2 p; varying vec2 v; void main(){ v = p; gl_Position = vec4(p, 0., 1.); }`;
 const GLOW_FS = `precision mediump float; varying vec2 v;
-uniform vec2 c; uniform float r; uniform float b; uniform float aura;
+uniform vec2 c; uniform float r; uniform float b; uniform float aura; uniform vec3 tint;
 void main(){
   float d = length(v - c) / r;
   float body = b * 0.8 * smoothstep(1.5, 0.0, d);
   float halo = aura * smoothstep(3.0, 0.8, d);
   float a = clamp(body + halo, 0., 1.);
-  gl_FragColor = vec4(vec3(a), a);
+  gl_FragColor = vec4(tint * a, a);
 }`;
 const FUR_VS = `attribute vec2 pos; attribute vec2 aw; uniform vec2 res; varying vec2 vaw;
 void main(){ vaw = aw; vec2 z = pos / res * 2. - 1.; gl_Position = vec4(z.x, -z.y, 0., 1.); }`;
-const FUR_FS = `precision mediump float; varying vec2 vaw;
-void main(){ float soft = 1. - vaw.y * vaw.y; float a = vaw.x * soft; gl_FragColor = vec4(vec3(a), a); }`;
+const FUR_FS = `precision mediump float; varying vec2 vaw; uniform vec3 tint;
+void main(){ float soft = 1. - vaw.y * vaw.y; float a = vaw.x * soft; gl_FragColor = vec4(tint * a, a); }`;
 
 function compile(gl, vs, fs) {
   const prog = gl.createProgram();
@@ -167,7 +167,13 @@ function compile(gl, vs, fs) {
   return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
 }
 
-export function createHaloAvatar(host, { strands = 1300, moment = currentMoment() } = {}) {
+// A "look" reshapes the creature itself (used for the visitor's personality twin):
+//   len/bright: fur length and glow   curl: how much strands curl   tidy: 0 messy → 1 combed
+//   frizz: restless jitter   swirl: a constant gentle vortex   tint: fur colour (rgb 0..1)
+const LOOK = { len: 1, bright: 1, curl: 1, tidy: 0, frizz: 0, swirl: 0, tint: [1, 1, 1] };
+
+export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(), look: look0 = null } = {}) {
+  let look = { ...LOOK, ...(look0 || {}) };
   const furCanvas = document.createElement('canvas');
   const faceCanvas = document.createElement('canvas');
   const armCanvas = document.createElement('canvas'); // under the fur
@@ -196,6 +202,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       pos: gl.getAttribLocation(furProg, 'pos'),
       aw: gl.getAttribLocation(furProg, 'aw'),
       res: gl.getUniformLocation(furProg, 'res'),
+      tint: gl.getUniformLocation(furProg, 'tint'),
     };
     glowLoc = {
       p: gl.getAttribLocation(glowProg, 'p'),
@@ -203,6 +210,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       r: gl.getUniformLocation(glowProg, 'r'),
       b: gl.getUniformLocation(glowProg, 'b'),
       aura: gl.getUniformLocation(glowProg, 'aura'),
+      tint: gl.getUniformLocation(glowProg, 'tint'),
     };
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE); // additive: overlapping fur builds up into light
@@ -541,7 +549,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const cx = S / 2 + Math.sin(now / 32) * shakeT * S * 0.018 + pullX * S * grip;
     const cy = S / 2 + bob + m.lean * S * 0.02 + pullY * S * grip;
     const R = S * 0.17 * (1 + breathe);
-    const L = S * 0.17 * m.len * (1 + puff * 0.18);
+    const L = S * 0.17 * m.len * look.len * (1 + puff * 0.18);
     // Left alone long enough, Halo gets bored and starts combing its fur.
     if (mood === 'idle' && !gesture && now - pointerSeen > 15000 && now - moodSince > 10000 && !reduced) {
       setState('bored');
@@ -574,7 +582,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const sinT = Math.sin(0.25);
     const breeze = S * 0.006;
     const w0 = S * 0.011; // ribbon width at the root, in css px
-    const boost = Math.min(1.4, m.bright * (1 + puff * 0.35)) * (1 - dust * 0.35);
+    const boost = Math.min(1.4, m.bright * look.bright * (1 + puff * 0.35)) * (1 - dust * 0.35);
     const pointerOn = local.x > -100;
     const px = local.x * S;
     const py = local.y * S;
@@ -596,17 +604,23 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       const dl = Math.hypot(x1, y2) || 1;
       const dx = x1 / dl;
       const dy = y2 / dl;
-      const ox = dx * Math.cos(f.curl) - dy * Math.sin(f.curl);
-      const oy = dx * Math.sin(f.curl) + dy * Math.cos(f.curl);
-      const len = L * f.len * facing;
+      const curl = f.curl * look.curl;
+      const ox = dx * Math.cos(curl) - dy * Math.sin(curl);
+      const oy = dx * Math.sin(curl) + dy * Math.cos(curl);
+      const len = L * (1 + (f.len - 1) * (1 - look.tidy * 0.8)) * facing;
       const tx0 = rx + ox * len;
       const ty0 = ry + oy * len;
 
       let fx = Math.sin(now / 1300 + f.phase) * breeze;
       let fy = Math.cos(now / 1700 + f.phase * 1.3) * breeze * 0.7;
-      if (m.swirl > 0.01) {
-        fx += -oy * m.swirl * S * 0.05;
-        fy += ox * m.swirl * S * 0.05;
+      const swirl = m.swirl + look.swirl;
+      if (swirl > 0.01) {
+        fx += -oy * swirl * S * 0.05;
+        fy += ox * swirl * S * 0.05;
+      }
+      if (look.frizz > 0.01) {
+        fx += Math.sin(now / 33 + f.phase * 9) * look.frizz * S * 0.01;
+        fy += Math.cos(now / 41 + f.phase * 7) * look.frizz * S * 0.01;
       }
       fy += m.droop * S * 0.06 * (0.5 + 0.5 * Math.max(0, oy + 0.3));
       if (pointerOn) {
@@ -657,7 +671,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       f.by += f.vy * dt;
 
       // Quadratic curve root → control → tip; control pushed sideways so it curls.
-      const side = f.bend * len * 0.45;
+      const side = f.bend * (1 - look.tidy * 0.75) * len * 0.45;
       const c1x = rx + ox * len * 0.55 - oy * side + f.bx * 0.35;
       const c1y = ry + oy * len * 0.55 + ox * side + f.by * 0.35;
       const t2x = tx0 + f.bx;
@@ -723,6 +737,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     gl.uniform1f(glowLoc.r, (R / S) * 2);
     gl.uniform1f(glowLoc.b, Math.min(1, m.bright));
     gl.uniform1f(glowLoc.aura, 0.16 * m.bright + puff * 0.06);
+    gl.uniform3fv(glowLoc.tint, look.tint);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.disableVertexAttribArray(glowLoc.p);
 
@@ -735,6 +750,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     gl.enableVertexAttribArray(furLoc.aw);
     gl.vertexAttribPointer(furLoc.aw, 2, gl.FLOAT, false, 16, 8);
     gl.uniform2f(furLoc.res, S, S);
+    gl.uniform3fv(furLoc.tint, look.tint);
     gl.drawArrays(gl.TRIANGLES, 0, count);
     gl.disableVertexAttribArray(furLoc.pos);
     gl.disableVertexAttribArray(furLoc.aw);
@@ -1409,6 +1425,10 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     pulse,
     speak,
     snapshot,
+    /** Reshape the creature (see LOOK). */
+    setLook(l) {
+      look = { ...LOOK, ...(l || {}) };
+    },
     /** Blow the dust off (it sneezes). */
     blow,
     get dust() {
