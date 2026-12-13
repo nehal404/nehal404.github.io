@@ -11,6 +11,10 @@
 
 import './quest.css';
 import { TRAITS, TRAIT_NAMES, TRAIT_ENDS, ITEMS, SCALE, SCENES, PROMPTS, UI } from './story.js';
+import { createWorld } from './world.js';
+import { createHaloAvatar } from '../halo/HaloAvatar.js';
+
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -32,16 +36,16 @@ export function scoreQuest(answers, choices) {
 // Each end of each trait has its own colour and (for some) a signature accessory. The two
 // strongest ends decide the colour; the strongest one with an accessory gives it.
 const POLES = {
-  'O+': { rgb: [0.72, 0.55, 1], acc: 'star', en: 'violet light and a star antenna: your imagination', ar: 'نور بنفسجي وأنتينا بنجمة: خيالك' , enPlain: 'violet light: your imagination', arPlain: 'نور بنفسجي: خيالك' },
-  'O-': { rgb: [1, 0.86, 0.62], acc: null, en: 'warm sand light: your practical side', ar: 'نور رملي دافي: جانبك العملي' },
-  'C+': { rgb: [0.5, 0.78, 1], acc: 'glasses', en: 'sky-blue light and round glasses: you like things organised', ar: 'نور سماوي ونضارة مدوّرة: بتحب الحاجة تبقى منظمة' , enPlain: 'sky-blue light: you like things organised', arPlain: 'نور سماوي: بتحب الحاجة تبقى منظمة' },
-  'C-': { rgb: [1, 0.62, 0.42], acc: null, en: 'coral light: you go with the flow', ar: 'نور مرجاني: بتمشي مع اللحظة' },
-  'E+': { rgb: [1, 0.8, 0.36], acc: 'orbit', en: 'golden light and orbiting sparks: you light up a room', ar: 'نور دهبي وشرارات بتلف حواليك: بتنوّر أي مكان' , enPlain: 'golden light: you light up a room', arPlain: 'نور دهبي: بتنوّر أي مكان' },
-  'E-': { rgb: [0.7, 0.76, 1], acc: null, en: 'moonlight blue: you recharge in quiet', ar: 'نور أزرق زي القمر: بتشحن طاقتك في الهدوء' },
-  'A+': { rgb: [1, 0.56, 0.72], acc: 'heart', en: 'rose light and a floating heart: your warmth', ar: 'نور وردي وقلب طاير: حنيّتك' , enPlain: 'rose light: your warmth', arPlain: 'نور وردي: حنيّتك' },
-  'A-': { rgb: [0.5, 0.95, 1], acc: null, en: 'icy cyan and determined brows: you say it straight', ar: 'نور سماوي تلجي وحواجب جد: بتقول الكلام على طول' },
-  'N+': { rgb: [0.95, 0.6, 1], acc: null, en: 'big eyes and frizzy fur: you feel things deeply', ar: 'عيون كبيرة وفرو منكوش: بتحس بالحاجات من جوّه' },
-  'N-': { rgb: [0.62, 0.95, 0.62], acc: 'leaf', en: 'a calm green sprout: you stay steady', ar: 'ورقة خضرا رايقة: إنت ثابت' , enPlain: 'calm green light: you stay steady', arPlain: 'نور أخضر رايق: إنت ثابت' },
+  'O+': { rgb: [0.72, 0.55, 1], acc: 'star', en: 'violet light and a star antenna: your imagination', ar: 'نور بنفسجي وأنتينا فيها نجمة: عشان خيالك واسع' , enPlain: 'violet light: your imagination', arPlain: 'نور بنفسجي: عشان خيالك واسع' },
+  'O-': { rgb: [1, 0.86, 0.62], acc: null, en: 'warm sand light: your practical side', ar: 'نور رملي دافي: عشان إنت عملي ورجلك على الأرض' },
+  'C+': { rgb: [0.5, 0.78, 1], acc: 'glasses', en: 'sky-blue light and round glasses: you like things organised', ar: 'نور لبني ونضارة: عشان بتحب كل حاجة تبقى في مكانها' , enPlain: 'sky-blue light: you like things organised', arPlain: 'نور لبني: عشان بتحب كل حاجة تبقى في مكانها' },
+  'C-': { rgb: [1, 0.62, 0.42], acc: null, en: 'coral light: you go with the flow', ar: 'نور برتقاني: عشان بتمشي مع اللحظة' },
+  'E+': { rgb: [1, 0.8, 0.36], acc: 'orbit', en: 'golden light and orbiting sparks: you light up a room', ar: 'نور دهبي وشرارات حواليه: عشان بتنوّر أي قعدة' , enPlain: 'golden light: you light up a room', arPlain: 'نور دهبي: عشان بتنوّر أي قعدة' },
+  'E-': { rgb: [0.7, 0.76, 1], acc: null, en: 'moonlight blue: you recharge in quiet', ar: 'نور أزرق زي القمر: عشان بتشحن طاقتك في الهدوء' },
+  'A+': { rgb: [1, 0.56, 0.72], acc: 'heart', en: 'rose light and a floating heart: your warmth', ar: 'نور بمبي وقلب طاير: عشان قلبك أبيض' , enPlain: 'rose light: your warmth', arPlain: 'نور بمبي: عشان قلبك أبيض' },
+  'A-': { rgb: [0.5, 0.95, 1], acc: null, en: 'icy cyan and determined brows: you say it straight', ar: 'نور تلجي وحواجب مكشّرة: عشان بتقول اللي في قلبك على طول' },
+  'N+': { rgb: [0.95, 0.6, 1], acc: null, en: 'big eyes and frizzy fur: you feel things deeply', ar: 'عيون كبيرة وفرو منكوش: عشان بتحس بكل حاجة' },
+  'N-': { rgb: [0.62, 0.95, 0.62], acc: 'leaf', en: 'a calm green sprout: you stay steady', ar: 'ورقة خضرا رايقة: عشان أعصابك هادية' , enPlain: 'calm green light: you stay steady', arPlain: 'نور أخضر رايق: عشان أعصابك هادية' },
 };
 
 function poles(s) {
@@ -159,6 +163,8 @@ export function mountQuest(root, { endpoint, halo, say }) {
   // ---------- start ----------
   function renderStart() {
     destroyTwin();
+    destroyWorld();
+    light = 0;
     setDir();
     scene = 0;
     answers = {};
@@ -167,7 +173,7 @@ export function mountQuest(root, { endpoint, halo, say }) {
     result = null;
     root.innerHTML = `
       <div class="qs-start">
-        <p class="label qs-kicker">${lang === 'ar' ? 'لعبة · حوالي ٣ دقايق' : 'A game · about 3 minutes'}</p>
+        <p class="label qs-kicker">${lang === 'ar' ? 'لعبة · ٣ دقايق' : 'A game · about 3 minutes'}</p>
         <h3 class="qs-h">${lang === 'ar' ? 'ساعد Halo يلاقي <em class="serif-accent">نوره</em>.' : 'Help Halo find its <em class="serif-accent">light</em>.'}</h3>
         <p class="qs-p">${T().intro}</p>
         <div class="qs-lang" role="group" aria-label="${T().lang}">
@@ -190,10 +196,60 @@ export function mountQuest(root, { endpoint, halo, say }) {
     act('idle');
   }
 
-  // ---------- the story ----------
-  function progress() {
-    const pct = Math.round((scene / SCENES.length) * 100);
-    return `<div class="qs-progress" aria-hidden="true"><i style="width:${pct}%"></i></div>`;
+  // ---------- the story, played inside the drawn forest ----------
+  let world = null;
+  let wHalo = null;
+  let wEl = null;
+  let light = 0; // pieces of light Halo has got back
+  let typer = 0;
+  let timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
+
+  function haloAt() {
+    const c = wEl?.querySelector('.qs-canvas')?.getBoundingClientRect();
+    const h = wEl?.querySelector('.qs-wh')?.getBoundingClientRect();
+    if (!c || !h) return null;
+    return { x: h.left - c.left + h.width / 2, y: h.top - c.top + h.height * 0.45 };
+  }
+
+  function ensureWorld() {
+    if (wEl?.isConnected) return;
+    root.innerHTML = `
+      <div class="qs-world">
+        <canvas class="qs-canvas" aria-hidden="true"></canvas>
+        <div class="qs-wh halo-avatar" aria-hidden="true"></div>
+        <div class="qs-hud"><div class="qs-progress" aria-hidden="true"><i></i></div><span class="label qs-step"></span></div>
+        <div class="qs-caption" aria-live="polite"></div>
+        <div class="qs-pop" hidden></div>
+      </div>`;
+    root.classList.add('is-world');
+    wEl = root.querySelector('.qs-world');
+    world = createWorld(wEl.querySelector('.qs-canvas'), {
+      haloAt,
+      reduced: reducedMotion,
+      onOrb: () => {
+        light++;
+        wHalo?.setLook({ bright: 0.42 + light * 0.11, len: 0.82 + light * 0.04 });
+        wHalo?.pulse?.();
+        wHalo?.setState('happy');
+        later(() => wHalo?.setState('idle'), 1400);
+      },
+    });
+    wHalo = createHaloAvatar(wEl.querySelector('.qs-wh'), { strands: 700, moment: null, look: { bright: 0.42, len: 0.82 } });
+    if (visible) {
+      world.start();
+      wHalo.start();
+    }
+  }
+
+  function destroyWorld() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    clearInterval(typer);
+    world?.destroy();
+    wHalo?.destroy();
+    world = wHalo = wEl = null;
+    root.classList.remove('is-world');
   }
 
   function next() {
@@ -205,76 +261,139 @@ export function mountQuest(root, { endpoint, halo, say }) {
       queue = ['scene'];
       return next();
     }
-    if (step === 'scene') return renderScene();
-    if (step === 'prompt') return renderPrompt();
-    return renderItem(step);
+    if (step === 'scene') return playScene();
+    if (step === 'prompt') return popPrompt();
+    return popItem(step);
   }
 
-  function renderScene() {
+  function hud() {
+    wEl.querySelector('.qs-progress i').style.width = `${Math.round((scene / SCENES.length) * 100)}%`;
+    wEl.querySelector('.qs-step').textContent = T().step(scene + 1, SCENES.length);
+  }
+
+  function hidePop() {
+    const pop = wEl?.querySelector('.qs-pop');
+    if (!pop) return;
+    pop.classList.remove('is-in');
+    pop.hidden = true;
+  }
+  function showPop(html, mood) {
+    const pop = wEl.querySelector('.qs-pop');
+    pop.innerHTML = html;
+    pop.hidden = false;
+    requestAnimationFrame(() => pop.classList.add('is-in'));
+    if (mood) wHalo?.setState(mood);
+    return pop;
+  }
+
+  /** The scene: Halo walks in, the story is told over the forest, then the question pops up. */
+  function playScene() {
+    ensureWorld();
     const sc = SCENES[scene];
     const tx = sc[lang];
-    root.innerHTML = `
-      ${progress()}
-      <div class="qs-scene">
-        <p class="label">${esc(T().step(scene + 1, SCENES.length))}</p>
-        <h3 class="qs-title">${esc(tx.title)}</h3>
-        <p class="qs-story">${esc(tx.text)}</p>
-        <p class="qs-ask">${esc(tx.ask)}</p>
-        <div class="qs-choices">
-          ${sc.choices.map((c, i) => `<button type="button" class="qs-choice" data-i="${i}">${esc(c[lang])}</button>`).join('')}
-        </div>
-      </div>`;
-    act(sc.mood, tx.ask);
-    root.querySelectorAll('.qs-choice').forEach((b) =>
-      b.addEventListener('click', () => {
-        const c = sc.choices[Number(b.dataset.i)];
-        choices[scene] = { d: c.d, text: c.en };
-        b.classList.add('is-picked');
-        root.querySelectorAll('.qs-choice').forEach((o) => (o.disabled = true));
-        halo?.pulse?.();
-        queue = [...sc.after, ...(PROMPTS[scene] ? ['prompt'] : [])];
-        setTimeout(next, 380);
-      }),
-    );
+    hidePop();
+    hud();
+    world.setScene(scene);
+    act(sc.mood);
+    // Halo walks in from the left
+    const wh = wEl.querySelector('.qs-wh');
+    wh.classList.remove('is-here');
+    void wh.offsetWidth;
+    wh.classList.add('is-here');
+    wHalo.setState('idle');
+    later(() => wHalo.setState(sc.mood), 1300);
+
+    // the narration types out like it's being told
+    const cap = wEl.querySelector('.qs-caption');
+    cap.innerHTML = `<p class="qs-cap-title">${esc(tx.title)}</p><p class="qs-cap-text"></p><button type="button" class="qs-cap-skip label">${lang === 'ar' ? 'كمّل ›' : 'Continue ›'}</button>`;
+    cap.classList.add('is-in');
+    const out = cap.querySelector('.qs-cap-text');
+    const btn = cap.querySelector('.qs-cap-skip');
+    let i = 0;
+    let done = false;
+    const finishText = () => {
+      if (done) return;
+      done = true;
+      clearInterval(typer);
+      out.textContent = tx.text;
+      later(ask, 500);
+    };
+    clearInterval(typer);
+    if (reducedMotion) finishText();
+    else
+      later(() => {
+        typer = setInterval(() => {
+          i += 2;
+          out.textContent = tx.text.slice(0, i);
+          if (i >= tx.text.length) finishText();
+        }, 28);
+      }, 700);
+    btn.addEventListener('click', finishText);
+
+    function ask() {
+      btn.hidden = true;
+      cap.classList.remove('is-in'); // the story makes room for the question card
+      const pop = showPop(
+        `<p class="qs-ask">${esc(tx.ask)}</p>
+         <div class="qs-choices">${sc.choices.map((c, k) => `<button type="button" class="qs-choice" data-i="${k}">${esc(c[lang])}</button>`).join('')}</div>`,
+        'curious',
+      );
+      pop.querySelectorAll('.qs-choice').forEach((b) =>
+        b.addEventListener('click', () => {
+          const c = sc.choices[Number(b.dataset.i)];
+          choices[scene] = { d: c.d, text: c.en };
+          b.classList.add('is-picked');
+          pop.querySelectorAll('.qs-choice').forEach((o) => (o.disabled = true));
+          halo?.pulse?.();
+          later(() => {
+            hidePop();
+            cap.classList.remove('is-in');
+            world.resolve(); // the door opens, the troll smiles… and the light flies home
+          }, 350);
+          queue = [...sc.after, ...(PROMPTS[scene] ? ['prompt'] : [])];
+          later(next, reducedMotion ? 600 : 2400);
+        }),
+      );
+    }
   }
 
-  function renderItem(i) {
+  function popItem(i) {
     const it = ITEMS[i];
-    root.innerHTML = `
-      ${progress()}
-      <div class="qs-item">
-        <p class="label">${esc(T().quick)}</p>
-        <p class="qs-statement">“${esc(it[lang])}”</p>
-        <div class="qs-scale" role="group">
-          ${SCALE[lang].map((s, v) => `<button type="button" class="qs-dot" data-v="${v}"><i style="--s:${0.55 + v * 0.18}"></i><span>${esc(s)}</span></button>`).join('')}
-        </div>
-        <button type="button" class="qs-skip label">${T().skip}</button>
-      </div>`;
-    act('curious');
-    root.querySelectorAll('.qs-dot').forEach((b) =>
+    const pop = showPop(
+      `<p class="label">${esc(T().quick)}</p>
+       <p class="qs-statement">“${esc(it[lang])}”</p>
+       <div class="qs-scale" role="group">
+         ${SCALE[lang].map((s, v) => `<button type="button" class="qs-dot" data-v="${v}"><i style="--s:${0.55 + v * 0.18}"></i><span>${esc(s)}</span></button>`).join('')}
+       </div>
+       <button type="button" class="qs-skip label">${T().skip}</button>`,
+      'listening',
+    );
+    pop.classList.add('is-small');
+    pop.querySelectorAll('.qs-dot').forEach((b) =>
       b.addEventListener('click', () => {
         answers[i] = Number(b.dataset.v);
         b.classList.add('is-picked');
-        setTimeout(next, 220);
+        later(next, 260);
       }),
     );
-    root.querySelector('.qs-skip').addEventListener('click', next);
+    pop.querySelector('.qs-skip').addEventListener('click', next);
   }
 
-  function renderPrompt() {
+  function popPrompt() {
     const q = PROMPTS[scene][lang];
-    root.innerHTML = `
-      ${progress()}
-      <form class="qs-item qs-free">
-        <label class="qs-statement" for="qs-free">${esc(q)}</label>
-        <textarea id="qs-free" rows="3" maxlength="300" placeholder="${esc(T().write)}"></textarea>
-        <div class="qs-row">
-          <button type="button" class="qs-skip label">${T().skip}</button>
-          <button type="submit" class="demo-btn is-primary">${T().next}</button>
-        </div>
-      </form>`;
-    act('listening');
-    const form = root.querySelector('form');
+    const pop = showPop(
+      `<form class="qs-free">
+         <label class="qs-statement" for="qs-free">${esc(q)}</label>
+         <textarea id="qs-free" rows="2" maxlength="300" placeholder="${esc(T().write)}"></textarea>
+         <div class="qs-row">
+           <button type="button" class="qs-skip label">${T().skip}</button>
+           <button type="submit" class="demo-btn is-primary">${T().next}</button>
+         </div>
+       </form>`,
+      'listening',
+    );
+    pop.classList.add('is-small');
+    const form = pop.querySelector('form');
     const ta = form.querySelector('textarea');
     ta.focus({ preventScroll: true });
     form.addEventListener('submit', (e) => {
@@ -288,6 +407,7 @@ export function mountQuest(root, { endpoint, halo, say }) {
 
   // ---------- the result ----------
   async function finish() {
+    destroyWorld();
     scores = scoreQuest(answers, choices);
     root.innerHTML = `<div class="qs-reading"><span class="agent-typing" aria-hidden="true"><i></i><i></i><i></i></span><p class="label">${T().reading}</p></div>`;
     act('thinking');
@@ -353,14 +473,13 @@ export function mountQuest(root, { endpoint, halo, say }) {
         <p class="qs-fine">${T().note}</p>
       </div>`;
     mountTwin(root.querySelector('.qs-twin'));
-    act('happy', r?.title ? (lang === 'ar' ? `إنت ${r.title}!` : `You’re ${r.title}!`) : null);
+    act('happy', r?.title ? (lang === 'ar' ? `طلعت ${r.title}!` : `You’re ${r.title}!`) : null);
     root.querySelector('.qs-again').addEventListener('click', renderStart);
     root.querySelector('.qs-card-btn').addEventListener('click', makeCard);
     root.scrollTop = 0;
   }
 
   async function mountTwin(el) {
-    const { createHaloAvatar } = await import('../halo/HaloAvatar.js');
     if (!alive || !el.isConnected) return;
     twin = createHaloAvatar(el, { strands: 900, look: lookFor(scores), moment: null });
     if (visible) twin.start();
@@ -415,13 +534,18 @@ export function mountQuest(root, { endpoint, halo, say }) {
     pause() {
       visible = false;
       twin?.stop?.();
+      world?.stop();
+      wHalo?.stop();
     },
     resume() {
       visible = true;
       twin?.start?.();
+      world?.start();
+      wHalo?.start();
     },
     destroy() {
       alive = false;
+      destroyWorld();
       destroyTwin();
       root.replaceChildren();
     },

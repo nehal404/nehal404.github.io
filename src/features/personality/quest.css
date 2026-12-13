@@ -169,3 +169,134 @@
 .qs[dir='rtl'] .demo-chip,
 .qs[dir='rtl'] .qs-skip { font-family: inherit; letter-spacing: 0; text-transform: none; font-size: 15px; }
 .qs-why { margin: -4px 0 14px; color: var(--fg-2); line-height: 1.6; text-transform: none; letter-spacing: 0.02em; }
+
+/* ---- the drawn forest the story plays in ---- */
+.qs.is-world { overflow: hidden; }
+.qs-world {
+  position: relative;
+  height: clamp(440px, 64vh, 620px);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  isolation: isolate;
+}
+.qs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Halo stands in the forest, bottom-left (bottom-right in Arabic) */
+.qs-wh.halo-avatar {
+  position: absolute;
+  grid-area: auto;
+  width: clamp(110px, 12vw, 160px);
+  left: 6%;
+  bottom: 6%;
+  margin: 0;
+  opacity: 0;
+  z-index: 2;
+}
+.qs[dir='rtl'] .qs-wh.halo-avatar { left: auto; right: 6%; }
+.qs-wh.is-here { animation: qs-walk 1.3s var(--ease-out) forwards; }
+@keyframes qs-walk {
+  0% { opacity: 0; transform: translateX(-60%) translateY(6px); }
+  30% { opacity: 1; transform: translateX(-30%) translateY(-6px); }
+  55% { transform: translateX(-12%) translateY(2px); }
+  78% { transform: translateX(-3%) translateY(-3px); }
+  100% { opacity: 1; transform: none; }
+}
+.qs[dir='rtl'] .qs-wh.is-here { animation-name: qs-walk-rtl; }
+@keyframes qs-walk-rtl {
+  0% { opacity: 0; transform: translateX(60%) translateY(6px); }
+  30% { opacity: 1; transform: translateX(30%) translateY(-6px); }
+  55% { transform: translateX(12%) translateY(2px); }
+  78% { transform: translateX(3%) translateY(-3px); }
+  100% { opacity: 1; transform: none; }
+}
+
+.qs-hud {
+  position: absolute;
+  top: 16px;
+  inset-inline: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 3;
+}
+.qs-hud .qs-progress { flex: 1; margin: 0; background: rgba(255, 255, 255, 0.12); }
+.qs-hud .qs-step { color: var(--fg-2); white-space: nowrap; }
+
+/* the narration, told over the scene like a storybook caption */
+.qs-caption {
+  position: absolute;
+  top: 46px;
+  inset-inline: 20px;
+  max-width: 560px;
+  z-index: 3;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
+  pointer-events: none;
+}
+.qs-caption.is-in { opacity: 1; transform: none; pointer-events: auto; }
+.qs-cap-title {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: clamp(26px, 1.6vw + 16px, 36px);
+  margin: 0 0 8px;
+  text-shadow: 0 0 24px rgba(255, 230, 180, 0.35);
+}
+.qs-cap-text {
+  margin: 0;
+  font-size: clamp(15px, 0.4vw + 13px, 17px);
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+  min-height: 3.4em;
+}
+.qs-cap-skip {
+  margin-top: 10px;
+  background: none;
+  border: 0;
+  color: var(--fg-3);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.qs-cap-skip:hover { color: var(--fg); }
+
+/* the question pops up in the sky once the story has been told */
+.qs-pop {
+  position: absolute;
+  top: 44px;
+  inset-inline: 20px;
+  max-width: 620px;
+  z-index: 4;
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  background: rgba(10, 12, 18, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 230, 180, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translateY(-10px) scale(0.96);
+  transform-origin: 50% 0;
+  transition: opacity 0.35s var(--ease-out), transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.qs-pop.is-in { opacity: 1; transform: none; }
+.qs-pop .qs-ask { margin: 0 0 12px; font-size: 16px; }
+.qs-pop .qs-choices { grid-template-columns: 1fr 1fr; gap: 8px; }
+.qs-pop .qs-choice { padding: 10px 12px; font-size: 14px; }
+.qs-pop .qs-statement { font-size: clamp(17px, 0.6vw + 14px, 21px); margin: 6px 0 14px; }
+.qs-pop .qs-scale { margin-bottom: 6px; }
+.qs-pop .qs-free textarea { width: 100%; }
+
+@media (max-width: 640px) {
+  .qs-world { height: clamp(520px, 78vh, 680px); border-radius: 10px; }
+  .qs-wh.halo-avatar { width: 96px; bottom: 4%; left: 4%; }
+  .qs[dir='rtl'] .qs-wh.halo-avatar { right: 4%; }
+  .qs-caption { top: 40px; inset-inline: 14px; }
+  .qs-pop { inset-inline: 10px; top: 38px; max-width: none; padding: 14px; }
+  .qs-pop .qs-choices { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-wh.is-here { animation: none; opacity: 1; }
+  .qs-pop, .qs-caption { transition: none; }
+}
