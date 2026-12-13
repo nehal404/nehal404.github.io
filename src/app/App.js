@@ -98,7 +98,7 @@ export class App {
 
     this.navOverlay.addEventListener('click', () => this.closeMobileMenu());
 
-    // "Talk to my agent": glide to the chat and put the cursor in its input.
+    // "Talk to Halo": glide to the chat and put the cursor in its input.
     document.addEventListener('click', (e) => {
       const link = e.target.closest?.('[data-action="agent"]');
       if (!link) return;

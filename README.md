@@ -153,7 +153,7 @@ Its base URL is in `src/data/site.js`. To test against a preview deployment, put
 
 ### Halo, the agent
 
-The chat in the Chatbot section is **Halo**. Besides answering, it can open a project
+The chat in the Halo section (id `chatbot`) is **Halo**. Besides answering, it can open a project
 (`agent:open-project` event, handled in `src/sections/projects/Projects.js`), show a fit
 card for a role, prepare or send a message to Nehal (after the visitor confirms), and start
 the mock interview. Tool calls arrive in the stream (`9:` call, `a:` result) and are
@@ -178,7 +178,12 @@ the bottom-right corner on every section between the hero and the chat. It intro
 section once, comments when a case study is opened, opens a menu when booped (tour, ask,
 interview me, hide), and runs the 60-second guided tour: it scrolls, opens the best case
 studies and narrates each stop. Scrolling by hand pauses the tour. Edit INTROS, ON_PROJECT
-and TOUR in that file to change what it says. The chat sets its state (`idle`, `listening`, `thinking`, `speaking`, `happy`,
+and TOUR in that file to change what it says.
+
+Other Halo touches: the loading screen is pure CSS inside `index.html` (it only fades in if
+loading takes more than ~0.35s); `public/404.html` is a static "lost Halo" page that GitHub
+Pages serves for unknown URLs; and `src/features/interview/haloCard.js` draws the shareable
+"Interviewed by Halo" card (1200×630 PNG) after a mock interview. The chat sets its state (`idle`, `listening`, `thinking`, `speaking`, `happy`,
 `error`) and calls `pulse()` for each streamed chunk; it only animates while the section
 is on screen.
 

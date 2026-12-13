@@ -421,11 +421,49 @@ export function mountInterview(root, { endpoint }) {
           <div><p class="label">To work on</p><ul>${rep.improve.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>
         </div>
         <div class="iv-actions">
-          <button type="button" class="demo-btn is-primary iv-again">Try another role</button>
+          <button type="button" class="demo-btn is-primary iv-card-btn">Get my Halo card</button>
+          <button type="button" class="demo-btn iv-again">Try another role</button>
           <button type="button" class="demo-btn iv-restart">Use another CV</button>
         </div>
+        <div class="iv-card" hidden></div>
       </div>`;
     stage.querySelector('.iv-again').addEventListener('click', renderMatches);
+    stage.querySelector('.iv-card-btn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const box = stage.querySelector('.iv-card');
+      btn.disabled = true;
+      try {
+        const { drawHaloCard } = await import('./haloCard.js');
+        const canvas = await drawHaloCard({ role, report: rep });
+        const url = canvas.toDataURL('image/png');
+        const name = `interviewed-by-halo-${String(role.title).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+        box.hidden = false;
+        box.innerHTML = `
+          <img src="${url}" alt="Interviewed by Halo: ${esc(role.title)}, ${rep.overall.toFixed(1)} out of 5" />
+          <div class="iv-actions">
+            <a class="demo-btn is-primary" href="${url}" download="${name}">Download</a>
+            <button type="button" class="demo-btn iv-share" hidden>Share</button>
+          </div>`;
+        const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+        const file = blob && new File([blob], name, { type: 'image/png' });
+        const share = box.querySelector('.iv-share');
+        if (file && navigator.canShare?.({ files: [file] })) {
+          share.hidden = false;
+          share.addEventListener('click', () =>
+            navigator
+              .share({ files: [file], title: 'Interviewed by Halo', text: 'I just got interviewed by Halo, Nehal Alaa’s AI agent: nehalalaa.com' })
+              .catch(() => {}),
+          );
+        }
+        box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } catch (err) {
+        console.error('Halo card failed', err);
+        box.hidden = false;
+        box.innerHTML = '<p class="iv-fineprint">The card could not be drawn in this browser.</p>';
+      } finally {
+        btn.disabled = false;
+      }
+    });
     stage.querySelector('.iv-restart').addEventListener('click', renderStart);
   }
 

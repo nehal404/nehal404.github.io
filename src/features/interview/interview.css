@@ -210,3 +210,8 @@
 @media (prefers-reduced-motion: reduce) {
   .iv-pipe.is-on, .iv-writing { animation: none; }
 }
+
+/* The shareable "Interviewed by Halo" card */
+.iv-card { margin-top: 22px; }
+.iv-card img { display: block; width: 100%; max-width: 600px; height: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); }
+.iv-card .iv-actions { margin-top: 12px; }
