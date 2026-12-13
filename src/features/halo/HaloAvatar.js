@@ -827,10 +827,44 @@ export function createHaloAvatar(host, { strands = 1300 } = {}) {
   resize();
   render(performance.now(), 0.016);
 
+  /**
+   * Draw Halo in a mood, fully settled, and return it as a square 2D canvas (used for the
+   * sticker pack). Captured in the same task as the draw, so the WebGL buffer is intact.
+   */
+  function snapshot(forMood = 'idle', out = 512) {
+    const wasRunning = running;
+    stop();
+    clearTimeout(returnTimer);
+    mood = MOODS[forMood] ? forMood : 'idle';
+    Object.assign(m, MOODS[mood]);
+    happy = mood === 'happy' ? 1 : 0;
+    gaze.x = gaze.y = gaze.tx = gaze.ty = 0;
+    sparks.length = 0;
+    let t = performance.now();
+    for (let i = 0; i < 45; i++) {
+      t += 16;
+      nextBlink = t + 1e9;
+      blinkAt = -1e9;
+      pointerSeen = t;
+      wanderAt = t + 1e9;
+      if (mood === 'speaking') talk = 0.8;
+      if (mood === 'happy' && i === 30) celebrate();
+      render(t, 0.016);
+    }
+    const c = document.createElement('canvas');
+    c.width = c.height = out;
+    const g = c.getContext('2d');
+    g.drawImage(furCanvas, 0, 0, out, out);
+    g.drawImage(faceCanvas, 0, 0, out, out);
+    if (wasRunning) start();
+    return c;
+  }
+
   return {
     setState,
     pulse,
     speak,
+    snapshot,
     on(name, fn) {
       (listeners[name] ||= []).push(fn);
     },

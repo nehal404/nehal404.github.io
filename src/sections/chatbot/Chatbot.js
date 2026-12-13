@@ -217,9 +217,17 @@ export function mount(container) {
           .join('')}</ul>
         ${(args.gaps || []).length ? `<p class="label">Gaps</p><ul class="agent-gaps">${args.gaps.slice(0, 3).map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
         ${args.summary ? `<p class="agent-fit-sum">${esc(args.summary)}</p>` : ''}
-        <button type="button" class="demo-btn is-primary">Message Nehal about this role</button>`,
+        <div class="agent-card-btns">
+          <button type="button" class="demo-btn is-primary agent-msg-btn">Message Nehal about this role</button>
+          <button type="button" class="demo-btn agent-onepager-btn">One-pager for this role</button>
+        </div>`,
       );
-      c.querySelector('button').addEventListener('click', () => {
+      // The recruiter fast lane: her CV on one page, tailored to the description they pasted.
+      c.querySelector('.agent-onepager-btn').addEventListener('click', () => {
+        const jd = [...history].reverse().find((h) => h.role === 'user')?.content || args.role;
+        window.haloGuide?.onePager(jd);
+      });
+      c.querySelector('.agent-msg-btn').addEventListener('click', () => {
         input.value = `I'd like to contact Nehal about the ${args.role} role.`;
         autosize();
         input.focus();
