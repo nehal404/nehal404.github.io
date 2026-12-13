@@ -12,7 +12,7 @@ export const SITE = {
   socials: {
     github: 'https://github.com/nehal404/',
     linkedin: 'https://www.linkedin.com/in/nehalalaa/',
-    email: 'nehalalaa030@gmail.com',
+    email: 'nehalalaaadel@gmail.com',
   },
 };
 
