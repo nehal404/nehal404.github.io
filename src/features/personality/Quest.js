@@ -10,8 +10,8 @@
 // For fun and self-reflection only; nothing is stored.
 
 import './quest.css';
-import { TRAITS, TRAIT_NAMES, TRAIT_ENDS, ITEMS, SCALE, SCENES, PROMPTS, UI } from './story.js';
-import { createWorld } from './world.js';
+import { TRAITS, TRAIT_NAMES, TRAIT_ENDS, ITEMS, SCALE, SCENES, PROMPTS, REACTIONS, UI } from './story.js';
+import { createForestAudio } from './forestAudio.js';
 import { createHaloAvatar } from '../halo/HaloAvatar.js';
 
 const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -196,14 +196,17 @@ export function mountQuest(root, { endpoint, halo, say }) {
     act('idle');
   }
 
-  // ---------- the story, played inside the drawn forest ----------
+  // ---------- the story, played inside the 3D forest ----------
   let world = null;
   let wHalo = null;
   let wEl = null;
+  let audio = null;
   let light = 0; // pieces of light Halo has got back
   let typer = 0;
   let timers = [];
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
+  const sleep = (ms) => new Promise((r) => later(r, ms));
+  const MOVES = ['hop', 'lean', 'turn', 'hesitate', 'bounce', 'peek', 'nod', 'tiptoe', 'jump', 'swing', 'squeeze'];
 
   function haloAt() {
     const c = wEl?.querySelector('.qs-canvas')?.getBoundingClientRect();
@@ -212,21 +215,51 @@ export function mountQuest(root, { endpoint, halo, say }) {
     return { x: h.left - c.left + h.width / 2, y: h.top - c.top + h.height * 0.45 };
   }
 
-  function ensureWorld() {
+  function soundLabel() {
+    const off = audio?.muted;
+    return lang === 'ar' ? (off ? 'شغّل الصوت' : 'اقفل الصوت') : off ? 'Sound on' : 'Sound off';
+  }
+
+  async function ensureWorld() {
     if (wEl?.isConnected) return;
     root.innerHTML = `
       <div class="qs-world">
         <canvas class="qs-canvas" aria-hidden="true"></canvas>
         <div class="qs-wh halo-avatar" aria-hidden="true"></div>
-        <div class="qs-hud"><div class="qs-progress" aria-hidden="true"><i></i></div><span class="label qs-step"></span></div>
+        <div class="qs-hud">
+          <div class="qs-progress" aria-hidden="true"><i></i></div>
+          <span class="label qs-step"></span>
+          <button type="button" class="qs-sound label"></button>
+        </div>
         <div class="qs-caption" aria-live="polite"></div>
         <div class="qs-pop" hidden></div>
+        <p class="qs-loading label">${lang === 'ar' ? 'بنجهّز الغابة…' : 'Growing the forest…'}</p>
       </div>`;
     root.classList.add('is-world');
     wEl = root.querySelector('.qs-world');
-    world = createWorld(wEl.querySelector('.qs-canvas'), {
+    const el = wEl;
+
+    // sound: starts here because this runs from the visitor's click
+    audio = audio || createForestAudio();
+    audio.start();
+    const sb = el.querySelector('.qs-sound');
+    const paintSound = () => {
+      sb.textContent = `${audio.muted ? '♪̸' : '♪'}  ${soundLabel()}`;
+      sb.setAttribute('aria-pressed', String(!audio.muted));
+    };
+    paintSound();
+    sb.addEventListener('click', () => {
+      audio.setMuted(!audio.muted);
+      paintSound();
+    });
+
+    const canvas = el.querySelector('.qs-canvas');
+    const opts = {
       haloAt,
       reduced: reducedMotion,
+      rtl: lang === 'ar',
+      sfx: (n, d, a) => audio?.sfx(n, d, a),
+      setRain: (x, sec) => audio?.setRain(x, sec),
       onOrb: () => {
         light++;
         wHalo?.setLook({ bright: 0.42 + light * 0.11, len: 0.82 + light * 0.04 });
@@ -234,8 +267,38 @@ export function mountQuest(root, { endpoint, halo, say }) {
         wHalo?.setState('happy');
         later(() => wHalo?.setState('idle'), 1400);
       },
-    });
-    wHalo = createHaloAvatar(wEl.querySelector('.qs-wh'), { strands: 700, moment: null, look: { bright: 0.42, len: 0.82 } });
+    };
+    let w = null;
+    try {
+      const { createWorld3D } = await import('./world3d.js');
+      if (!alive || wEl !== el) return;
+      w = createWorld3D(canvas, opts);
+    } catch (err) {
+      // no WebGL (or the 3D code failed to load): fall back to the drawn 2D forest
+      console.warn('3D forest unavailable, using the 2D one', err);
+      const fresh = canvas.cloneNode();
+      canvas.replaceWith(fresh);
+      const { createWorld } = await import('./world.js');
+      if (!alive || wEl !== el) return;
+      const w2 = createWorld(fresh, opts);
+      w = {
+        setScene: async (i) => {
+          w2.setScene(i);
+          await sleep(900);
+        },
+        react: async () => {
+          w2.resolve();
+          await sleep(1800);
+        },
+        start: () => w2.start(),
+        stop: () => w2.stop(),
+        destroy: () => w2.destroy(),
+      };
+    }
+    world = w;
+    if (import.meta.env.DEV) window.__questWorld = w; // for testing scenes directly
+    wHalo = createHaloAvatar(el.querySelector('.qs-wh'), { strands: 700, moment: null, look: { bright: 0.42, len: 0.82 } });
+    el.querySelector('.qs-loading')?.remove();
     if (visible) {
       world.start();
       wHalo.start();
@@ -248,7 +311,8 @@ export function mountQuest(root, { endpoint, halo, say }) {
     clearInterval(typer);
     world?.destroy();
     wHalo?.destroy();
-    world = wHalo = wEl = null;
+    audio?.destroy();
+    world = wHalo = wEl = audio = null;
     root.classList.remove('is-world');
   }
 
@@ -274,7 +338,7 @@ export function mountQuest(root, { endpoint, halo, say }) {
   function hidePop() {
     const pop = wEl?.querySelector('.qs-pop');
     if (!pop) return;
-    pop.classList.remove('is-in');
+    pop.classList.remove('is-in', 'is-small');
     pop.hidden = true;
   }
   function showPop(html, mood) {
@@ -286,75 +350,134 @@ export function mountQuest(root, { endpoint, halo, say }) {
     return pop;
   }
 
-  /** The scene: Halo walks in, the story is told over the forest, then the question pops up. */
-  function playScene() {
-    ensureWorld();
+  /** Halo's body reacts: a hop, a hesitant back-and-forth, a swing… */
+  function haloMove(name) {
+    const wh = wEl?.querySelector('.qs-wh');
+    if (!wh || !name) return;
+    MOVES.forEach((m) => wh.classList.remove(`m-${m}`));
+    void wh.offsetWidth;
+    wh.classList.add(`m-${name}`);
+  }
+
+  /**
+   * Tell a passage in the caption, typed out like it's being read aloud. The Next button only
+   * appears when the text is done (and `ready`, e.g. the world's reaction, has finished), and the
+   * story only moves on when the visitor presses it.
+   */
+  function tell(title, text, ready = Promise.resolve()) {
+    return new Promise((resolve) => {
+      const cap = wEl.querySelector('.qs-caption');
+      cap.innerHTML = `${title ? `<p class="qs-cap-title">${esc(title)}</p>` : ''}<p class="qs-cap-text"></p>
+        <button type="button" class="demo-btn is-primary qs-next" hidden>${esc(T().next)} <span aria-hidden="true">${lang === 'ar' ? '‹' : '›'}</span></button>`;
+      cap.classList.add('is-in');
+      const out = cap.querySelector('.qs-cap-text');
+      const btn = cap.querySelector('.qs-next');
+      let typed = false;
+      let isReady = false;
+      const showNext = () => {
+        if (!typed || !isReady || !alive) return;
+        btn.hidden = false;
+        btn.focus({ preventScroll: true });
+      };
+      const finishTyping = () => {
+        if (typed) return;
+        typed = true;
+        clearInterval(typer);
+        out.textContent = text;
+        showNext();
+      };
+      ready.then(() => {
+        isReady = true;
+        showNext();
+      });
+      clearInterval(typer);
+      if (reducedMotion) finishTyping();
+      else {
+        let i = 0;
+        typer = setInterval(() => {
+          i++;
+          out.textContent = text.slice(0, i);
+          if (i >= text.length) finishTyping();
+        }, 34);
+      }
+      out.addEventListener('click', finishTyping); // impatient? tap the text to show it all
+      btn.addEventListener(
+        'click',
+        () => {
+          btn.disabled = true;
+          cap.classList.remove('is-in');
+          resolve();
+        },
+        { once: true },
+      );
+    });
+  }
+
+  /** A scene: the camera flies to it, the story is told, and only on Next does the question pop up. */
+  async function playScene() {
+    await ensureWorld();
+    if (!alive || !world || !wEl) return;
     const sc = SCENES[scene];
     const tx = sc[lang];
     hidePop();
     hud();
-    world.setScene(scene);
+    audio?.setScene(scene);
     act(sc.mood);
-    // Halo walks in from the left
     const wh = wEl.querySelector('.qs-wh');
-    wh.classList.remove('is-here');
+    MOVES.forEach((m) => wh.classList.remove(`m-${m}`));
+    wh.classList.remove('is-here', 'is-placed');
     void wh.offsetWidth;
     wh.classList.add('is-here');
+    // once it has walked in, keep it visible while its reaction moves replace the animation
+    later(() => {
+      wh.classList.remove('is-here');
+      wh.classList.add('is-placed');
+    }, reducedMotion ? 0 : 1350);
     wHalo.setState('idle');
-    later(() => wHalo.setState(sc.mood), 1300);
+    later(() => wHalo?.setState(sc.mood), 1300);
 
-    // the narration types out like it's being told
-    const cap = wEl.querySelector('.qs-caption');
-    cap.innerHTML = `<p class="qs-cap-title">${esc(tx.title)}</p><p class="qs-cap-text"></p><button type="button" class="qs-cap-skip label">${lang === 'ar' ? 'كمّل ›' : 'Continue ›'}</button>`;
-    cap.classList.add('is-in');
-    const out = cap.querySelector('.qs-cap-text');
-    const btn = cap.querySelector('.qs-cap-skip');
-    let i = 0;
-    let done = false;
-    const finishText = () => {
-      if (done) return;
-      done = true;
-      clearInterval(typer);
-      out.textContent = tx.text;
-      later(ask, 500);
-    };
-    clearInterval(typer);
-    if (reducedMotion) finishText();
-    else
-      later(() => {
-        typer = setInterval(() => {
-          i += 2;
-          out.textContent = tx.text.slice(0, i);
-          if (i >= tx.text.length) finishText();
-        }, 28);
-      }, 700);
-    btn.addEventListener('click', finishText);
+    const arrived = world.setScene(scene);
+    await Promise.race([arrived, sleep(reducedMotion ? 0 : 1800)]);
+    if (!alive || !wEl) return;
+    await tell(tx.title, tx.text, arrived);
+    if (!alive || !wEl) return;
+    ask();
+  }
 
-    function ask() {
-      btn.hidden = true;
-      cap.classList.remove('is-in'); // the story makes room for the question card
-      const pop = showPop(
-        `<p class="qs-ask">${esc(tx.ask)}</p>
-         <div class="qs-choices">${sc.choices.map((c, k) => `<button type="button" class="qs-choice" data-i="${k}">${esc(c[lang])}</button>`).join('')}</div>`,
-        'curious',
-      );
-      pop.querySelectorAll('.qs-choice').forEach((b) =>
-        b.addEventListener('click', () => {
-          const c = sc.choices[Number(b.dataset.i)];
-          choices[scene] = { d: c.d, text: c.en };
-          b.classList.add('is-picked');
-          pop.querySelectorAll('.qs-choice').forEach((o) => (o.disabled = true));
-          halo?.pulse?.();
-          later(() => {
-            hidePop();
-            cap.classList.remove('is-in');
-            world.resolve(); // the door opens, the troll smiles… and the light flies home
-          }, 350);
+  function ask() {
+    const sc = SCENES[scene];
+    const tx = sc[lang];
+    const pop = showPop(
+      `<p class="qs-ask">${esc(tx.ask)}</p>
+       <div class="qs-choices">${sc.choices.map((c, k) => `<button type="button" class="qs-choice" data-i="${k}">${esc(c[lang])}</button>`).join('')}</div>`,
+      'curious',
+    );
+    pop.querySelectorAll('.qs-choice').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = Number(b.dataset.i);
+        const c = sc.choices[k];
+        choices[scene] = { d: c.d, text: c.en };
+        b.classList.add('is-picked');
+        pop.querySelectorAll('.qs-choice').forEach((o) => (o.disabled = true));
+        halo?.pulse?.();
+        audio?.sfx('tap');
+        later(async () => {
+          hidePop();
+          const r = REACTIONS[scene]?.[k];
+          if (r) {
+            wHalo?.setState(r.mood);
+            act(r.mood);
+            haloMove(r.halo);
+          }
+          // the world plays this choice's own reaction while the outcome is told
+          const reacted = world.react(k).catch((err) => console.error('Reaction failed', err));
+          await tell('', r ? r[lang] : '', reacted);
+          if (!alive || !wEl) return;
           queue = [...sc.after, ...(PROMPTS[scene] ? ['prompt'] : [])];
-          later(next, reducedMotion ? 600 : 2400);
-        }),
-      );
-    }
+          next();
+        }, 320);
+      }),
+    );
   }
 
   function popItem(i) {
@@ -369,14 +492,25 @@ export function mountQuest(root, { endpoint, halo, say }) {
       'listening',
     );
     pop.classList.add('is-small');
+    let done = false; // a double click must not skip ahead
+    const go = (fn) => () => {
+      if (done) return;
+      done = true;
+      pop.querySelectorAll('button').forEach((x) => (x.disabled = true));
+      fn();
+    };
     pop.querySelectorAll('.qs-dot').forEach((b) =>
-      b.addEventListener('click', () => {
-        answers[i] = Number(b.dataset.v);
-        b.classList.add('is-picked');
-        later(next, 260);
-      }),
+      b.addEventListener(
+        'click',
+        go(() => {
+          answers[i] = Number(b.dataset.v);
+          b.classList.add('is-picked');
+          audio?.sfx('tap');
+          later(next, 260);
+        }),
+      ),
     );
-    pop.querySelector('.qs-skip').addEventListener('click', next);
+    pop.querySelector('.qs-skip').addEventListener('click', go(next));
   }
 
   function popPrompt() {
@@ -396,13 +530,20 @@ export function mountQuest(root, { endpoint, halo, say }) {
     const form = pop.querySelector('form');
     const ta = form.querySelector('textarea');
     ta.focus({ preventScroll: true });
+    let done = false;
+    const go = () => {
+      if (done) return false;
+      done = true;
+      return true;
+    };
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!go()) return;
       const a = ta.value.trim();
       if (a) notes.push({ q: PROMPTS[scene].en, a });
       next();
     });
-    form.querySelector('.qs-skip').addEventListener('click', next);
+    form.querySelector('.qs-skip').addEventListener('click', () => go() && next());
   }
 
   // ---------- the result ----------
@@ -536,12 +677,14 @@ export function mountQuest(root, { endpoint, halo, say }) {
       twin?.stop?.();
       world?.stop();
       wHalo?.stop();
+      audio?.pause();
     },
     resume() {
       visible = true;
       twin?.start?.();
       world?.start();
       wHalo?.start();
+      audio?.resume();
     },
     destroy() {
       alive = false;
