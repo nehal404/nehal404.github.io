@@ -5,7 +5,7 @@
 export const RECOGNITION = {
   index: '05',
   label: 'Recognition',
-  title: 'Prizes, stages and a <em class="serif-accent">Prime Minister</em>.',
+  title: 'Judged, funded and <em class="serif-accent">recognised</em>.',
   stats: [
     { value: 12, label: 'Awards & stages' },
     { value: 520, suffix: 'K', label: 'EGP won & raised' },

@@ -7,6 +7,7 @@ export const TOOLKIT = {
   label: 'Toolkit',
   title: 'The tools behind <em class="serif-accent">the work</em>.',
   hint: 'Pick any tool to see where I used it.',
+  start: 'Groq LLMs', // picked when the section first shows (desktop)
   groups: [
     {
       name: 'Automation & agents',
