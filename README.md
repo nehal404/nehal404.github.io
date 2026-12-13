@@ -162,8 +162,16 @@ the backend's `api/_lib/agentTools.js`, then add a branch in `runTool()`.
 
 Halo's face is `src/features/halo/HaloAvatar.js`: a creature of glowing white fur. The fur
 (~1,300 tapered strands with spring physics, blended additively) is drawn with WebGL; the
-eyes, mouth and sparkles sit on a 2D canvas on top. Visitors can pet it (the fur bends
-under the pointer) and boop it (click/tap). The chat sets its state (`idle`, `listening`, `thinking`, `speaking`, `happy`,
+eyes, mouth and sparkles sit on a 2D canvas on top. It has moods (idle, listening, thinking,
+speaking, happy, error, surprised, curious, sleepy, dizzy, shy, angry) shown with brows,
+lids, head tilt, mouth shapes and the fur itself, and it reports gestures: boop, double
+boop, pet, hug (long press), stretch/release/snap (dragging the fur), spin, shake, stare.
+
+`src/features/halo/HaloMind.js` is its personality: the speech/thought bubble next to it,
+lines typed out while the mouth moves, thoughts while an answer loads, idle nudges that
+alternate between "ask this" (with a button) and play challenges ("stretch my fur, gently!"),
+and reactions to gestures, typing, tools and errors. Pull the fur too far and it gets angry.
+To add a line or challenge, edit the lists in that file. The chat sets its state (`idle`, `listening`, `thinking`, `speaking`, `happy`,
 `error`) and calls `pulse()` for each streamed chunk; it only animates while the section
 is on screen.
 

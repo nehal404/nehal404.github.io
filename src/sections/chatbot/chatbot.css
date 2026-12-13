@@ -29,9 +29,89 @@
   margin: -30px -18px -34px -40px; /* the fur's glow may spill past the box */
   position: relative;
   cursor: grab;
-  touch-action: manipulation;
+  touch-action: none; /* lets visitors drag (stretch) the fur on touch screens */
+  user-select: none;
+  -webkit-user-select: none;
 }
+.halo-avatar:active { cursor: grabbing; }
 .halo-avatar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Halo's speech / thought bubble: sits on the label row, grows upwards, tail points at Halo. */
+.agent-head { position: relative; }
+.halo-bubble {
+  grid-area: label;
+  position: absolute;
+  left: -4px;
+  bottom: -2px;
+  z-index: 3;
+  max-width: min(440px, 100%);
+  padding: 11px 16px 12px;
+  border-radius: 18px 18px 18px 6px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0a0a0c;
+  box-shadow: 0 0 34px rgba(255, 255, 255, 0.22);
+  opacity: 0;
+  transform: translate(-8px, 6px) scale(0.92);
+  transform-origin: 0 100%;
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  pointer-events: none;
+}
+.halo-bubble::before { /* tail */
+  content: '';
+  position: absolute;
+  left: -7px;
+  bottom: 4px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border-radius: 0 0 0 14px;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+.halo-bubble.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.halo-bubble-text { margin: 0; font-size: 15px; line-height: 1.4; letter-spacing: -0.01em; min-height: 1.4em; }
+.halo-bubble-actions:empty { display: none; }
+.halo-bubble-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.halo-bubble-btn {
+  font: 500 11px/1 var(--font-mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid #0a0a0c;
+  background: #0a0a0c;
+  color: #fff;
+  cursor: pointer;
+}
+.halo-bubble-btn:hover { background: transparent; color: #0a0a0c; }
+/* Thoughts: dark glass, italic, with little thought-dots instead of a tail. */
+.halo-bubble.is-thought {
+  background: rgba(20, 20, 24, 0.9);
+  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+  box-shadow: none;
+}
+.halo-bubble.is-thought .halo-bubble-text { font-style: italic; }
+.halo-bubble.is-thought::before {
+  left: -12px;
+  bottom: -6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  clip-path: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: -9px 8px 0 -2px rgba(20, 20, 24, 0.9), -9px 8px 0 -1px rgba(255, 255, 255, 0.18);
+}
+/* Shouting (angry): bigger, bolder, and the bubble shakes. */
+.halo-bubble.is-shout .halo-bubble-text { font-weight: 700; font-size: 17px; letter-spacing: 0; }
+.halo-bubble.is-shout.is-on { animation: halo-shout 0.32s ease-in-out 3; }
+@keyframes halo-shout {
+  25% { transform: translate(-3px, 1px) rotate(-1.5deg); }
+  75% { transform: translate(3px, -1px) rotate(1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) { .halo-bubble.is-shout.is-on { animation: none; } }
+.agent-label { transition: opacity 0.2s; }
+.agent-head:has(.halo-bubble.is-on) .agent-label { opacity: 0; }
 
 /* The small halo next to each of Halo's messages. */
 .halo-mini {
