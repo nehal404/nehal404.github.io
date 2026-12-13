@@ -32,16 +32,16 @@ export function scoreQuest(answers, choices) {
 // Each end of each trait has its own colour and (for some) a signature accessory. The two
 // strongest ends decide the colour; the strongest one with an accessory gives it.
 const POLES = {
-  'O+': { rgb: [0.72, 0.55, 1], acc: 'star', en: 'violet light and a star antenna: your imagination', ar: 'نور بنفسجي وأنتينا بنجمة: خيالك' },
+  'O+': { rgb: [0.72, 0.55, 1], acc: 'star', en: 'violet light and a star antenna: your imagination', ar: 'نور بنفسجي وأنتينا بنجمة: خيالك' , enPlain: 'violet light: your imagination', arPlain: 'نور بنفسجي: خيالك' },
   'O-': { rgb: [1, 0.86, 0.62], acc: null, en: 'warm sand light: your practical side', ar: 'نور رملي دافي: جانبك العملي' },
-  'C+': { rgb: [0.5, 0.78, 1], acc: 'glasses', en: 'sky-blue light and round glasses: you like things organised', ar: 'نور سماوي ونضارة مدوّرة: بتحب الحاجة تبقى منظمة' },
+  'C+': { rgb: [0.5, 0.78, 1], acc: 'glasses', en: 'sky-blue light and round glasses: you like things organised', ar: 'نور سماوي ونضارة مدوّرة: بتحب الحاجة تبقى منظمة' , enPlain: 'sky-blue light: you like things organised', arPlain: 'نور سماوي: بتحب الحاجة تبقى منظمة' },
   'C-': { rgb: [1, 0.62, 0.42], acc: null, en: 'coral light: you go with the flow', ar: 'نور مرجاني: بتمشي مع اللحظة' },
-  'E+': { rgb: [1, 0.8, 0.36], acc: 'orbit', en: 'golden light and orbiting sparks: you light up a room', ar: 'نور دهبي وشرارات بتلف حواليك: بتنوّر أي مكان' },
+  'E+': { rgb: [1, 0.8, 0.36], acc: 'orbit', en: 'golden light and orbiting sparks: you light up a room', ar: 'نور دهبي وشرارات بتلف حواليك: بتنوّر أي مكان' , enPlain: 'golden light: you light up a room', arPlain: 'نور دهبي: بتنوّر أي مكان' },
   'E-': { rgb: [0.7, 0.76, 1], acc: null, en: 'moonlight blue: you recharge in quiet', ar: 'نور أزرق زي القمر: بتشحن طاقتك في الهدوء' },
-  'A+': { rgb: [1, 0.56, 0.72], acc: 'heart', en: 'rose light and a floating heart: your warmth', ar: 'نور وردي وقلب طاير: حنيّتك' },
+  'A+': { rgb: [1, 0.56, 0.72], acc: 'heart', en: 'rose light and a floating heart: your warmth', ar: 'نور وردي وقلب طاير: حنيّتك' , enPlain: 'rose light: your warmth', arPlain: 'نور وردي: حنيّتك' },
   'A-': { rgb: [0.5, 0.95, 1], acc: null, en: 'icy cyan and determined brows: you say it straight', ar: 'نور سماوي تلجي وحواجب جد: بتقول الكلام على طول' },
   'N+': { rgb: [0.95, 0.6, 1], acc: null, en: 'big eyes and frizzy fur: you feel things deeply', ar: 'عيون كبيرة وفرو منكوش: بتحس بالحاجات من جوّه' },
-  'N-': { rgb: [0.62, 0.95, 0.62], acc: 'leaf', en: 'a calm green sprout: you stay steady', ar: 'ورقة خضرا رايقة: إنت ثابت' },
+  'N-': { rgb: [0.62, 0.95, 0.62], acc: 'leaf', en: 'a calm green sprout: you stay steady', ar: 'ورقة خضرا رايقة: إنت ثابت' , enPlain: 'calm green light: you stay steady', arPlain: 'نور أخضر رايق: إنت ثابت' },
 };
 
 function poles(s) {
@@ -122,8 +122,13 @@ export function restFor(s) {
 
 /** One line on why their Halo looks like this (its two strongest traits). */
 export function lookWhy(s, lang) {
+  const { acc } = lookFor(s);
+  const say = (p) => {
+    const pole = POLES[p.key];
+    return pole.acc && pole.acc !== acc ? pole[`${lang}Plain`] : pole[lang];
+  };
   const [p1, p2] = poles(s);
-  return `${POLES[p1.key][lang]} · ${POLES[p2.key][lang]}`;
+  return `${say(p1)} · ${say(p2)}`;
 }
 
 export function mountQuest(root, { endpoint, halo, say }) {
