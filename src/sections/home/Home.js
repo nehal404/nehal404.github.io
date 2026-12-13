@@ -17,7 +17,7 @@ export function mount(container) {
       </h1>
       <p class="home-tagline">${hero.tagline}</p>
       <div class="home-actions">
-        <a class="btn btn-primary" href="#chatbot" data-action="agent">Talk to my agent</a>
+        <a class="btn btn-primary" href="#chatbot" data-action="agent">Talk to Halo</a>
         <a class="btn btn-ghost" href="mailto:${SITE.socials.email}">Get in touch</a>
       </div>
       <div class="home-footer">

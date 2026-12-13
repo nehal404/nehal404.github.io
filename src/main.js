@@ -16,11 +16,18 @@ const SECTIONS = [
   { id: 'journey', label: 'Journey', module: Journey },
   { id: 'skills', label: 'Skills', module: Skills },
   { id: 'awards', label: 'Awards', module: Awards },
-  { id: 'chatbot', label: 'Chatbot', module: Chatbot },
+  { id: 'chatbot', label: 'Halo', module: Chatbot },
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
   window.portfolioApp = new App(SECTIONS);
   window.particleStage = createStage();
   window.haloGuide = createHaloCompanion(window.portfolioApp);
+
+  // The Halo loading screen (index.html) leaves once the fonts, and so the name, are ready.
+  const loader = document.getElementById('halo-loader');
+  (document.fonts?.ready || Promise.resolve()).then(() => {
+    loader?.classList.add('is-done');
+    setTimeout(() => loader?.remove(), 700);
+  });
 });

@@ -1,8 +1,9 @@
 /**
  * Halo as a guide that follows the visitor around the site.
  *
- * A small Halo floats in the bottom-right corner on every section between the hero and the
- * chat (where the big Halo lives). It:
+ * A small Halo floats in the bottom-right corner on every section up to the chat (where the
+ * big Halo lives). On the first visit it is born from the hero's light: a stream of the
+ * name's particles peels off and gathers into it. It:
  *  - says one line the first time each section comes into view,
  *  - reacts when a case study is opened ("Drag the box onto the strawberry…"),
  *  - offers a 60-second guided tour: it scrolls the page itself, opens the best case
@@ -118,6 +119,8 @@ export function createHaloCompanion(app) {
   let greeted = false;
   let tour = null; // { step, timer, paused }
   let tourScrolling = false;
+  let born = reduced || sessionStorage.getItem('halo-born') === '1';
+  let birthing = false;
   const toured = () => store.get('halo-toured') === '1';
 
   // ---- bubble -----------------------------------------------------------------------
@@ -358,7 +361,7 @@ export function createHaloCompanion(app) {
       if (toured()) {
         say('Welcome back! Boop me if you want anything.', { ms: 5000, mood: 'happy' });
       } else {
-        say('Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', {
+        say(section === 'home' ? 'Ta-da! I’m Halo, made of Nehal’s light. Want a 60-second tour of her best work?' : 'Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', {
           ms: 14000,
           mood: 'happy',
           buttons: [
@@ -378,8 +381,13 @@ export function createHaloCompanion(app) {
   let ticking = false;
   function update() {
     ticking = false;
-    const want = !dismissed && (tour ? !inChat() : !inHero() && !inChat());
+    if (!born && !birthing && !dismissed) {
+      // Reloaded halfway down the page: the name isn't on screen, so just appear.
+      if (!inHero()) born = true;
+    }
+    const want = !dismissed && born && !inChat();
     setVisible(want);
+    root.classList.toggle('is-hero', inHero()); // sit above the hero's footer line
     const id = currentSection();
     if (id !== section) {
       section = id;
@@ -395,6 +403,143 @@ export function createHaloCompanion(app) {
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   setTimeout(update, 600);
+
+  // ---- born from the hero's light ---------------------------------------------------
+  // Once the name has formed, a stream of its particles peels off, arcs down to the corner
+  // and gathers into a ball of light that becomes Halo.
+  function birth() {
+    if (born || birthing || dismissed) return;
+    if (!inHero()) {
+      born = true;
+      return update();
+    }
+    birthing = true;
+    const target = root.getBoundingClientRect();
+    const tx = target.left + target.width / 2;
+    const ty = target.top + target.height / 2;
+
+    // Sources: the live particles of the name, else points scattered over where it sits.
+    const starts = [];
+    const field = window.particleStage;
+    const slot = document.querySelector('#home-section .name-slot')?.getBoundingClientRect();
+    if (field?.pos && slot) {
+      const { pos, count } = field;
+      const sy = window.scrollY;
+      const idx = [];
+      for (let i = 0; i < count; i++) {
+        const x = pos[i * 3];
+        const y = pos[i * 3 + 1] - sy;
+        if (pos[i * 3 + 2] > 0.25 && x > slot.left && x < slot.right && y > slot.top && y < slot.bottom) idx.push(i);
+      }
+      for (let k = 0; k < 340 && idx.length; k++) {
+        const i = idx.splice(Math.floor(Math.random() * idx.length), 1)[0];
+        starts.push([pos[i * 3], pos[i * 3 + 1] - sy]);
+      }
+    }
+    if (starts.length < 80 && slot) {
+      for (let k = starts.length; k < 300; k++) {
+        starts.push([slot.left + Math.random() * slot.width, slot.top + Math.random() * slot.height]);
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'halo-birth';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = innerWidth * dpr;
+    canvas.height = innerHeight * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // Each mote flies on a curved path, the rightmost ones leaving first.
+    const maxX = Math.max(...starts.map((p) => p[0]));
+    const motes = starts.map(([x, y]) => {
+      const lead = (maxX - x) / Math.max(1, innerWidth);
+      return {
+        x0: x,
+        y0: y,
+        cx: x + (tx - x) * (0.2 + Math.random() * 0.4) + (Math.random() - 0.5) * 220,
+        cy: Math.min(y, ty) - 60 - Math.random() * 160,
+        delay: lead * 900 + Math.random() * 420,
+        dur: 1100 + Math.random() * 600,
+        size: 0.8 + Math.random() * 1.4,
+        px: x,
+        py: y,
+      };
+    });
+    const total = motes.length;
+    const t0 = performance.now();
+    let arrived = 0;
+
+    const frame = (now) => {
+      const t = now - t0;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      ctx.globalCompositeOperation = 'lighter';
+      arrived = 0;
+      for (const m of motes) {
+        const k = Math.min(1, Math.max(0, (t - m.delay) / m.dur));
+        if (k >= 1) {
+          arrived++;
+          continue;
+        }
+        if (k <= 0) continue;
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // ease in-out
+        const u = 1 - e;
+        const x = u * u * m.x0 + 2 * u * e * m.cx + e * e * tx;
+        const y = u * u * m.y0 + 2 * u * e * m.cy + e * e * ty;
+        ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - k * 0.4)})`;
+        ctx.lineWidth = m.size;
+        ctx.beginPath();
+        ctx.moveTo(m.px, m.py);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath();
+        ctx.arc(x, y, m.size, 0, Math.PI * 2);
+        ctx.fill();
+        m.px = x;
+        m.py = y;
+      }
+      // the gathering ball of light
+      const g = arrived / total;
+      if (g > 0) {
+        const r = 8 + g * target.width * 0.32;
+        const grad = ctx.createRadialGradient(tx, ty, 0, tx, ty, r * 1.8);
+        grad.addColorStop(0, `rgba(255,255,255,${0.35 + g * 0.6})`);
+        grad.addColorStop(0.45, `rgba(255,255,255,${0.15 + g * 0.3})`);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(tx, ty, r * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (arrived < total && t < 4200) requestAnimationFrame(frame);
+      else hatch();
+    };
+    requestAnimationFrame(frame);
+
+    function hatch() {
+      born = true;
+      birthing = false;
+      sessionStorage.setItem('halo-born', '1');
+      root.classList.add('is-hatching');
+      update();
+      halo.setState('surprised', { holdMs: 900 });
+      canvas.style.transition = 'opacity 0.6s ease';
+      canvas.style.opacity = '0';
+      setTimeout(() => {
+        canvas.remove();
+        root.classList.remove('is-hatching');
+      }, 700);
+    }
+  }
+
+  if (!born) {
+    const ready = document.fonts?.ready || Promise.resolve();
+    // after the name has flown in and settled
+    ready.then(() => setTimeout(birth, 3200));
+  }
 
   // A case study opened by hand.
   const onProjectClick = (e) => {
@@ -441,6 +586,7 @@ export function createHaloCompanion(app) {
 
   return {
     startTour,
+    birth,
     destroy() {
       endTour(false, true);
       halo.destroy();
