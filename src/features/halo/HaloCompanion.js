@@ -1,0 +1,457 @@
+/**
+ * Halo as a guide that follows the visitor around the site.
+ *
+ * A small Halo floats in the bottom-right corner on every section between the hero and the
+ * chat (where the big Halo lives). It:
+ *  - says one line the first time each section comes into view,
+ *  - reacts when a case study is opened ("Drag the box onto the strawberry…"),
+ *  - offers a 60-second guided tour: it scrolls the page itself, opens the best case
+ *    studies and narrates each stop, with Next / Stop and a progress bar; scrolling by hand
+ *    pauses it, and a boop resumes,
+ *  - opens a small menu when booped (tour, ask Halo, interview me, hide),
+ *  - keeps its personality: petting, stretching its fur, making it dizzy.
+ *
+ * createHaloCompanion(app) → { destroy }
+ */
+import './halo-companion.css';
+import { createHaloAvatar } from './HaloAvatar.js';
+
+const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// First time each section is seen.
+const INTROS = {
+  about: { line: 'That’s Nehal. Nine awards, 451K records processed, and a lot of automations.', mood: 'happy' },
+  projects: { line: 'Every project here has a live demo. Open one and play!', mood: 'curious' },
+  journey: { line: 'Scroll slowly: the light follows her path from the lab to automation.', mood: 'curious' },
+  skills: { line: 'Click any light on the lake to see which projects used that tool.', mood: 'curious' },
+  awards: { line: 'Psst. She presented Oxygreen to Egypt’s Prime Minister.', mood: 'surprised' },
+};
+
+// When a case study is opened by hand.
+const ON_PROJECT = {
+  'AI Automation': 'Her day job! Run the demo and watch a workflow go step by step.',
+  'This portfolio': 'Meta! Type a word into the demo and it turns into particles.',
+  'AI Recruitment Automation': 'Score the candidates yourself. Then let me interview you in the chat!',
+  RoboDoc: 'RoboDoc saw 430K medical images. Try making a few of them in the demo.',
+  'Orion AI': 'Drag the box onto the strawberry. Can you beat 92%?',
+  PolliBotics: 'Watch the robot plan its route. It’s 38% shorter than the naive one.',
+  Oxygreen: 'Add Oxygreen units and watch the CO2 drop. It breathes!',
+  'MNN-Slicer': 'Pick a shape and watch it get sliced and printed.',
+  'Smart Collar': 'Make the cow sick. The collar notices. Don’t worry, she’s fictional.',
+};
+
+const TOUR = [
+  { section: 'about', line: 'This is Nehal: an AI Automation Engineer who started out in biotech labs.' },
+  {
+    section: 'projects',
+    project: 'AI Automation',
+    line: 'Her current work: automations and AI agents that take whole processes off people’s hands.',
+  },
+  {
+    section: 'projects',
+    project: 'AI Recruitment Automation',
+    line: 'A hiring platform she built: it reads CVs, scores them with an explainable formula and interviews candidates.',
+  },
+  {
+    section: 'projects',
+    project: 'RoboDoc',
+    line: 'RoboDoc, her AI diagnostic platform: 430K medical images and a string of first places.',
+  },
+  { section: 'journey', line: 'Her path: MSA & Greenwich, an AI diploma at Zewail City, now a master’s at AUC.' },
+  { section: 'skills', line: '39 tools, from n8n and LangChain to YOLOv8. Each light links to where she used it.' },
+  {
+    section: 'awards',
+    line: '12 awards and stages, 500K EGP in funding, and a pitch to Egypt’s Prime Minister.',
+  },
+];
+
+export function createHaloCompanion(app) {
+  const root = document.createElement('aside');
+  root.className = 'halo-pal';
+  root.setAttribute('aria-label', 'Halo, your guide');
+  root.innerHTML = `
+    <div class="halo-pal-bubble" role="status" aria-live="polite">
+      <p class="halo-pal-step label"></p>
+      <p class="halo-pal-text"></p>
+      <div class="halo-pal-actions"></div>
+      <span class="halo-pal-progress" aria-hidden="true"></span>
+    </div>
+    <div class="halo-pal-avatar" aria-hidden="true"></div>
+    <button type="button" class="halo-pal-key">Talk to Halo</button>
+  `;
+  document.body.appendChild(root);
+
+  const bubble = root.querySelector('.halo-pal-bubble');
+  const stepEl = root.querySelector('.halo-pal-step');
+  const text = root.querySelector('.halo-pal-text');
+  const actions = root.querySelector('.halo-pal-actions');
+  const progress = root.querySelector('.halo-pal-progress');
+  const halo = createHaloAvatar(root.querySelector('.halo-pal-avatar'), { strands: 520 });
+
+  const store = {
+    get: (k) => {
+      try {
+        return localStorage.getItem(k);
+      } catch {
+        return null;
+      }
+    },
+    set: (k, v) => {
+      try {
+        localStorage.setItem(k, v);
+      } catch {
+        /* private mode */
+      }
+    },
+  };
+
+  let visible = false;
+  let dismissed = sessionStorage.getItem('halo-pal') === 'off';
+  let section = '';
+  const seen = new Set();
+  let typing = 0;
+  let hideTimer = 0;
+  let idleTimer = 0;
+  let lastProjectLine = 0;
+  let greeted = false;
+  let tour = null; // { step, timer, paused }
+  let tourScrolling = false;
+  const toured = () => store.get('halo-toured') === '1';
+
+  // ---- bubble -----------------------------------------------------------------------
+  function say(line, { ms = 6000, buttons = [], mood, step = '', duration = 0 } = {}) {
+    clearTimeout(hideTimer);
+    clearInterval(typing);
+    stepEl.textContent = step;
+    stepEl.hidden = !step;
+    actions.replaceChildren(
+      ...buttons.map((b) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'halo-pal-btn' + (b.quiet ? ' is-quiet' : '');
+        el.textContent = b.label;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!b.keep) hide();
+          b.run();
+        });
+        return el;
+      }),
+    );
+    // a bar that drains while the tour waits on this stop
+    progress.style.transition = 'none';
+    progress.style.transform = 'scaleX(1)';
+    progress.hidden = !duration;
+    if (duration) {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          progress.style.transition = `transform ${duration}ms linear`;
+          progress.style.transform = 'scaleX(0)';
+        }),
+      );
+    }
+    // size the bubble for the whole line first, so it doesn't grow while typing
+    bubble.style.width = '';
+    text.textContent = line;
+    bubble.style.width = `${bubble.offsetWidth + 1}px`;
+    bubble.classList.add('is-on');
+    if (mood) halo.setState(mood, { holdMs: 1800 });
+    if (reduced) text.textContent = line;
+    else {
+      let i = 0;
+      text.textContent = '';
+      typing = setInterval(() => {
+        i += 2;
+        text.textContent = line.slice(0, i);
+        if (i % 4 === 0) halo.speak();
+        if (i >= line.length) clearInterval(typing);
+      }, 26);
+    }
+    if (ms) hideTimer = setTimeout(hide, ms + line.length * 22);
+  }
+  function hide() {
+    clearTimeout(hideTimer);
+    clearInterval(typing);
+    bubble.classList.remove('is-on');
+  }
+
+  // ---- menu -------------------------------------------------------------------------
+  function menu() {
+    if (tour?.paused) {
+      say('Pick up where we left off?', {
+        ms: 9000,
+        mood: 'curious',
+        buttons: [
+          { label: 'Resume tour', run: () => resumeTour() },
+          { label: 'End it', quiet: true, run: () => endTour(false) },
+        ],
+      });
+      return;
+    }
+    say(pick(['Hi! What can I do for you?', 'You rang?', 'Hello hello!']), {
+      ms: 10000,
+      mood: 'happy',
+      buttons: [
+        { label: toured() ? 'Tour again' : '60-second tour', run: () => startTour() },
+        { label: 'Ask me something', run: () => goChat() },
+        { label: 'Interview me', run: () => goInterview() },
+        { label: 'Hide', quiet: true, run: () => dismiss() },
+      ],
+    });
+  }
+
+  function goChat(prefill = '') {
+    app.scrollToSection('chatbot', () => {
+      const input = document.querySelector('#chatbot-section textarea, #chatbot-section input[type="text"]');
+      if (!input) return;
+      if (prefill) input.value = prefill;
+      input.focus({ preventScroll: true });
+    });
+  }
+  function goInterview() {
+    if (location.hash === '#interview') history.replaceState(null, '', location.pathname + location.search);
+    location.hash = 'interview';
+  }
+  function dismiss() {
+    dismissed = true;
+    sessionStorage.setItem('halo-pal', 'off');
+    setVisible(false);
+  }
+
+  // ---- tour -------------------------------------------------------------------------
+  function startTour() {
+    endTour(false, true);
+    tour = { step: 0, timer: 0, paused: false };
+    root.classList.add('is-touring');
+    runStep();
+  }
+
+  async function runStep() {
+    if (!tour) return;
+    clearTimeout(tour.timer);
+    const i = tour.step;
+    if (i >= TOUR.length) return finishTour();
+    const stop = TOUR[i];
+    hide();
+    halo.setState('thinking', { holdMs: 900 });
+
+    tourScrolling = true;
+    await new Promise((done) => {
+      if (stop.project) {
+        // open the case study; the projects section scrolls it into view itself
+        const go = () => {
+          window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { title: stop.project } }));
+          setTimeout(done, 900);
+        };
+        if (section === 'projects') go();
+        else app.scrollToSection('projects', go);
+      } else app.scrollToSection(stop.section, () => setTimeout(done, 250));
+      setTimeout(done, 2600); // never hang on a scroll that didn't report back
+    });
+    tourScrolling = false;
+    if (!tour || tour.step !== i || tour.paused) return;
+
+    const duration = Math.max(5200, stop.line.length * 62);
+    const last = i === TOUR.length - 1;
+    say(stop.line, {
+      ms: 0,
+      mood: i === 0 ? 'happy' : pick(['happy', 'curious', 'speaking']),
+      step: `Tour · ${i + 1}/${TOUR.length}`,
+      duration,
+      buttons: [
+        { label: last ? 'Finish' : 'Next', keep: true, run: () => next() },
+        { label: 'Stop', quiet: true, run: () => endTour(true) },
+      ],
+    });
+    tour.timer = setTimeout(next, duration);
+  }
+  function next() {
+    if (!tour) return;
+    tour.step++;
+    runStep();
+  }
+  function pauseTour() {
+    if (!tour || tour.paused) return;
+    clearTimeout(tour.timer);
+    tour.paused = true;
+    root.classList.remove('is-touring');
+    say('Okay, you drive! Boop me to pick the tour back up.', { ms: 5200, mood: 'shy' });
+  }
+  function resumeTour() {
+    if (!tour) return startTour();
+    tour.paused = false;
+    root.classList.add('is-touring');
+    runStep();
+  }
+  function endTour(spoken, silent = false) {
+    if (tour) clearTimeout(tour.timer);
+    tour = null;
+    root.classList.remove('is-touring');
+    if (spoken) say('No problem. I’m right here if you need me.', { ms: 4000, mood: 'shy' });
+    else if (!silent) hide();
+  }
+  function finishTour() {
+    store.set('halo-toured', '1');
+    tour = null;
+    root.classList.remove('is-touring');
+    halo.setState('happy', { holdMs: 2600 });
+    say('That’s the tour! Want to see how she fits your role, or let me interview you?', {
+      ms: 16000,
+      mood: 'happy',
+      buttons: [
+        { label: 'Check a role', run: () => goChat('Is Nehal a fit for this role? ') },
+        { label: 'Interview me', run: () => goInterview() },
+        { label: 'Keep exploring', quiet: true, run: () => {} },
+      ],
+    });
+  }
+
+  // A hand on the wheel or the screen pauses the tour (not the tour's own scrolling).
+  const onManualScroll = () => {
+    if (tour && !tour.paused && !tourScrolling) pauseTour();
+  };
+  window.addEventListener('wheel', onManualScroll, { passive: true });
+  window.addEventListener('touchmove', onManualScroll, { passive: true });
+
+  // ---- where are we? --------------------------------------------------------------------
+  const ids = ['home', 'about', 'projects', 'journey', 'skills', 'awards', 'chatbot'];
+  function currentSection() {
+    const mid = window.innerHeight / 2;
+    for (const id of ids) {
+      const r = document.getElementById(`${id}-section`)?.getBoundingClientRect();
+      if (r && r.top <= mid && r.bottom >= mid) return id;
+    }
+    return section;
+  }
+  function inHero() {
+    const r = document.getElementById('home-section')?.getBoundingClientRect();
+    return !!r && r.bottom > window.innerHeight * 0.35;
+  }
+  function inChat() {
+    const r = document.getElementById('chatbot-section')?.getBoundingClientRect();
+    return !!r && r.top < window.innerHeight * 0.55;
+  }
+
+  function setVisible(on) {
+    if (on === visible) return;
+    visible = on;
+    root.classList.toggle('is-on', on);
+    if (on) {
+      halo.start();
+      armIdle();
+      // the section may have changed while it was hidden: greet / introduce it now
+      setTimeout(() => visible && onSection(section), 700);
+    } else {
+      halo.stop();
+      hide();
+      clearTimeout(idleTimer);
+    }
+  }
+
+  function onSection(id) {
+    if (!visible || tour) return;
+    if (!greeted) {
+      greeted = true;
+      seen.add(id);
+      if (toured()) {
+        say('Welcome back! Boop me if you want anything.', { ms: 5000, mood: 'happy' });
+      } else {
+        say('Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', {
+          ms: 14000,
+          mood: 'happy',
+          buttons: [
+            { label: 'Show me', run: () => startTour() },
+            { label: 'I’ll explore', quiet: true, run: () => say('Have fun! Boop me anytime.', { ms: 3000, mood: 'shy' }) },
+          ],
+        });
+      }
+      return;
+    }
+    if (seen.has(id) || !INTROS[id]) return;
+    seen.add(id);
+    if (bubble.classList.contains('is-on') && actions.childElementCount) return; // don't talk over a question
+    say(INTROS[id].line, { mood: INTROS[id].mood });
+  }
+
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const want = !dismissed && (tour ? !inChat() : !inHero() && !inChat());
+    setVisible(want);
+    const id = currentSection();
+    if (id !== section) {
+      section = id;
+      onSection(id);
+    }
+  }
+  const onScroll = () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  setTimeout(update, 600);
+
+  // A case study opened by hand.
+  const onProjectClick = (e) => {
+    const row = e.target.closest?.('.work-row');
+    if (!row || tour || !visible) return;
+    setTimeout(() => {
+      if (row.getAttribute('aria-expanded') !== 'true') return;
+      const title = row.querySelector('.work-name')?.textContent.trim();
+      const line = ON_PROJECT[title];
+      if (!line || performance.now() - lastProjectLine < 15000) return;
+      lastProjectLine = performance.now();
+      say(line, { mood: 'curious' });
+    }, 700);
+  };
+  document.addEventListener('click', onProjectClick);
+
+  // One nudge if they've been quiet for a while and never took the tour.
+  function armIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (!visible || tour || toured() || bubble.classList.contains('is-on')) return armIdle();
+      say('Still exploring? I can show you the highlights in 60 seconds.', {
+        ms: 9000,
+        mood: 'curious',
+        buttons: [{ label: 'Show me', run: () => startTour() }],
+      });
+    }, 45000);
+  }
+  const onActivity = () => visible && armIdle();
+  window.addEventListener('pointerdown', onActivity, { passive: true });
+
+  // ---- personality ------------------------------------------------------------------
+  halo.on('boop', menu);
+  halo.on('doubleboop', () => say('Boop boop! Hi!', { ms: 2600, mood: 'happy' }));
+  halo.on('pet', () => say(pick(['Mmm, nice.', 'Purr… I mean, hello.', 'More of that, please.']), { ms: 2600, mood: 'happy' }));
+  halo.on('hug', () => say('Aww. Hi to you too.', { ms: 2800, mood: 'shy' }));
+  halo.on('stretch', (level) => {
+    if (level >= 0.66) say('Hey! Not the fur!', { ms: 2600, mood: 'angry' });
+    else if (level >= 0.33) say('Careful…', { ms: 2000, mood: 'error' });
+  });
+  halo.on('snap', () => say('OW. Rude.', { ms: 3000, mood: 'angry' }));
+  halo.on('spin', () => say('Whoa… dizzy…', { ms: 3000, mood: 'dizzy' }));
+  root.querySelector('.halo-pal-key').addEventListener('click', menu);
+
+  return {
+    startTour,
+    destroy() {
+      endTour(false, true);
+      halo.destroy();
+      clearTimeout(idleTimer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('wheel', onManualScroll);
+      window.removeEventListener('touchmove', onManualScroll);
+      window.removeEventListener('pointerdown', onActivity);
+      document.removeEventListener('click', onProjectClick);
+      root.remove();
+    },
+  };
+}
