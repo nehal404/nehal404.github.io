@@ -1,42 +1,158 @@
-// Projects carousel content. Each card needs: image, title, desc, and either
-// `video` (opens the in-page player) or `links` (external buttons).
-// Images live in public/images/projects (WebP, max 800px wide).
+// Selected work, shown as an index of case studies (click a row to open it).
+// Every fact and number here comes from the CV / chatbot knowledge base; keep them in sync.
+//
+// Fields
+//   title, kind (short category), summary (one line)
+//   media: { image, alt } — shown in the hover preview and inside the case study
+//   video  (optional) — MP4 opened in the in-page player
+//   problem (one or two sentences), built (bullets), results ([{ value, label }])
+//   stack (tags), links ([{ label, href }])
+// Images live in public/images/projects (WebP ≤800px wide, or SVG).
 
 export const PROJECTS = [
   {
-    image: '/images/projects/robodoc.webp',
+    title: 'AI Recruitment Automation',
+    kind: 'Automation',
+    summary: 'An automated hiring workflow that reads, scores and ranks applicants for HR.',
+    media: { image: '/images/projects/recruitment.svg', alt: 'Recruitment pipeline: resumes, parsing, matching, ranking, shortlist' },
+    problem:
+      'HR at Saudi German Health screened applicant batches by hand against dozens of roles, which made shortlisting slow and inconsistent.',
+    built: [
+      'An AI-automated recruitment workflow for the HR department that processes applicant batches end to end.',
+      'A smart matching engine that scores and ranks every candidate against 72 standardized job descriptions.',
+      'A dataset of 2,483 real-world resumes, scraped and curated from recruitment platforms.',
+      'Alongside it: cleaned and visualized healthcare claims data from 7 regional files.',
+    ],
+    results: [
+      { value: '72', label: 'Job descriptions matched' },
+      { value: '2,483', label: 'Resumes curated' },
+      { value: '451K', label: 'Claims records cleaned' },
+    ],
+    stack: ['Python', 'LLMs', 'Matching engine', 'Web scraping', 'Data visualization'],
+    links: [],
+  },
+  {
     title: 'RoboDoc',
-    desc: 'AI diagnostic tool series across desktop and mobile.',
-    links: [{ label: 'GitHub', href: 'https://github.com/nehal404/robodoc' }],
+    kind: 'Medical AI',
+    summary: 'An AI diagnostic platform, from a desktop app to mobile to a surgical model.',
+    media: { image: '/images/projects/robodoc.webp', alt: 'RoboDoc device and the body areas it examines' },
+    problem:
+      'Early diagnosis depends on specialists who are not always available; RoboDoc puts a first AI opinion in a clinic or at home.',
+    built: [
+      'A multi-class deep learning model trained on 430K medical images across 155 disease categories.',
+      'Data augmentation and active learning to handle heavy class imbalance.',
+      '7 versions: desktop app, Flutter mobile app, and RoboDoc-S, a surgical model based on SAM.',
+    ],
+    results: [
+      { value: '95%', label: 'Diagnostic performance' },
+      { value: '500K', label: 'EGP in funding' },
+      { value: '1st', label: 'Smart Industry Hackathon 5.0' },
+    ],
+    stack: ['Python', 'TensorFlow', 'PyTorch', 'OpenCV', 'Flutter'],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/nehal404/robodoc' },
+      { label: 'Watch on YouTube', href: 'https://youtube.com/shorts/e6S4z3D4dYY' },
+    ],
   },
   {
-    image: '/images/projects/pollibotics.webp',
-    title: 'Pollibotics',
-    desc: 'AI robotic pollinator for vertical farms; increased yield.',
-    video: '/videos/pollibotics.mp4',
-  },
-  {
-    image: '/images/projects/orion.webp',
     title: 'Orion AI',
-    desc: 'Intelligent system for predictive insights and automation.',
+    kind: 'Computer vision',
+    summary: 'Strawberry health monitoring running on a real factory production line.',
+    media: { image: '/images/projects/orion.webp', alt: 'Strawberries with ripeness detection boxes' },
     video: '/videos/orion.mp4',
+    problem:
+      'A production line needed to check strawberry health as fruit moved past, and no public dataset matched its conditions.',
+    built: [
+      'Collected and labeled real production data on site.',
+      'Trained a YOLOv8 segmentation model and deployed it at the edge on the line.',
+    ],
+    results: [{ value: '92%', label: 'IoU, in production' }],
+    stack: ['YOLOv8-seg', 'Python', 'OpenCV', 'Data labeling', 'Edge deployment'],
+    links: [],
   },
   {
-    image: '/images/projects/mnn-slicer.webp',
-    title: 'MNN Slicer',
-    desc: 'Custom G-code-free slicer; reduced bioprinting time by 80%.',
+    title: 'PolliBotics',
+    kind: 'Agri-robotics',
+    summary: 'A robotic pollinator for vertical farms, taken from lab prototype to startup.',
+    media: { image: '/images/projects/pollibotics.webp', alt: 'Robotic arm pollinating flowers' },
+    video: '/videos/pollibotics.mp4',
+    problem: 'Vertical farms have no bees: flowers have to be pollinated by hand, which caps yield.',
+    built: [
+      'An AI-guided robotic pollinator, started as lab research and spun out into a startup.',
+      'YOLOv8 models trained and optimized on 50K+ images for flower and plant-health detection.',
+    ],
+    results: [
+      { value: '+30%', label: 'Yield' },
+      { value: '50K+', label: 'Training images' },
+      { value: 'LEAP', label: 'Semi-finalist, 2025' },
+    ],
+    stack: ['YOLOv8', 'Python', 'Robotics', 'Computer vision'],
+    links: [],
+  },
+  {
+    title: 'Oxygreen',
+    kind: 'Climate hardware',
+    summary: 'An algae-based air purifier, presented to Egypt’s Prime Minister.',
+    media: { image: '/images/projects/oxygreen.webp', alt: 'Oxygreen air purifier prototype' },
+    video: '/videos/oxygreen.mp4',
+    problem: 'Indoor CO2 builds up fast in closed rooms; Oxygreen uses algae to pull it back down.',
+    built: [
+      'Led it end to end: system design, 3D modeling and printing, programming, hardware integration and pitching.',
+      'Designed and assembled 2 working prototypes, plus the 3D animations and marketing material.',
+    ],
+    results: [
+      { value: '−60%', label: 'CO2 in 12 hours' },
+      { value: '1st', label: 'Sustainability, UGRF' },
+    ],
+    stack: ['Hardware integration', 'Programming', 'Blender', '3D printing'],
+    links: [],
+  },
+  {
+    title: 'MNN-Slicer',
+    kind: 'Bioprinting software',
+    summary: 'An open-source, G-code-free slicer for bioprinters.',
+    media: { image: '/images/projects/mnn-slicer.webp', alt: 'MNN-Slicer interface' },
+    problem: 'General-purpose slicers waste time on bioprinting jobs they were never designed for.',
+    built: [
+      'Led a team of 3 on the technical development of a Python slicer that drives the printer without G-code.',
+      'Ran a hands-on bioprinter assembly workshop at Istanbul Gelişim University.',
+    ],
+    results: [
+      { value: '−80%', label: 'Printing time' },
+      { value: '3rd', label: 'Dubai Food Safety Conf.' },
+    ],
+    stack: ['Python', 'G-code-free slicing', 'Bioprinting'],
     links: [{ label: 'GitHub', href: 'https://github.com/Ahmed-EGomaa/MNN-Slicer' }],
   },
   {
-    image: '/images/projects/oxygreen.webp',
-    title: 'Oxygreen',
-    desc: 'Algae-based CO2 reduction system.',
-    video: '/videos/oxygreen.mp4',
+    title: 'Smart Collar',
+    kind: 'IoT',
+    summary: 'A collar that monitors cow health and location in real time.',
+    media: null,
+    problem: 'Farmers notice a sick animal late; continuous monitoring catches it early.',
+    built: [
+      'An IoT collar with GPS tracking, motion sensors and vital-sign monitoring.',
+      'A ResNet model that classifies the cow’s health from the sensor data, sent over Wi-Fi in real time.',
+    ],
+    results: [
+      { value: '93%', label: 'Validation accuracy' },
+      { value: '90%', label: 'Wi-Fi delivery rate' },
+    ],
+    stack: ['Python', 'ResNet', 'TensorFlow', 'ESP32', 'Arduino'],
+    links: [],
   },
   {
-    image: '/images/projects/portfolio.webp',
-    title: 'This Portfolio',
-    desc: 'Interactive, performance-optimized site with AI chatbot.',
-    links: [{ label: 'Visit site', href: 'https://nehalalaa.com/' }],
+    title: 'This portfolio',
+    kind: 'Web',
+    summary: 'The site you are on: a particle engine, and an AI assistant that knows my work.',
+    media: { image: '/images/projects/portfolio.webp', alt: 'The portfolio hero' },
+    problem: 'A CV can’t show how I build, so the site itself is a working sample.',
+    built: [
+      'A WebGL particle engine, ported from a Spline scene, that changes form as you scroll.',
+      'An AI assistant on a serverless API (Vercel + Groq) that answers questions about my work.',
+    ],
+    results: [{ value: '~1ms', label: 'Physics per frame' }],
+    stack: ['JavaScript', 'WebGL', 'GSAP', 'Vite', 'Vercel'],
+    links: [{ label: 'GitHub', href: 'https://github.com/nehal404/nehal404.github.io' }],
   },
 ];
