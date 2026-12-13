@@ -50,7 +50,7 @@ src/
     projects.js          Selected work: one entry per case study (problem, built, results, stack, links)
     journey.js           Experience + education timeline (most recent first; type work/study/research)
     awards.js            Recognition: awards by year (+ header stats); `project` links to a case study
-    skills.js            Toolkit: tools grouped by purpose, each with the projects it was used in
+    skills.js            Toolkit (the Skill Lake): tools by purpose, each with the projects it was used in
   sections/<name>/       One folder per section: <Name>.js (markup + behaviour) + <name>.css
     home/  about/  projects/  journey/  skills/  awards/  chatbot/
   shared/
