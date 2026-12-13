@@ -200,9 +200,20 @@ export function createHaloCompanion(app) {
         { label: toured() ? 'Tour again' : '60-second tour', run: () => startTour() },
         { label: 'Ask me something', run: () => goChat() },
         { label: 'Interview me', run: () => goInterview() },
+        { label: 'One-page summary', run: () => onePager() },
+        { label: 'Halo stickers', run: () => stickers() },
         { label: 'Hide', quiet: true, run: () => dismiss() },
       ],
     });
+  }
+
+  // Loaded on demand: most visitors never open them.
+  function onePager(jd = '') {
+    import('./onePager.js').then((m) => m.openOnePager({ jd }));
+  }
+  function stickers() {
+    say('Say cheese! Drawing myself in eight moods…', { ms: 2600, mood: 'happy' });
+    import('./haloStickers.js').then((m) => m.openStickerPack());
   }
 
   function goChat(prefill = '') {
@@ -358,7 +369,16 @@ export function createHaloCompanion(app) {
     if (!greeted) {
       greeted = true;
       seen.add(id);
-      if (toured()) {
+      if (lateNight) {
+        say('Up late? Me too. *yawn* Want the 60-second tour of Nehal’s work?', {
+          ms: 14000,
+          mood: 'sleepy',
+          buttons: [
+            { label: 'Show me', run: () => startTour() },
+            { label: 'I’ll explore', quiet: true, run: () => say('Have fun! Boop me anytime.', { ms: 3000, mood: 'shy' }) },
+          ],
+        });
+      } else if (toured()) {
         say('Welcome back! Boop me if you want anything.', { ms: 5000, mood: 'happy' });
       } else {
         say(section === 'home' ? 'Ta-da! I’m Halo, made of Nehal’s light. Want a 60-second tour of her best work?' : 'Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', {
@@ -542,12 +562,29 @@ export function createHaloCompanion(app) {
   }
 
   // A case study opened by hand.
+  const opened = new Map(); // case study title → when it was opened
+  let fastLaneOffered = false;
   const onProjectClick = (e) => {
     const row = e.target.closest?.('.work-row');
     if (!row || tour || !visible) return;
     setTimeout(() => {
       if (row.getAttribute('aria-expanded') !== 'true') return;
       const title = row.querySelector('.work-name')?.textContent.trim();
+      // Recruiter fast lane: three case studies opened within three minutes.
+      opened.set(title, performance.now());
+      const recent = [...opened.values()].filter((t) => performance.now() - t < 180000).length;
+      if (recent >= 3 && !fastLaneOffered) {
+        fastLaneOffered = true;
+        say('Evaluating Nehal? I can put her on one page for you, tailored to your role if you like.', {
+          ms: 14000,
+          mood: 'curious',
+          buttons: [
+            { label: 'One-page summary', run: () => onePager() },
+            { label: 'Not now', quiet: true, run: () => {} },
+          ],
+        });
+        return;
+      }
       const line = ON_PROJECT[title];
       if (!line || performance.now() - lastProjectLine < 15000) return;
       lastProjectLine = performance.now();
@@ -571,6 +608,167 @@ export function createHaloCompanion(app) {
   const onActivity = () => visible && armIdle();
   window.addEventListener('pointerdown', onActivity, { passive: true });
 
+  // ---- reacting to where the visitor is ------------------------------------------------
+  const hour = new Date().getHours();
+  const lateNight = hour >= 23 || hour < 5;
+  let lastHoverLine = 0;
+  const lineOk = (gap = 20000) =>
+    visible && !tour && !bubble.classList.contains('is-on') && performance.now() - lastHoverLine > gap;
+  const nod = () => {
+    avatarEl.classList.remove('is-nod');
+    void avatarEl.offsetWidth;
+    avatarEl.classList.add('is-nod');
+  };
+  const avatarEl = root.querySelector('.halo-pal-avatar');
+  let lastRow = null;
+  const onOver = (e) => {
+    if (!visible || tour) return;
+    const t = e.target;
+    const row = t.closest?.('.work-row, .rec-row, .jr-item, .social-links a');
+    if (!row || row === lastRow) return;
+    lastRow = row;
+    if (row.matches('.work-row')) return nod();
+    if (row.matches('.rec-row')) {
+      const title = row.querySelector('.rec-title')?.textContent || '';
+      const top = row.closest('.rec-item')?.classList.contains('is-top');
+      halo.pulse();
+      halo.setState(top ? 'surprised' : 'happy', { holdMs: 900 });
+      if (!lineOk()) return;
+      let line = '';
+      if (/prime minister/i.test(title)) line = 'The Prime Minister one! Oxygreen went all the way to the top.';
+      else if (/funding/i.test(title)) line = '500,000 EGP of funding for RoboDoc. Not bad at all.';
+      else if (/1st|best/i.test(title)) line = pick(['A first place!', 'Ooh, a winner.', 'Gold!']);
+      if (line) {
+        lastHoverLine = performance.now();
+        say(line, { ms: 3200 });
+      }
+      return;
+    }
+    if (row.matches('.social-links a')) {
+      if (!lineOk(30000)) return;
+      lastHoverLine = performance.now();
+      const which = row.classList.contains('linkedin-icon') ? 'Say hi to her on LinkedIn!' : row.classList.contains('github-icon') ? 'Her code lives there. Go peek!' : 'Write to her. She reads every email.';
+      say(which, { ms: 3000, mood: 'happy' });
+      return;
+    }
+    nod();
+  };
+  const onOut = (e) => {
+    if (lastRow && !lastRow.contains(e.relatedTarget)) lastRow = null;
+  };
+  document.addEventListener('pointerover', onOver, { passive: true });
+  document.addEventListener('pointerout', onOut, { passive: true });
+
+  // Late at night Halo is a little sleepy: it yawns now and then.
+  let yawnTimer = 0;
+  if (lateNight && !reduced) {
+    yawnTimer = setInterval(() => {
+      if (visible && !tour && halo.state === 'idle' && !bubble.classList.contains('is-on')) {
+        halo.setState('sleepy', { holdMs: 2200 });
+      }
+    }, 38000);
+  }
+
+  // ---- peeking out from behind the name ---------------------------------------------
+  const name = document.querySelector('#home-section .home-name');
+  const slot = name?.querySelector('.name-slot');
+  let peek = null; // { el, halo, tag }
+  let peekTimer = 0;
+  let peekHideTimer = 0;
+  let peeking = false;
+  let lastPeek = -Infinity;
+  let peeks = 0;
+  function ensurePeek() {
+    if (peek || !name) return peek;
+    const el = document.createElement('div');
+    el.className = 'halo-peek';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div class="halo-peek-clip"><div class="halo-peek-avatar"></div></div><span class="halo-peek-tag"></span>';
+    name.appendChild(el);
+    const ph = createHaloAvatar(el.querySelector('.halo-peek-avatar'), { strands: 420 });
+    ph.on('boop', () => {
+      hidePeek(0);
+      setTimeout(menu, 500);
+    });
+    peek = { el, halo: ph, tag: el.querySelector('.halo-peek-tag') };
+    return peek;
+  }
+  function showPeek(clientX) {
+    if (peeking || dismissed || birthing || !born || !inHero()) return;
+    const p = ensurePeek();
+    if (!p) return;
+    const r = slot.getBoundingClientRect();
+    const host = name.getBoundingClientRect();
+    // peek out near where the pointer is, but never past the ends of the name
+    const w = p.el.offsetWidth;
+    const x = Math.min(r.right - w, Math.max(r.left, (clientX ?? r.left + Math.random() * r.width) - w / 2));
+    p.el.style.left = `${x - host.left}px`;
+    // The clip's bottom edge sits a little below the top of the letters. The name's box is
+    // taller than the letters, so find their top from the particles under the peek.
+    let letterTop = r.top + r.height * 0.22;
+    const field = window.particleStage;
+    if (field?.pos) {
+      const sy = window.scrollY;
+      let min = Infinity;
+      for (let i = 0; i < field.count; i++) {
+        const px = field.pos[i * 3];
+        const py = field.pos[i * 3 + 1] - sy;
+        if (field.pos[i * 3 + 2] > 0.3 && px > x && px < x + w && py > r.top && py < r.bottom && py < min) min = py;
+      }
+      if (min < Infinity) letterTop = min;
+    }
+    p.el.style.top = `${letterTop - host.top + 16 - p.el.offsetHeight}px`;
+    peeks++;
+    p.tag.textContent = peeks === 1 ? 'Boo!' : pick(['Hi!', 'Found me!', 'Peekaboo!', 'Shh, I’m hiding.']);
+    peeking = true;
+    lastPeek = performance.now();
+    root.classList.add('is-away'); // the corner Halo is the one peeking
+    hide();
+    p.halo.start();
+    p.halo.setState(peeks === 1 ? 'surprised' : 'curious', { holdMs: 1400 });
+    requestAnimationFrame(() => p.el.classList.add('is-on'));
+  }
+  function hidePeek(delay = 900) {
+    clearTimeout(peekTimer);
+    peekTimer = 0;
+    clearTimeout(peekHideTimer);
+    if (!peeking) return;
+    peekHideTimer = setTimeout(() => {
+      peeking = false;
+      peek.el.classList.remove('is-on');
+      root.classList.remove('is-away');
+      setTimeout(() => !peeking && peek.halo.stop(), 600);
+    }, delay);
+  }
+  let lastX = 0;
+  const onNameMove = (e) => {
+    lastX = e.clientX;
+    if (peeking) {
+      clearTimeout(peekHideTimer);
+      return;
+    }
+    if (peekTimer || performance.now() - lastPeek < 12000) return;
+    // after hovering the name for a moment (moving or not)
+    peekTimer = setTimeout(() => {
+      peekTimer = 0;
+      showPeek(lastX);
+    }, 900);
+  };
+  const onNameLeave = (e) => {
+    if (peek?.el.contains(e.relatedTarget)) return;
+    clearTimeout(peekTimer);
+    peekTimer = 0;
+    hidePeek();
+  };
+  const onNameTap = (e) => {
+    if (e.pointerType === 'mouse' || peek?.el.contains(e.target)) return;
+    showPeek(e.clientX);
+    hidePeek(2600);
+  };
+  slot?.addEventListener('pointermove', onNameMove, { passive: true });
+  slot?.addEventListener('pointerleave', onNameLeave);
+  slot?.addEventListener('pointerdown', onNameTap, { passive: true });
+
   // ---- personality ------------------------------------------------------------------
   halo.on('boop', menu);
   halo.on('doubleboop', () => say('Boop boop! Hi!', { ms: 2600, mood: 'happy' }));
@@ -587,6 +785,8 @@ export function createHaloCompanion(app) {
   return {
     startTour,
     birth,
+    onePager,
+    stickers,
     destroy() {
       endTour(false, true);
       halo.destroy();
@@ -597,6 +797,14 @@ export function createHaloCompanion(app) {
       window.removeEventListener('touchmove', onManualScroll);
       window.removeEventListener('pointerdown', onActivity);
       document.removeEventListener('click', onProjectClick);
+      document.removeEventListener('pointerover', onOver);
+      document.removeEventListener('pointerout', onOut);
+      clearInterval(yawnTimer);
+      slot?.removeEventListener('pointermove', onNameMove);
+      slot?.removeEventListener('pointerleave', onNameLeave);
+      slot?.removeEventListener('pointerdown', onNameTap);
+      peek?.halo.destroy();
+      peek?.el.remove();
       root.remove();
     },
   };

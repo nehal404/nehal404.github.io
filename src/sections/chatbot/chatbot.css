@@ -296,3 +296,5 @@
 @media (max-width: 899px) {
   .agent-fit-list li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+.agent-card-btns { display: flex; flex-wrap: wrap; gap: 8px; }

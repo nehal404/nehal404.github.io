@@ -180,6 +180,13 @@ interview me, hide), and runs the 60-second guided tour: it scrolls, opens the b
 studies and narrates each stop. Scrolling by hand pauses the tour. Edit INTROS, ON_PROJECT
 and TOUR in that file to change what it says.
 
+It also reacts to where the visitor is (a nod over projects and the timeline, delight over
+awards, a hello over the social links, yawns late at night), peeks out from behind the
+hero name when it's hovered, and offers the recruiter fast lane after three case studies:
+`onePager.js` builds Nehal on one printable page from `src/data`, optionally tailored to a
+pasted job description (keyword matching, no API). `haloStickers.js` renders the sticker
+pack (eight moods, captured from the live avatar with `snapshot()`).
+
 Other Halo touches: the loading screen is pure CSS inside `index.html` (it only fades in if
 loading takes more than ~0.35s); `public/404.html` is a static "lost Halo" page that GitHub
 Pages serves for unknown URLs; and `src/features/interview/haloCard.js` draws the shareable
