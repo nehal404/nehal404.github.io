@@ -1,38 +1,45 @@
 // Shared particle-text engine (About hero today, hand-tracking Playground later).
 //
-// Performance notes — this runs every frame, so the hot path is deliberately simple:
-// - Particles live in flat typed arrays (struct-of-arrays) instead of objects, so the
-//   update loop is cache-friendly and allocation-free.
-// - Each particle is drawn by stamping ONE pre-rendered glow sprite with drawImage.
-//   The old version did save/restore + shadowBlur + two arc() fills per particle,
-//   which cost ~7ms/frame for 2.4k particles; sprite stamping is a fraction of that.
-// - The soft halo behind the name is rendered once to an offscreen canvas on resize
-//   (it used to be a shadowBlur:120 fillText every frame).
-// - Canvas resolution follows devicePixelRatio (capped) so the name is crisp on
-//   retina/phone screens without blowing the fill-rate budget.
+// Behaviour (matches the original design): particles are ATTRACTED to the pointer and
+// stream toward it at speed; when the pointer goes idle or leaves, they drift slowly
+// back into the letters. The canvas covers the whole hero, so particles can fly over
+// the page instead of being clipped to a small box around the name. The name itself is
+// laid out inside an `anchor` element, so CSS decides where and how big it is.
+//
+// Look: two layers — a dense, bright outline along the glyph edges plus a dimmer
+// interior fill, so the letters read as lit from their edges.
+//
+// Performance — this runs every frame, so the hot path is deliberately simple:
+// - Particles live in flat typed arrays (struct-of-arrays): cache-friendly, no allocation.
+// - Each particle is one drawImage of a pre-rendered glow sprite (the old version did
+//   save/restore + shadowBlur + two arc() fills per particle: ~20ms/frame).
+// - The soft halo behind the name is pre-rendered once per resize, only around the name.
+// - Resolution follows devicePixelRatio (capped) so it is crisp on retina/phones.
 // - Touch never calls preventDefault, so the hero never blocks native page scrolling.
 
 const MAX_DPR = 2;
 
 export class ParticleText {
   /**
-   * @param {HTMLCanvasElement} canvas
+   * @param {HTMLCanvasElement} canvas  Drawing surface (usually covers the whole hero).
    * @param {object} [options]
-   * @param {(w:number,h:number)=>{lines:string[], fontSize:number, lineHeight?:number, x?:number, y?:number}} [options.getTextConfig]
-   *   Layout in CSS pixels for the current canvas size. Defaults to "NEHAL ALAA".
+   * @param {HTMLElement} [options.anchor] Element whose box the name is fitted into.
+   *   Defaults to the canvas itself.
+   * @param {(w:number,h:number)=>{lines:string[], lineHeight?:number, fill?:number}} [options.getTextConfig]
+   *   Text + layout for an anchor box of w×h CSS px. Defaults to "NEHAL ALAA".
    * @param {number} [options.density] Interior fill sampling step in CSS px; smaller = denser.
    * @param {number} [options.edgeDensity] Outline sampling step in CSS px.
-   * @param {number} [options.maxParticles] Upper bound; the grid widens to stay under it.
+   * @param {number} [options.maxParticles] Upper bound; the grids widen to stay under it.
    */
   constructor(canvas, options = {}) {
     this.canvas = canvas;
+    this.anchor = options.anchor || canvas;
     this.ctx = canvas.getContext('2d');
     this.getTextConfig = options.getTextConfig || defaultTextConfig;
-    this.density = options.density ?? 4;        // interior fill grid (CSS px)
-    this.edgeDensity = options.edgeDensity ?? 2; // outline grid (CSS px)
-    // Phones get a smaller budget; the frame cost is linear in this number.
+    this.density = options.density ?? 4;
+    this.edgeDensity = options.edgeDensity ?? 2;
     const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-    this.maxParticles = options.maxParticles ?? (coarse ? 2500 : 4500);
+    this.maxParticles = options.maxParticles ?? (coarse ? 2200 : 3500);
 
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     this.pointer = { x: 0, y: 0, active: false, idleFrames: 0 };
@@ -42,18 +49,12 @@ export class ParticleText {
 
     this.sprite = makeSprite();
     this.halo = document.createElement('canvas');
+    this.haloX = 0;
+    this.haloY = 0;
 
-    // Rebuild whenever the canvas box itself changes size (window resize, rotation,
-    // layout shifts) — not just on window resize.
-    this._lastSize = '';
-    this._resizeObserver = new ResizeObserver(() => {
-      const r = this.canvas.getBoundingClientRect();
-      const key = `${Math.round(r.width)}x${Math.round(r.height)}`;
-      if (key === this._lastSize) return;
-      this._lastSize = key;
-      this.build();
-      if (!this.running) this.renderFrame(false);
-    });
+    // Rebuild whenever the canvas or the name's box changes size or position.
+    this._layoutKey = '';
+    this._resizeObserver = new ResizeObserver(() => this._relayout());
     this._onMouseMove = (e) => this._setPointer(e.clientX, e.clientY);
     this._onTouch = (e) => {
       const t = e.touches[0];
@@ -68,20 +69,28 @@ export class ParticleText {
     this.build();
     this.renderFrame(false);
     this._resizeObserver.observe(canvas);
+    if (this.anchor !== canvas) this._resizeObserver.observe(this.anchor);
     document.addEventListener('mousemove', this._onMouseMove, { passive: true });
     document.addEventListener('touchstart', this._onTouch, { passive: true });
     document.addEventListener('touchmove', this._onTouch, { passive: true });
   }
 
+  _relayout() {
+    const c = this.canvas.getBoundingClientRect();
+    const a = this.anchor.getBoundingClientRect();
+    const key = [c.width, c.height, a.left - c.left, a.top - c.top, a.width, a.height]
+      .map(Math.round).join(',');
+    if (key === this._layoutKey) return;
+    this.build();
+    if (!this.running) this.renderFrame(false);
+  }
+
   _setPointer(clientX, clientY) {
     if (!this.running) return;
-    // Map from viewport to canvas coordinates. The rect is read fresh (cheap, and
-    // correct after scrolling) instead of cached, so the pointer never drifts.
     const r = this.canvas.getBoundingClientRect();
     const x = clientX - r.left;
     const y = clientY - r.top;
-    const pad = 60;
-    if (x < -pad || y < -pad || x > r.width + pad || y > r.height + pad) return;
+    if (x < 0 || y < 0 || x > r.width || y > r.height) return;
     this.pointer.x = x;
     this.pointer.y = y;
     this.pointer.active = true;
@@ -89,67 +98,66 @@ export class ParticleText {
   }
 
   build() {
-    const rect = this.canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width));
-    const h = Math.max(1, Math.round(rect.height));
+    const c = this.canvas.getBoundingClientRect();
+    const a = this.anchor.getBoundingClientRect();
+    const w = Math.max(1, Math.round(c.width));
+    const h = Math.max(1, Math.round(c.height));
+    const bx = Math.round(a.left - c.left);
+    const by = Math.round(a.top - c.top);
+    const bw = Math.max(1, Math.round(a.width));
+    const bh = Math.max(1, Math.round(a.height));
+    this._layoutKey = [w, h, bx, by, bw, bh].join(',');
+
     this.w = w;
     this.h = h;
-    this._lastSize = `${w}x${h}`;
     this.dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
 
-    const cfg = this.getTextConfig(w, h);
+    // Fit the text into the anchor box by measuring it, so it never overflows whichever
+    // fallback font the device has (Arial Black isn't on Android/Linux).
+    const cfg = this.getTextConfig(bw, bh);
     const mask = document.createElement('canvas');
-    mask.width = w;
-    mask.height = h;
+    mask.width = bw;
+    mask.height = bh;
     const mctx = mask.getContext('2d', { willReadFrequently: true });
-
-    // Fit the text to the box by measuring it, so it never overflows regardless of
-    // which fallback font the device has (Arial Black isn't on Android/Linux).
     const family = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
     const ratio = cfg.lineHeight ?? 1;
     mctx.font = `900 100px ${family}`;
     const widest = Math.max(...cfg.lines.map((l) => mctx.measureText(l).width));
     const fontSize = Math.floor(Math.min(
-      (w * (cfg.fill ?? 0.9) * 100) / widest,
-      (h * 0.78) / (cfg.lines.length * ratio),
+      (bw * (cfg.fill ?? 0.92) * 100) / widest,
+      (bh * 0.9) / (cfg.lines.length * ratio),
     ));
     const font = `900 ${fontSize}px ${family}`;
     const lineHeight = fontSize * ratio;
-    const cx = w / 2;
-    const cy = h / 2;
+    const lineY = (i) => bh / 2 + (i - (cfg.lines.length - 1) / 2) * lineHeight;
     this.fontSize = fontSize;
 
-    // Rasterize the name once at CSS-pixel resolution and sample it on a grid.
     mctx.fillStyle = '#fff';
     mctx.font = font;
     mctx.textAlign = 'center';
     mctx.textBaseline = 'middle';
-    cfg.lines.forEach((line, i) => {
-      mctx.fillText(line, cx, cy + (i - (cfg.lines.length - 1) / 2) * lineHeight);
-    });
-    const data = mctx.getImageData(0, 0, w, h).data;
+    cfg.lines.forEach((line, i) => mctx.fillText(line, bw / 2, lineY(i)));
+    const data = mctx.getImageData(0, 0, bw, bh).data;
 
-    // Two layers, like the original design: a dense, bright OUTLINE along the glyph
-    // edges (so the letters read sharp and glowing) plus a sparser, dimmer FILL inside.
-    // On very large screens both grids widen together to keep the particle budget fixed
-    // (frame cost is linear in particle count).
-    const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 128;
+    // Dense bright outline + sparser dim fill. Both grids widen together on huge
+    // screens to keep the particle budget (frame cost is linear in particle count).
+    const inside = (x, y) => x >= 0 && y >= 0 && x < bw && y < bh && data[(y * bw + x) * 4 + 3] > 128;
     const isEdge = (x, y, r) =>
       !inside(x - r, y) || !inside(x + r, y) || !inside(x, y - r) || !inside(x, y + r) ||
       !inside(x - r, y - r) || !inside(x + r, y + r) || !inside(x - r, y + r) || !inside(x + r, y - r);
     const sample = (edgeStep, fillStep) => {
       const pts = [];
       const edge = [];
-      for (let y = 0; y < h; y += edgeStep) {
-        for (let x = 0; x < w; x += edgeStep) {
+      for (let y = 0; y < bh; y += edgeStep) {
+        for (let x = 0; x < bw; x += edgeStep) {
           if (!inside(x, y)) continue;
           if (isEdge(x, y, edgeStep)) {
-            pts.push(x, y);
+            pts.push(bx + x, by + y);
             edge.push(1);
           } else if (x % fillStep < edgeStep && y % fillStep < edgeStep) {
-            pts.push(x, y);
+            pts.push(bx + x, by + y);
             edge.push(0);
           }
         }
@@ -166,24 +174,25 @@ export class ParticleText {
       sampled = sample(edgeStep, fillStep);
     }
     this.step = edgeStep;
-    this._allocate(sampled.pts, sampled.edge);
+    this._allocate(sampled.pts, sampled.edge, fontSize);
 
-    // Pre-render the soft halo once (was a shadowBlur:120 fillText every frame).
-    this.halo.width = this.canvas.width;
-    this.halo.height = this.canvas.height;
+    // Soft halo, rendered once and only around the name (not the whole hero).
+    const pad = Math.round(fontSize * 0.8);
+    this.haloX = (bx - pad) * this.dpr;
+    this.haloY = (by - pad) * this.dpr;
+    this.halo.width = Math.round((bw + pad * 2) * this.dpr);
+    this.halo.height = Math.round((bh + pad * 2) * this.dpr);
     const hctx = this.halo.getContext('2d');
-    hctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    hctx.setTransform(this.dpr, 0, 0, this.dpr, pad * this.dpr, pad * this.dpr);
     hctx.font = font;
     hctx.textAlign = 'center';
     hctx.textBaseline = 'middle';
-    hctx.filter = `blur(${Math.round(fontSize * 0.35)}px)`;
-    hctx.fillStyle = 'rgba(255,255,255,0.10)';
-    cfg.lines.forEach((line, i) => {
-      hctx.fillText(line, cx, cy + (i - (cfg.lines.length - 1) / 2) * lineHeight);
-    });
+    hctx.filter = `blur(${Math.round(fontSize * 0.3)}px)`;
+    hctx.fillStyle = 'rgba(255,255,255,0.13)';
+    cfg.lines.forEach((line, i) => hctx.fillText(line, bw / 2, lineY(i)));
   }
 
-  _allocate(pts, edge) {
+  _allocate(pts, edge, fontSize) {
     const n = pts.length / 2;
     this.count = n;
     this.ox = new Float32Array(n);
@@ -194,25 +203,27 @@ export class ParticleText {
     this.vy = new Float32Array(n);
     this.size = new Float32Array(n);
     this.alpha = new Float32Array(n);
-    this.pull = new Float32Array(n);   // spring back to home position
-    this.reach = new Float32Array(n);  // pointer attraction radius
-    this.phase = new Float32Array(n);  // shimmer phase
+    this.pull = new Float32Array(n);     // spring back home (small = slow, trailing return)
+    this.reach = new Float32Array(n);    // pointer attraction radius
+    this.maxSpeed = new Float32Array(n);
+    this.phase = new Float32Array(n);    // shimmer phase
+    // Scale attraction to the hero so it feels the same on phones and big monitors.
+    const reachBase = Math.max(140, fontSize * 2.2);
     for (let i = 0; i < n; i++) {
       const hx = pts[i * 2] + (Math.random() - 0.5) * this.step;
       const hy = pts[i * 2 + 1] + (Math.random() - 0.5) * this.step;
       this.ox[i] = this.x[i] = hx;
       this.oy[i] = this.y[i] = hy;
       if (edge[i]) {
-        // Outline: brighter and slightly bigger so the name reads as lit from its edges.
         this.size[i] = 1.1 + Math.random() * 0.8;
         this.alpha[i] = 0.85 + Math.random() * 0.15;
       } else {
-        // Fill: dimmer, finer dust inside the letters.
         this.size[i] = 0.8 + Math.random() * 0.8;
         this.alpha[i] = 0.45 + Math.random() * 0.3;
       }
-      this.pull[i] = 0.015 + Math.random() * 0.02;
-      this.reach[i] = 110 + Math.random() * 90;
+      this.pull[i] = 0.004 + Math.random() * 0.01;
+      this.reach[i] = reachBase * (1 + Math.random());
+      this.maxSpeed[i] = 5 + Math.random() * 4;
       this.phase[i] = Math.random() * Math.PI * 2;
     }
   }
@@ -235,7 +246,7 @@ export class ParticleText {
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.drawImage(this.halo, 0, 0);
+    ctx.drawImage(this.halo, this.haloX, this.haloY);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const sprite = this.sprite;
@@ -246,36 +257,45 @@ export class ParticleText {
       ctx.drawImage(sprite, this.x[i] - s / 2, this.y[i] - s / 2, s, s);
     }
     ctx.globalAlpha = 1;
-    // Keep the pointer "hot" for a short moment after the last move event.
-    if (pointer.active && ++pointer.idleFrames > 40) pointer.active = false;
+    // Release the pointer shortly after it stops moving, so the name re-forms.
+    if (pointer.active && ++pointer.idleFrames > 45) pointer.active = false;
   }
 
   _step() {
-    const { x, y, vx, vy, ox, oy, pull, reach, count, pointer } = this;
+    const { x, y, vx, vy, ox, oy, pull, reach, maxSpeed, count, pointer } = this;
     const px = pointer.x;
     const py = pointer.y;
     const active = pointer.active;
     for (let i = 0; i < count; i++) {
-      let ax = (ox[i] - x[i]) * pull[i];
-      let ay = (oy[i] - y[i]) * pull[i];
+      // Weak spring home + a little jitter so the letters shimmer like dust.
+      let ax = (ox[i] - x[i]) * pull[i] + (Math.random() - 0.5) * 0.08;
+      let ay = (oy[i] - y[i]) * pull[i] + (Math.random() - 0.5) * 0.08;
       if (active) {
-        const dx = x[i] - px;
-        const dy = y[i] - py;
+        const dx = px - x[i];
+        const dy = py - y[i];
         const d2 = dx * dx + dy * dy;
         const r = reach[i];
-        if (d2 < r * r && d2 > 1) {
-          // Push particles away from the pointer like dust scattering, then let the
-          // spring pull them back home.
+        if (d2 < r * r && d2 > 4) {
+          // Strong pull TOWARD the pointer, stronger the closer it is.
           const d = Math.sqrt(d2);
-          const f = ((r - d) / r) * 2.2;
+          const f = ((r - d) / r) * 3.2;
           ax += (dx / d) * f;
           ay += (dy / d) * f;
         }
       }
-      vx[i] = (vx[i] + ax) * 0.88;
-      vy[i] = (vy[i] + ay) * 0.88;
-      x[i] += vx[i];
-      y[i] += vy[i];
+      let nvx = (vx[i] + ax) * 0.92;
+      let nvy = (vy[i] + ay) * 0.92;
+      const sp2 = nvx * nvx + nvy * nvy;
+      const ms = maxSpeed[i];
+      if (sp2 > ms * ms) {
+        const k = ms / Math.sqrt(sp2);
+        nvx *= k;
+        nvy *= k;
+      }
+      vx[i] = nvx;
+      vy[i] = nvy;
+      x[i] += nvx;
+      y[i] += nvy;
     }
   }
 
@@ -304,10 +324,10 @@ function makeSprite() {
 }
 
 /**
- * Default layout: "NEHAL ALAA" on one line in a wide box, stacked in a tall one.
+ * Default layout: "NEHAL ALAA" on one line in a wide box, stacked in a taller one.
  * The engine fits the font size to the box; CSS decides the box's aspect ratio.
  */
 export function defaultTextConfig(w, h) {
-  if (h / w > 0.42) return { lines: ['NEHAL', 'ALAA'], lineHeight: 1.0, fill: 0.86 };
+  if (h / w > 0.42) return { lines: ['NEHAL', 'ALAA'], lineHeight: 1.0, fill: 0.9 };
   return { lines: ['NEHAL ALAA'], lineHeight: 1.0, fill: 0.92 };
 }
