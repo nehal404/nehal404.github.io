@@ -488,8 +488,8 @@ export function createHaloCompanion(app) {
         y0: y,
         cx: x + (tx - x) * (0.2 + Math.random() * 0.4) + (Math.random() - 0.5) * 220,
         cy: Math.min(y, ty) - 60 - Math.random() * 160,
-        delay: lead * 900 + Math.random() * 420,
-        dur: 1100 + Math.random() * 600,
+        delay: lead * 420 + Math.random() * 220,
+        dur: 650 + Math.random() * 350,
         size: 0.8 + Math.random() * 1.4,
         px: x,
         py: y,
@@ -541,7 +541,7 @@ export function createHaloCompanion(app) {
         ctx.arc(tx, ty, r * 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
-      if (arrived < total && t < 4200) requestAnimationFrame(frame);
+      if (arrived < total && t < 2400) requestAnimationFrame(frame);
       else hatch();
     };
     requestAnimationFrame(frame);
@@ -565,7 +565,7 @@ export function createHaloCompanion(app) {
   if (!born) {
     const ready = document.fonts?.ready || Promise.resolve();
     // after the name has flown in and settled
-    ready.then(() => setTimeout(birth, 3200));
+    ready.then(() => setTimeout(birth, 1100));
   }
 
   // A case study opened by hand.
@@ -701,16 +701,7 @@ export function createHaloCompanion(app) {
     hit.setAttribute('aria-hidden', 'true');
     name.appendChild(hit);
     hit.addEventListener('pointerdown', (e) => body.dispatchEvent(new PointerEvent('pointerdown', e)));
-    hit.addEventListener(
-      'pointermove',
-      (e) => {
-        clearTimeout(peekHideTimer);
-        if (!peeking) return;
-        peekTarget = peekClampX(e.clientX);
-        if (!peekFollow) peekFollow = requestAnimationFrame(followPeek);
-      },
-      { passive: true },
-    );
+    hit.addEventListener('pointermove', () => clearTimeout(peekHideTimer), { passive: true });
     hit.addEventListener('pointerleave', (e) => {
       body.dispatchEvent(new PointerEvent('pointerleave', e));
       if (!slot?.contains(e.relatedTarget)) hidePeek();
@@ -726,8 +717,28 @@ export function createHaloCompanion(app) {
     if (peeking || dismissed || birthing || !born || !inHero()) return;
     const p = ensurePeek();
     if (!p) return;
-    peekX = peekTarget = peekClampX(clientX ?? slot.getBoundingClientRect().left + Math.random() * slot.offsetWidth);
-    placePeek(peekX, true);
+    const r = slot.getBoundingClientRect();
+    const host = name.getBoundingClientRect();
+    // peek out near where the pointer is, but never past the ends of the name
+    const w = p.el.offsetWidth;
+    const x = Math.min(r.right - w, Math.max(r.left, (clientX ?? r.left + Math.random() * r.width) - w / 2));
+    p.el.style.left = `${x - host.left}px`;
+    // The clip's bottom edge sits a little below the top of the letters. The name's box is
+    // taller than the letters, so find their top from the particles under the peek.
+    let letterTop = r.top + r.height * 0.22;
+    const field = window.particleStage;
+    if (field?.pos) {
+      const sy = window.scrollY;
+      let min = Infinity;
+      for (let i = 0; i < field.count; i++) {
+        const px = field.pos[i * 3];
+        const py = field.pos[i * 3 + 1] - sy;
+        if (field.pos[i * 3 + 2] > 0.3 && px > x && px < x + w && py > r.top && py < r.bottom && py < min) min = py;
+      }
+      if (min < Infinity) letterTop = min;
+    }
+    p.el.style.top = `${letterTop - host.top + 30 - p.el.offsetHeight}px`;
+    Object.assign(p.hit.style, { left: p.el.style.left, top: p.el.style.top, width: `${w}px`, height: `${p.el.offsetHeight - 30}px` });
     peeks++;
     p.tag.textContent = peeks === 1 ? 'Boo!' : pick(['Hi!', 'Found me!', 'Peekaboo!', 'Shh, I’m hiding.']);
     peeking = true;
@@ -740,59 +751,6 @@ export function createHaloCompanion(app) {
       p.el.classList.add('is-on');
       p.hit.classList.add('is-on');
     });
-  }
-  // peek out near the pointer, but never past the ends of the name
-  function peekClampX(clientX) {
-    const r = slot.getBoundingClientRect();
-    const w = peek.el.offsetWidth;
-    return Math.min(r.right - w, Math.max(r.left, clientX - w / 2));
-  }
-  let peekX = 0;
-  let peekTarget = 0;
-  let peekTopAt = 0;
-  let peekFollow = 0;
-  function placePeek(x, fresh = false) {
-    const p = peek;
-    const r = slot.getBoundingClientRect();
-    const host = name.getBoundingClientRect();
-    const w = p.el.offsetWidth;
-    p.el.style.left = `${x - host.left}px`;
-    // The clip's bottom edge sits a little below the top of the letters. The name's box is
-    // taller than the letters, so find their top from the particles under the peek
-    // (re-checked a few times a second while Halo slides along the name).
-    const now = performance.now();
-    if (fresh || now - peekTopAt > 140) {
-      peekTopAt = now;
-      let letterTop = r.top + r.height * 0.22;
-      const field = window.particleStage;
-      if (field?.pos) {
-        const sy = window.scrollY;
-        let min = Infinity;
-        for (let i = 0; i < field.count; i++) {
-          const px = field.pos[i * 3];
-          const py = field.pos[i * 3 + 1] - sy;
-          if (field.pos[i * 3 + 2] > 0.3 && px > x && px < x + w && py > r.top && py < r.bottom && py < min) min = py;
-        }
-        if (min < Infinity) letterTop = min;
-      }
-      const top = letterTop - host.top + 30 - p.el.offsetHeight;
-      // ease between letter heights so it doesn't jump at the gap between words
-      const cur = parseFloat(p.el.style.top);
-      p.el.style.top = `${fresh || Number.isNaN(cur) ? top : cur + (top - cur) * 0.5}px`;
-    }
-    Object.assign(p.hit.style, { left: p.el.style.left, top: p.el.style.top, width: `${w}px`, height: `${p.el.offsetHeight - 30}px` });
-  }
-  // While it's peeking, Halo slides along the top of the name after the pointer and leans
-  // into the way it's going.
-  function followPeek() {
-    peekFollow = 0;
-    if (!peeking) return;
-    const dx = peekTarget - peekX;
-    peekX += dx * 0.16;
-    placePeek(peekX);
-    peek.el.querySelector('.halo-peek-avatar').style.rotate = `${Math.max(-18, Math.min(18, dx * 0.25))}deg`;
-    if (Math.abs(dx) > 0.5) peekFollow = requestAnimationFrame(followPeek);
-    else peek.el.querySelector('.halo-peek-avatar').style.rotate = '0deg';
   }
   function hidePeek(delay = 600) {
     clearTimeout(peekTimer);
@@ -812,8 +770,6 @@ export function createHaloCompanion(app) {
     lastX = e.clientX;
     if (peeking) {
       clearTimeout(peekHideTimer);
-      peekTarget = peekClampX(e.clientX);
-      if (!peekFollow) peekFollow = requestAnimationFrame(followPeek);
       return;
     }
     if (peekTimer || performance.now() - lastPeek < 5000) return;
@@ -837,112 +793,6 @@ export function createHaloCompanion(app) {
   slot?.addEventListener('pointermove', onNameMove, { passive: true });
   slot?.addEventListener('pointerleave', onNameLeave);
   slot?.addEventListener('pointerdown', onNameTap, { passive: true });
-
-  // ---- hide and seek: Halo pops out from random places around the site ------------------
-  // Over the top of a heading, a project row, a photo… or from the left, right or bottom
-  // edge of the screen. It stays a couple of seconds; booping it counts as finding it.
-  let sneak = null; // { el, halo, tag }
-  let sneakTimer = 0;
-  let sneakAwayTimer = 0;
-  let sneaking = false;
-  let lastScroll = 0;
-  const SNEAK_SPOTS =
-    '.about-statement, .work-title, .work-row, .jr-title, .jr-item, .kit-title, .rec-heading, .rec-row, .agent-title, .work-case img, .work-case video';
-  function ensureSneak() {
-    if (sneak) return sneak;
-    const el = document.createElement('div');
-    el.className = 'halo-sneak';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div class="halo-sneak-clip"><div class="halo-sneak-avatar"></div></div><span class="halo-sneak-tag"></span>';
-    document.body.appendChild(el);
-    const body = el.querySelector('.halo-sneak-avatar');
-    const h = createHaloAvatar(body, { strands: 420 });
-    h.on('boop', foundSneak);
-    body.addEventListener('pointerenter', () => clearTimeout(sneakAwayTimer));
-    body.addEventListener('pointerleave', () => sneaking && sneakAway(700));
-    sneak = { el, halo: h, tag: el.querySelector('.halo-sneak-tag') };
-    return sneak;
-  }
-  function sneakSpot(size) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const spots = [];
-    // over the top edge of something on screen
-    document.querySelectorAll(SNEAK_SPOTS).forEach((n) => {
-      const r = n.getBoundingClientRect();
-      if (r.width > size * 1.3 && r.top > size + 70 && r.top < vh - 60 && r.left >= 0 && r.right <= vw) {
-        spots.push({ side: 'up', x: r.left + Math.random() * (r.width - size), y: r.top - size });
-      }
-    });
-    // from the edges of the screen
-    const edgeY = () => vh * (0.3 + Math.random() * 0.45);
-    spots.push({ side: 'left', x: 0, y: edgeY() });
-    spots.push({ side: 'right', x: vw - size, y: edgeY() });
-    if (vw > 700) spots.push({ side: 'bottom', x: vw * (0.15 + Math.random() * 0.5), y: vh - size });
-    return spots[Math.floor(Math.random() * spots.length)];
-  }
-  function scheduleSneak(ms = 16000 + Math.random() * 20000) {
-    clearTimeout(sneakTimer);
-    sneakTimer = setTimeout(() => trySneak(), ms);
-  }
-  function trySneak(force = false) {
-    if (!force) {
-      // wait for a calm moment: not while scrolling, talking, touring or in the chat
-      const busy =
-        document.hidden || dismissed || !born || birthing || tour || peeking || sneaking || inHero() || inChat() || (bubble.classList.contains('is-on') && actions.childElementCount);
-      if (busy || performance.now() - lastScroll < 1200) return scheduleSneak(busy ? 9000 : 2500);
-    }
-    const s = ensureSneak();
-    const size = window.innerWidth < 600 ? 84 : 110;
-    const spot = sneakSpot(size);
-    s.el.dataset.side = spot.side;
-    Object.assign(s.el.style, { left: `${Math.round(spot.x)}px`, top: `${Math.round(spot.y)}px` });
-    const finds = Number(store.get('halo-finds') || 0);
-    s.tag.textContent = finds === 0 ? 'Psst! Boop me!' : pick(['Boo!', 'Peekaboo!', 'Psst!', 'Over here!', 'Hi!', 'Can’t catch me!']);
-    sneaking = true;
-    root.classList.add('is-away'); // the corner Halo is the one hiding
-    hide();
-    s.halo.start();
-    s.halo.setState(pick(['curious', 'happy', 'surprised']), { holdMs: 1200 });
-    requestAnimationFrame(() => s.el.classList.add('is-on'));
-    sneakAway(finds === 0 ? 3600 : 2600);
-  }
-  function sneakAway(delay = 0) {
-    clearTimeout(sneakAwayTimer);
-    sneakAwayTimer = setTimeout(() => {
-      if (!sneaking) return;
-      sneaking = false;
-      sneak.el.classList.remove('is-on');
-      setTimeout(() => {
-        if (!sneaking) sneak.halo.stop();
-        if (!peeking) root.classList.remove('is-away');
-      }, 320);
-      scheduleSneak();
-    }, delay);
-  }
-  function foundSneak() {
-    if (!sneaking) return;
-    const n = Number(store.get('halo-finds') || 0) + 1;
-    store.set('halo-finds', String(n));
-    sneak.halo.setState('happy', { holdMs: 900 });
-    sneak.tag.textContent = 'You found me!';
-    sneakAway(650);
-    setTimeout(() => {
-      halo.gesture('wave', 1400);
-      say(n === 1 ? 'You found me! I hide around the site. Keep your eyes open.' : n % 5 === 0 ? `${n} finds! You’re officially the best at hide and seek.` : `Found me again! That’s ${n}.`, {
-        ms: 3200,
-        mood: 'happy',
-      });
-    }, 1000);
-  }
-  const onSneakScroll = () => {
-    lastScroll = performance.now();
-    // the spots over things move with the page, so Halo ducks back down
-    if (sneaking && sneak.el.dataset.side === 'up') sneakAway(0);
-  };
-  window.addEventListener('scroll', onSneakScroll, { passive: true });
-  if (!reduced) scheduleSneak(9000 + Math.random() * 8000);
-  if (import.meta.env.DEV) window.__sneak = () => trySneak(true);
 
   // ---- personality ------------------------------------------------------------------
   halo.on('boop', menu);
@@ -1008,11 +858,6 @@ export function createHaloCompanion(app) {
       slot?.removeEventListener('pointerdown', onNameTap);
       peek?.halo.destroy();
       peek?.el.remove();
-      clearTimeout(sneakTimer);
-      clearTimeout(sneakAwayTimer);
-      window.removeEventListener('scroll', onSneakScroll);
-      sneak?.halo.destroy();
-      sneak?.el.remove();
       peek?.hit.remove();
       root.remove();
     },
