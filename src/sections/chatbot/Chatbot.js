@@ -1,7 +1,5 @@
 // The agent section, two modes in one panel:
 //  - Ask: questions about Nehal, streamed from the portfolio backend (api/chat).
-//  - Quest: "Halo's lost light", a story game that ends in a personality read
-//    (src/features/personality, loaded on first use; "#quest" links open it).
 // The mock interview lives in the AI Recruitment Automation case study (src/demos/hiring.js);
 // Halo's start_mock_interview tool opens it there.
 
@@ -10,7 +8,6 @@ import { CHATBOT, SITE } from '../../data/site.js';
 import { createHaloAvatar } from '../../features/halo/HaloAvatar.js';
 import { createHaloMind } from '../../features/halo/HaloMind.js';
 
-const afterLoad = (fn) => (document.readyState === 'complete' ? setTimeout(fn, 400) : window.addEventListener('load', () => setTimeout(fn, 400), { once: true }));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function inline(text) {
@@ -53,15 +50,11 @@ export function mount(container) {
           <div class="halo-bubble-actions"></div>
         </div>
         <p class="label agent-label"><span class="pulse-dot" aria-hidden="true"></span>Halo · Nehal’s agent · online</p>
-        <h2 class="agent-title">Ask Halo, or help it find its <em class="serif-accent">light</em>.</h2>
-        <div class="demo-seg agent-modes" role="tablist" aria-label="Halo mode">
-          <button type="button" role="tab" data-mode="ask" aria-pressed="true" aria-selected="true">Ask Halo</button>
-          <button type="button" role="tab" data-mode="quest" aria-pressed="false" aria-selected="false">Halo’s lost light</button>
-        </div>
+        <h2 class="agent-title">Ask Halo, it <em class="serif-accent">does things</em>.</h2>
       </header>
 
       <div class="agent-panel">
-        <div class="agent-mode agent-ask" data-pane="ask" role="tabpanel">
+        <div class="agent-mode agent-ask">
           <div class="agent-log" data-lenis-prevent aria-live="polite">
             <div class="agent-msg agent-welcome">
               <p class="label"><span class="halo-mini" aria-hidden="true"></span>Halo</p>
@@ -78,7 +71,6 @@ export function mount(container) {
             </button>
           </form>
         </div>
-        <div class="agent-mode agent-quest" data-pane="quest" role="tabpanel" hidden></div>
       </div>
     </div>
   `;
@@ -88,45 +80,6 @@ export function mount(container) {
   const input = form.querySelector('textarea');
   const sendBtn = form.querySelector('.agent-send');
   const history = [];
-  const questPane = container.querySelector('[data-pane="quest"]');
-  let mode = 'ask';
-  let quest = null;
-  let loadingQuest = null;
-
-  async function setMode(next) {
-    mode = next;
-    container.querySelectorAll('.agent-modes button').forEach((b) => {
-      const on = b.dataset.mode === next;
-      b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-selected', String(on));
-    });
-    container.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== next));
-    if (next === 'ask') halo.setState('idle');
-    if (next === 'quest' && !quest) {
-      loadingQuest ||= import('../../features/personality/Quest.js').then(({ mountQuest }) => {
-        quest = mountQuest(questPane, { endpoint: CHATBOT.personalityUrl, halo, say: (line, mood) => mind.say(line, mood) });
-      });
-      await loadingQuest;
-    }
-  }
-  container.querySelector('.agent-modes').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-mode]');
-    if (b) setMode(b.dataset.mode);
-  });
-  const openQuest = () => {
-    setMode('quest');
-    window.portfolioApp?.scrollToSection?.('chatbot');
-  };
-  const onQuestLink = (e) => {
-    const a = e.target.closest('a[href="#quest"]');
-    if (!a) return;
-    e.preventDefault();
-    openQuest();
-  };
-  const onQuestHash = () => location.hash === '#quest' && openQuest();
-  document.addEventListener('click', onQuestLink);
-  window.addEventListener('hashchange', onQuestHash);
-
   // The mock interview: in the recruitment case study now.
   const openInterview = () => {
     if (location.hash === '#interview') history_replace();
@@ -155,12 +108,9 @@ export function mount(container) {
     input,
     ask: (q) => send(q),
     interview: () => openInterview(),
-    quest: () => setMode('quest'),
-    isBusy: () => busy || mode === 'quest',
+    isBusy: () => busy,
   });
 
-  // after the page has loaded: the browser restores the old scroll position on load
-  if (location.hash === '#quest') afterLoad(openQuest);
 
   const scrollDown = () => requestAnimationFrame(() => (log.scrollTop = log.scrollHeight));
 
@@ -267,12 +217,6 @@ export function mount(container) {
       actionNote = result.needsConfirmation
         ? `Before I send it to Nehal: ${args.name ? `${args.name}, ` : ''}${args.email ? `${args.email} · ` : ''}“${args.message || ''}”. Reply “yes, send it” to confirm.`
         : 'Happy to pass a message to Nehal. What’s your name, your email, and the message?';
-      return true;
-    }
-    if (name === 'start_personality_quest') {
-      trace(out, 'Opened Halo’s lost light');
-      actionNote = 'Opening my little game. Six scenes, about three minutes.';
-      setTimeout(() => setMode('quest'), 900);
       return true;
     }
     if (name === 'start_mock_interview') {
@@ -416,18 +360,13 @@ export function mount(container) {
   return {
     activate: () => {
       halo.start();
-      quest?.resume?.();
       mind.activate();
     },
     deactivate: () => {
       halo.stop();
-      quest?.pause?.();
       mind.deactivate();
     },
     destroy() {
-      document.removeEventListener('click', onQuestLink);
-      window.removeEventListener('hashchange', onQuestHash);
-      quest?.destroy();
       mind.destroy();
       halo.destroy();
     },

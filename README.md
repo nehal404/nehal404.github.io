@@ -135,22 +135,11 @@ Every case study in Selected work can have a small interactive demo ("Try it").
 - Touch handlers are passive and never call `preventDefault`, so scrolling on phones is
   never blocked by the particle effects.
 
-## The agent (chat + Halo's lost light) and the mock interview
+## The agent (chat) and the mock interview
 
-`src/sections/chatbot` has two modes in one panel:
+`src/sections/chatbot` is the chat panel:
 
 - **Ask Halo:** streams answers from the backend's `/api/chat`.
-- **Halo's lost light** (`src/features/personality`, loaded on first use): a 3-minute story
-  game in English or Egyptian Arabic (RTL). Story choices nudge the Big Five traits, and
-  public-domain IPIP items (two per trait) are asked between scenes; scores are computed in
-  the browser (`scoreQuest`). The backend's `/api/personality` writes the read (a name for
-  their Halo, a line per trait, a teammate page, a line about working with Nehal). The
-  visitor's own Halo is drawn from their scores (`lookFor` → the avatar's `look` option:
-  curl, tidy, length, glow, frizz, colour, body size, face, a signature accessory, a hairstyle
-  from `hairFor`, an eye style from `eyesFor`) and it rests in a mood from `restFor` (happy,
-  grumpy, shy, curious, sleepy). `questCard.js` draws a shareable card. The big
-  Halo in the header acts each scene out. Story text lives in `story.js`. For fun only;
-  nothing is stored. Any `<a href="#quest">` opens it.
 
 The **mock interview** lives in the AI Recruitment Automation case study (the Saudi German
 Health platform): `src/demos/hiring.js` gives that demo two tabs, "Score candidates" and
