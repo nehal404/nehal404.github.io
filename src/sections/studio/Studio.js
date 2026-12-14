@@ -64,7 +64,7 @@ export function mount(container) {
   const summary = container.querySelector('.st-summary');
   const againBtn = container.querySelector('.st-again');
 
-  let mod = null; // { createChalkBoard, SAMPLE_TASK, SAMPLE_WORKFLOW }, loaded on first view
+  let mod = null; // { createChalkBoard, SAMPLE_TASK, SAMPLE_WORKFLOW, library, closestDesign }, loaded on first view
   let graph = null;
   let wf = null;
   let active = false;
@@ -72,8 +72,13 @@ export function mount(container) {
 
   async function load() {
     if (!mod) {
-      const [board, sample] = await Promise.all([import('../../features/automate/ChalkBoard.js'), import('../../features/automate/sample.js')]);
-      mod = { createChalkBoard: board.createChalkBoard, ...sample };
+      const [board, sample, lib, data] = await Promise.all([
+        import('../../features/automate/ChalkBoard.js'),
+        import('../../features/automate/sample.js'),
+        import('../../features/automate/library.js'),
+        import('../../data/designLibrary.json'),
+      ]);
+      mod = { createChalkBoard: board.createChalkBoard, ...sample, library: lib.withSample(data.default), closestDesign: lib.closestDesign };
       if (!input.value) input.value = mod.SAMPLE_TASK;
       show(mod.SAMPLE_WORKFLOW);
     }
@@ -99,6 +104,20 @@ export function mount(container) {
     chips.forEach((c) => (c.disabled = on));
     container.classList.toggle('is-busy', on);
   };
+
+  /** Draw a ready-made design (an example, or the fallback). */
+  async function drawReady(entry, hello = '') {
+    setBusy(true);
+    againBtn.hidden = true;
+    summary.classList.remove('is-on');
+    // `hello` replaces Halo's opening line (used by the fallback to explain why it's a ready-made one).
+    show(hello ? { ...entry.workflow, draftNotes: { ...entry.workflow.draftNotes, hello } } : entry.workflow);
+    await graph.design();
+    summary.textContent = wf.summary || '';
+    summary.classList.add('is-on');
+    againBtn.hidden = false;
+    setBusy(false);
+  }
 
   async function design(task = input.value.trim()) {
     if (busy) return;
@@ -126,8 +145,18 @@ export function mount(container) {
       }
       clearInterval(tick);
       if (!r.workflow) {
-        await graph.say(r.refusal || r.message || STUDIO.offline, r.refusal ? 'happy' : 'sad');
+        // A refusal or a too-short task is Halo's answer. Anything else (the AI is down, it
+        // couldn't make a valid design, or today's designs are used up): show the closest
+        // ready-made design instead of nothing.
+        if (r.refusal || r.error === 'too_short') {
+          await graph.say(r.refusal || r.message, r.refusal ? 'happy' : 'curious');
+          setBusy(false);
+          return;
+        }
+        const { entry, close } = mod.closestDesign(task, mod.library);
+        const line = STUDIO.fallback[AR.test(task) ? 'ar' : 'en'](r.error === 'limit' ? 'limit' : 'down', entry.label, close);
         setBusy(false);
+        await drawReady(entry, line);
         return;
       }
       next = r.workflow;
@@ -153,10 +182,14 @@ export function mount(container) {
   });
   chips.forEach((c) =>
     c.addEventListener('click', async () => {
+      if (busy) return;
       const ex = STUDIO.examples[c.dataset.i];
       await load();
-      input.value = ex.sample ? mod.SAMPLE_TASK : ex.task;
-      design(input.value.trim());
+      const entry = mod.library.find((e) => e.id === ex.library);
+      if (!entry) return;
+      input.value = entry.task;
+      stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      drawReady(entry);
     }),
   );
   againBtn.addEventListener('click', () => {
