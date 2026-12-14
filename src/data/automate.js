@@ -10,21 +10,13 @@ export const STUDIO = {
   button: 'Design it',
   again: 'Design another',
   note: 'Designed live by AI from real n8n building blocks. Nothing you type is stored · 5 designs a day.',
+  // Each example opens a ready-made design from the library (by id), so it costs no AI call.
   examples: [
-    { label: 'Order emails', sample: true },
-    {
-      label: 'Showroom leads',
-      task: 'People message our furniture showroom on WhatsApp asking about sofas. I ask their budget, room size and style, recommend 2–3 pieces from our catalogue, and add the serious buyers to our CRM for a sales call.',
-    },
-    {
-      label: 'Supplier invoices',
-      task: 'Suppliers email us PDF invoices. I type each one into QuickBooks and ask my manager to approve anything above 10,000 EGP.',
-    },
-    {
-      label: 'Cake orders',
-      task: 'Our bakery gets custom cake orders on Instagram DMs. I ask for the date, size and flavour, send a price from our list, take a deposit, and add it to the kitchen calendar.',
-    },
-    { label: 'تذكير العيادة', task: 'عندنا عيادة أسنان والسكرتيرة بتكلم كل المرضى قبل ميعادهم بيوم تفكرهم، وبتسجل مين أكد ومين لغى.' },
+    { label: 'Order emails', library: 'order-emails' },
+    { label: 'Showroom leads', library: 'showroom-leads' },
+    { label: 'Supplier invoices', library: 'supplier-invoices' },
+    { label: 'Cake orders', library: 'cake-orders' },
+    { label: 'تذكير العيادة', library: 'clinic-reminders-ar' },
   ],
   thinking: {
     en: ['Hmm, let me picture that…', 'What starts it? Where does it end up?', 'Picking the right tools…', 'Looking for the tricky part…', 'Almost… sharpening my chalk.'],
@@ -32,4 +24,13 @@ export const STUDIO = {
   },
   tooShort: 'Tell me a bit more: what starts it, what you do, and where it ends up.',
   offline: 'I can’t reach my chalk right now. Try again in a moment?',
+  // When the AI is down or today's designs are used up, Halo shows the closest ready-made one.
+  // why: 'limit' (today's designs used up) or 'down' (the AI is unavailable);
+  // close: whether the ready-made design actually resembles the visitor's task.
+  fallback: {
+    en: (why, label, close) =>
+      `${why === 'limit' ? 'That’s all the new designs I can draw for you today' : 'My chalk’s tired right now'}, but here’s one I drew earlier: “${label}”. ${close ? 'It’s close to yours!' : 'Same idea, different job!'}`,
+    ar: (why, label, close) =>
+      `${why === 'limit' ? 'خلصت الرسومات الجديدة بتاعة النهارده' : 'الطباشير تعبان دلوقتي'}، بس دي واحدة رسمتها قبل كده: «${label}». ${close ? 'قريبة من بتاعتك!' : 'نفس الفكرة بس في شغل تاني!'}`,
+  },
 };

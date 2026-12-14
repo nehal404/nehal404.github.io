@@ -539,6 +539,8 @@ export function createChalkBoard(root, wf, opts = {}) {
   }
 
   // ---------- animation plumbing ----------
+  // How unhurried Halo is at the board: multiplies flying, moving the chalk and drawing/writing.
+  const PACE = 1.6;
   const tweens = new Set();
   function tween(ms, fn, curve = easeInOut) {
     if (reduced) ms = Math.min(ms, 120);
@@ -631,6 +633,7 @@ export function createChalkBoard(root, wf, opts = {}) {
     if (pen.holding) halo.gesture(side === 1 ? 'chalk' : 'chalk-left', 1e7);
   }
   function fly(x, y, ms = 420) {
+    ms *= PACE;
     const x0 = free.x;
     const y0 = free.y;
     const lift = Math.min(60, Math.hypot(x - x0, y - y0) * 0.22);
@@ -766,7 +769,7 @@ export function createChalkBoard(root, wf, opts = {}) {
     const from = { x: pen.x, y: pen.y };
     const d = Math.hypot(to.x - from.x, to.y - from.y);
     if (d < 3) return Promise.resolve();
-    const ms = clamp(d * (quick ? 0.3 : 0.42), 60, 300);
+    const ms = clamp(d * (quick ? 0.3 : 0.42), 60, 300) * PACE;
     const lift = Math.min(34, d * 0.18);
     pen.writing = false;
     return tween(ms, (k) => {
@@ -782,7 +785,7 @@ export function createChalkBoard(root, wf, opts = {}) {
     const rgb = CHALK[it.color];
     let i = 0;
     pen.writing = true;
-    await tween((it.len / it.speed) * 1000, (k) => {
+    await tween((it.len / it.speed) * 1000 * PACE, (k) => {
       const to = k * it.len;
       while (i < it.pts.length - 1 && it.cum[i + 1] <= to) {
         chalkSeg(c, it.pts[i], it.pts[i + 1], it.w, rgb);
@@ -805,7 +808,7 @@ export function createChalkBoard(root, wf, opts = {}) {
     let done = 0;
     pen.writing = true;
     const slice = (a, b) => (it.rtl ? sliceText(it, it.w - b, it.w - a) : sliceText(it, a, b));
-    await tween((it.w / it.speed) * 1000, (k) => {
+    await tween((it.w / it.speed) * 1000 * PACE, (k) => {
       const to = Math.min(it.w, Math.ceil(k * it.w));
       if (to > done) {
         slice(done, to);
@@ -1138,7 +1141,11 @@ export function createChalkBoard(root, wf, opts = {}) {
       free.x = W + 10 - 70 * k;
     }, ease);
     halo.setState('happy', { holdMs: 1000 });
-    say(notes.hello || T.hello, 900, { block: false });
+    // A long opening (e.g. the studio explaining a ready-made design) is read out in full first;
+    // a short one plays while Halo picks up the chalk.
+    const hello = notes.hello || T.hello;
+    if (hello.length > 60) await say(hello, 900);
+    else say(hello, 900, { block: false });
     const piece = ledgeEl.querySelector('[data-c="white"]');
     const px = ledgeEl.offsetLeft + piece.offsetLeft + piece.offsetWidth / 2;
     const py = ledgeEl.offsetTop;
