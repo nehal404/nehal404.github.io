@@ -51,10 +51,22 @@ src/
     journey.js           Experience + education timeline (most recent first; type work/study/research)
     awards.js            Recognition: awards by year (+ header stats); `project` links to a case study
     skills.js            Toolkit (the Skill Lake): tools by purpose, each with the projects it was used in
+    automate.js          Automation studio: heading, intro, example tasks, Halo's "thinking" lines
   sections/<name>/       One folder per section: <Name>.js (markup + behaviour) + <name>.css
-    home/  about/  projects/  journey/  skills/  awards/  chatbot/
+    home/  about/  studio/  projects/  journey/  skills/  awards/  chatbot/
+  features/
+    halo/                Halo: the avatar, the corner companion, moments, stickers, the one-pager
+    interview/           The mock interview (inside the AI Recruitment Automation case study)
+    automate/            The automation studio's chalkboard: Halo sketches a workflow (v1 tangle →
+                         v2 critique → v3), lights it, walks through it, runs a sample, lets you
+                         break it, writes the hours saved, exports n8n JSON. Loaded on first view.
+                         strings.js holds its English + Egyptian Arabic lines; Arabic designs
+                         are drawn right to left.
   shared/
     particles.js         Particle engine (shapes: text, image, ambient dust; morphing)
+lab/                     Dev-only test pages (not built): lab/automate.html?api=<backend> runs the
+                         chalkboard against any backend deployment
+docs/                    Design notes (automation-designer-plan.md)
 public/                  Copied as-is into the build
   images/profile/        Portrait cutout (transparent WebP, 600w + 1100w)
   images/projects/       Case-study images (WebP ≤800px wide, or SVG); also the hover preview

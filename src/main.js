@@ -2,6 +2,7 @@ import { App } from './app/App.js';
 import { createStage } from './app/stage.js';
 import * as Home from './sections/home/Home.js';
 import * as About from './sections/about/About.js';
+import * as Studio from './sections/studio/Studio.js';
 import * as Projects from './sections/projects/Projects.js';
 import * as Journey from './sections/journey/Journey.js';
 import * as Skills from './sections/skills/Skills.js';
@@ -12,6 +13,7 @@ import { createHaloCompanion } from './features/halo/HaloCompanion.js';
 const SECTIONS = [
   { id: 'home', label: 'Home', module: Home },
   { id: 'about', label: 'About', module: About },
+  { id: 'studio', label: 'Studio', module: Studio },
   { id: 'projects', label: 'Projects', module: Projects },
   { id: 'journey', label: 'Journey', module: Journey },
   { id: 'skills', label: 'Skills', module: Skills },

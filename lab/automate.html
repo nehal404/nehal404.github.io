@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Lab · Automation designer</title>
+  </head>
+  <body>
+    <main class="ad">
+      <p class="label ad-kicker"><span class="ad-dot"></span>Automation studio · lab, step 2</p>
+      <h1 class="ad-title">Tell Halo what you do <em class="serif-accent">by hand</em>.</h1>
+      <form class="ad-ask">
+        <textarea rows="2" dir="auto" maxlength="700" aria-label="Your task"></textarea>
+        <button type="submit" class="ad-btn">Design it</button>
+      </form>
+      <div class="ad-stage"></div>
+      <div class="ad-foot">
+        <p class="ad-summary"></p>
+        <div class="ad-actions">
+          <button type="button" class="ad-btn is-ghost" data-act="again" hidden>Design it again</button>
+        </div>
+      </div>
+      <p class="ad-note">Lab page · step 2: Halo designs your task with AI (Groq, gpt-oss-120b). Nothing you type is stored. The example task is hand-written and skips the AI.</p>
+    </main>
+    <script type="module" src="./automate.js"></script>
+  </body>
+</html>
