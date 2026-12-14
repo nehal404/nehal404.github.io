@@ -45,6 +45,7 @@ export const CHATBOT = {
   // deployment, such as a Vercel preview, while testing.
   backendUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/chat`,
   interviewUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/interview`,
+  contactUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/contact`,
   sampleQuestions: [
     'Show me her best automation work',
     'Does she fit my role?',

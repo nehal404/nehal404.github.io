@@ -62,10 +62,25 @@ function handPose(mood, gesture, side, now, variant) {
     if (!R) return rest(side, now);
     return { x: 0.31, y: -0.2, jx: Math.sin(now / 105) * 0.04, grip: -0.2 };
   }
+  if (gesture === 'chalk' || gesture === 'chalk-left') {
+    // holds a stick of chalk out to one side, writing; the other hand rests on its hip
+    const H = gesture === 'chalk' ? 1 : -1;
+    if (side !== H) return { x: -H * 0.2, y: 0.17, grip: 0.8, low: true };
+    return { x: H * 0.36, y: 0.12, jx: Math.sin(now / 37) * 0.006, jy: Math.cos(now / 29) * 0.005, grip: 0.95, dir: [H * 0.6, 0.8], bend: 0.5 };
+  }
+  if (gesture === 'wipe') {
+    // both hands out front, scrubbing
+    return { x: side * 0.33, y: -0.02 + Math.sin(now / 80 + side) * 0.03, jx: Math.sin(now / 60 + side) * 0.03, grip: -0.3 };
+  }
   if (gesture === 'point') {
     // the left hand points out to the left, at whatever Halo is talking about
     if (R) return rest(side, now);
     return { x: -0.34, y: 0.02 + Math.sin(now / 300) * 0.012, grip: 0.7, point: true, dir: [-1, 0.12], bend: 0.4 };
+  }
+  if (gesture === 'point-right') {
+    // the same, mirrored: the right hand points out to the right
+    if (!R) return rest(side, now);
+    return { x: 0.34, y: 0.02 + Math.sin(now / 300) * 0.012, grip: 0.7, point: true, dir: [1, 0.12], bend: 0.4 };
   }
   switch (mood) {
     case 'thinking':
@@ -262,6 +277,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   let nextBlink = performance.now() + 2000;
   let blinkAt = -1;
   const gaze = { x: 0, y: 0, tx: 0, ty: 0 };
+  let lookUntil = 0; // a look() wins over the pointer until then
   let wanderAt = 0;
   let pointerSeen = 0;
   const local = { x: -1e4, y: -1e4, vx: 0, vy: 0, t: 0 };
@@ -368,9 +384,11 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const dy = e.clientY - cys;
     const d = Math.hypot(dx, dy) || 1;
     const k = Math.min(1, d / 380);
-    gaze.tx = (dx / d) * k;
-    gaze.ty = (dy / d) * k;
     const now = performance.now();
+    if (now >= lookUntil) {
+      gaze.tx = (dx / d) * k;
+      gaze.ty = (dy / d) * k;
+    }
     pointerSeen = now;
     if (mood === 'bored') setState('idle');
     const dt = Math.max(16, now - local.t) / 1000;
@@ -500,7 +518,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const bt = (now - blinkAt) / 160;
     blink = bt >= 0 && bt < 1 ? Math.sin(bt * Math.PI) : 0;
 
-    if (now - pointerSeen > 2500 && now > wanderAt) {
+    if (now - pointerSeen > 2500 && now > wanderAt && now >= lookUntil) {
       wanderAt = now + 1500 + Math.random() * 2500;
       gaze.tx = (Math.random() - 0.5) * 1.2;
       gaze.ty = (Math.random() - 0.5) * 0.7;
@@ -1732,7 +1750,18 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     set dust(v) {
       dust = Math.max(0, Math.min(1, v));
     },
-    /** A short gesture on top of the mood: 'wave' or 'point'. */
+    /** Look this way (-1…1 on each axis) for ms, whatever the pointer does. */
+    look(x, y, ms = 600) {
+      gaze.tx = Math.max(-1, Math.min(1, x));
+      gaze.ty = Math.max(-1, Math.min(1, y));
+      lookUntil = performance.now() + ms;
+    },
+    /** Where a hand is now, in px from the avatar's top-left corner (side: -1 left, 1 right). */
+    handAt(side = 1) {
+      const w = handsW[side === 1 ? 1 : 0];
+      return { x: w.x, y: w.y };
+    },
+    /** A short gesture on top of the mood: 'wave', 'point', 'point-right', 'chalk', 'chalk-left' or 'wipe'. */
     gesture(name, ms = 1800) {
       gesture = name;
       gestureUntil = performance.now() + ms;

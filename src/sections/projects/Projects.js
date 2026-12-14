@@ -84,7 +84,7 @@ export function mount(container) {
   container.innerHTML = `
     <div class="work">
       <header class="work-head">
-        <p class="label work-label"><span>02</span>Selected work</p>
+        <p class="label work-label"><span>03</span>Selected work</p>
         <h2 class="work-title">Things I’ve built, <em class="serif-accent">end to end</em>.</h2>
         <p class="label work-count">(${pad(PROJECTS.length)})</p>
       </header>

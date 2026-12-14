@@ -3,7 +3,7 @@
 // Optional: `value` (prize/funding line), `youtube` (video link).
 
 export const RECOGNITION = {
-  index: '05',
+  index: '06',
   label: 'Recognition',
   title: 'Judged, funded and <em class="serif-accent">recognised</em>.',
   stats: [

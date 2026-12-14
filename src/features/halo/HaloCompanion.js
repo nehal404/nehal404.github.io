@@ -335,7 +335,7 @@ export function createHaloCompanion(app) {
   window.addEventListener('touchmove', onManualScroll, { passive: true });
 
   // ---- where are we? --------------------------------------------------------------------
-  const ids = ['home', 'about', 'projects', 'journey', 'skills', 'awards', 'chatbot'];
+  const ids = ['home', 'about', 'studio', 'projects', 'journey', 'skills', 'awards', 'chatbot'];
   function currentSection() {
     const mid = window.innerHeight / 2;
     for (const id of ids) {
@@ -351,6 +351,11 @@ export function createHaloCompanion(app) {
   function inChat() {
     const r = document.getElementById('chatbot-section')?.getBoundingClientRect();
     return !!r && r.top < window.innerHeight * 0.55;
+  }
+  /** The studio has its own Halo at the chalkboard; one Halo on screen at a time. */
+  function inStudio() {
+    const r = document.getElementById('studio-section')?.getBoundingClientRect();
+    return !!r && r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.4;
   }
 
   function setVisible(on) {
@@ -412,7 +417,7 @@ export function createHaloCompanion(app) {
       // Reloaded halfway down the page: the name isn't on screen, so just appear.
       if (!inHero()) born = true;
     }
-    const want = !dismissed && born && !inChat();
+    const want = !dismissed && born && !inChat() && !inStudio();
     setVisible(want);
     root.classList.toggle('is-hero', inHero()); // sit above the hero's footer line
     const id = currentSection();

@@ -5,7 +5,7 @@
 // points: short bullets (optional)       tags: small chips (optional)   link: optional
 
 export const JOURNEY = {
-  index: '03',
+  index: '04',
   label: 'Journey',
   title: 'From the lab to *automation*.',
   intro:
