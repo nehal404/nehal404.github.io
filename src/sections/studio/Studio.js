@@ -198,6 +198,18 @@ export function mount(container) {
     againBtn.hidden = true;
   });
 
+  // Halo's design_automation tool in the chat: bring the visitor here and draw their task.
+  // new CustomEvent('agent:design', { detail: { task } })
+  const onAgentDesign = (e) => {
+    const task = String(e.detail?.task || '').trim().slice(0, 700);
+    if (!task || busy) return;
+    input.value = task;
+    const go = () => design(task);
+    if (window.portfolioApp?.scrollToSection) window.portfolioApp.scrollToSection('studio', go);
+    else go();
+  };
+  window.addEventListener('agent:design', onAgentDesign);
+
   return {
     activate() {
       active = true;
@@ -209,6 +221,7 @@ export function mount(container) {
       graph?.pause();
     },
     destroy() {
+      window.removeEventListener('agent:design', onAgentDesign);
       graph?.destroy();
     },
   };

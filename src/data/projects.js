@@ -34,12 +34,13 @@ export const PROJECTS = [
   {
     title: 'This portfolio',
     kind: 'Web',
-    summary: 'The site you are on: a particle engine, and an AI assistant that knows my work.',
+    summary: 'The site you are on: a particle engine, an automation studio, and an AI agent that knows my work.',
     media: { image: '/images/projects/portfolio.webp', alt: 'The portfolio hero' },
     problem: 'A CV can’t show how I build, so the site itself is a working sample.',
     built: [
       'A WebGL particle engine, ported from a Spline scene, that changes form as you scroll.',
       'An AI assistant on a serverless API (Vercel + Groq) that answers questions about my work.',
+      'An automation studio: describe a task you do by hand and an AI designs its automation from ~40 real n8n building blocks, checked in code and drawn on a chalkboard.',
     ],
     results: [{ value: '~1ms', label: 'Physics per frame' }],
     stack: ['JavaScript', 'WebGL', 'GSAP', 'Vite', 'Vercel'],

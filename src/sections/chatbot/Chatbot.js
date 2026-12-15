@@ -58,7 +58,7 @@ export function mount(container) {
           <div class="agent-log" data-lenis-prevent aria-live="polite">
             <div class="agent-msg agent-welcome">
               <p class="label"><span class="halo-mini" aria-hidden="true"></span>Halo</p>
-              <p class="agent-text">Hi, I’m Halo, Nehal’s agent. I don’t just answer: I can open any of her projects for you, check how she fits a role you’re hiring for, pass her a message, or interview you. I only use what she’s told me.</p>
+              <p class="agent-text">Hi, I’m Halo, Nehal’s agent. I don’t just answer: I can open any of her projects for you, draw an automation for a task you do by hand, check how she fits a role you’re hiring for, pass her a message, or interview you. I only use what she’s told me.</p>
             </div>
             <div class="agent-suggest">
               ${CHATBOT.sampleQuestions.map((q) => `<button type="button" class="demo-chip">${esc(q)}</button>`).join('')}
@@ -135,7 +135,7 @@ export function mount(container) {
   // Halo's tools arrive in the stream as a call (9:) and a result (a:). Each one renders
   // a card under its message and, where it makes sense, acts on the page.
   let actionNote = '';
-  const SECTIONS = { About: 'about', Journey: 'journey', Skills: 'skills', Awards: 'awards' };
+  const SECTIONS = { About: 'about', 'Automation studio': 'studio', Journey: 'journey', Skills: 'skills', Awards: 'awards' };
 
   function trace(out, label) {
     out.insertAdjacentHTML('beforebegin', `<p class="label agent-trace">↳ ${esc(label)}</p>`);
@@ -217,6 +217,19 @@ export function mount(container) {
       actionNote = result.needsConfirmation
         ? `Before I send it to Nehal: ${args.name ? `${args.name}, ` : ''}${args.email ? `${args.email} · ` : ''}“${args.message || ''}”. Reply “yes, send it” to confirm.`
         : 'Happy to pass a message to Nehal. What’s your name, your email, and the message?';
+      return true;
+    }
+    if (name === 'design_automation' && result.task) {
+      trace(out, 'Took your task to the automation studio');
+      actionNote = 'Drawing it on the chalkboard in the automation studio. Scroll up if it didn’t take you there.';
+      const c = card(out, `<p class="label">Automation studio · your task</p><p class="agent-draft-body" dir="auto">${esc(result.task)}</p><button type="button" class="demo-btn">Show me the board</button>`);
+      c.querySelector('button').addEventListener('click', () => window.portfolioApp?.scrollToSection?.('studio'));
+      setTimeout(() => window.dispatchEvent(new CustomEvent('agent:design', { detail: { task: result.task } })), 900);
+      return true;
+    }
+    if (name === 'design_automation') {
+      // The server refused a task the visitor didn't actually describe.
+      actionNote = 'Yes! I can design an automation for any task you do by hand and draw it in the automation studio. What’s the task: what starts it, what do you do, and where does it end up?';
       return true;
     }
     if (name === 'start_mock_interview') {

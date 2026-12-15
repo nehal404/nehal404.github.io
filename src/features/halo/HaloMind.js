@@ -431,6 +431,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
         assess_fit: 'There’s the fit card. Honest gaps included.',
         contact_nehal: 'Drafted! You just hit send.',
         start_mock_interview: 'Interview mode. Deep breath, you’ve got this.',
+        design_automation: 'To the chalkboard! Watch me draw it.',
       };
       if (lines[tool]) say(lines[tool], { mood: 'happy', moodMs: 1800 });
     },

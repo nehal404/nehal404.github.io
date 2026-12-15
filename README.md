@@ -170,8 +170,9 @@ Its base URL is in `src/data/site.js`. To test against a preview deployment, put
 
 The chat in the Halo section (id `chatbot`) is **Halo**. Besides answering, it can open a project
 (`agent:open-project` event, handled in `src/sections/projects/Projects.js`), show a fit
-card for a role, prepare or send a message to Nehal (after the visitor confirms), and start
-the mock interview. Tool calls arrive in the stream (`9:` call, `a:` result) and are
+card for a role, prepare or send a message to Nehal (after the visitor confirms), start
+the mock interview, and take a task to the automation studio (`design_automation` fires an
+`agent:design` event that `src/sections/studio/Studio.js` turns into a design). Tool calls arrive in the stream (`9:` call, `a:` result) and are
 rendered by `runTool()` in `src/sections/chatbot/Chatbot.js`. To add a tool: define it in
 the backend's `api/_lib/agentTools.js`, then add a branch in `runTool()`.
 

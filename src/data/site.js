@@ -50,6 +50,6 @@ export const CHATBOT = {
     'Show me her best automation work',
     'Does she fit my role?',
     'Leave Nehal a message',
-    'What does she automate?',
+    'Automate a task of mine',
   ],
 };

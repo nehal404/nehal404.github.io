@@ -9,7 +9,7 @@
  *  - offers a 60-second guided tour: it scrolls the page itself, opens the best case
  *    studies and narrates each stop, with Next / Stop and a progress bar; scrolling by hand
  *    pauses it, and a boop resumes,
- *  - opens a small menu when booped (tour, ask Halo, interview me, hide),
+ *  - opens a small menu when booped (tour, ask Halo, automate my task, interview me, hide),
  *  - keeps its personality: petting, stretching its fur, making it dizzy.
  *
  * createHaloCompanion(app) → { destroy }
@@ -47,6 +47,10 @@ const ON_PROJECT = {
 
 const TOUR = [
   { section: 'about', line: 'This is Nehal: an AI Automation Engineer who started out in biotech labs.' },
+  {
+    section: 'studio',
+    line: 'Her automation studio: tell me a task you do by hand and I’ll draw its automation on this chalkboard. Try it after the tour!',
+  },
   {
     section: 'projects',
     project: 'AI Automation',
@@ -203,6 +207,7 @@ export function createHaloCompanion(app) {
       buttons: [
         { label: toured() ? 'Tour again' : '60-second tour', run: () => startTour() },
         { label: 'Ask me something', run: () => goChat() },
+        { label: 'Automate my task', run: () => goStudio() },
         { label: 'Interview me', run: () => goInterview() },
         { label: 'One-page summary', run: () => onePager() },
         { label: 'Halo stickers', run: () => stickers() },
@@ -227,6 +232,9 @@ export function createHaloCompanion(app) {
       if (prefill) input.value = prefill;
       input.focus({ preventScroll: true });
     });
+  }
+  function goStudio() {
+    app.scrollToSection('studio', () => document.querySelector('#studio-section .st-ask textarea')?.focus({ preventScroll: true }));
   }
   function goInterview() {
     if (location.hash === '#interview') history.replaceState(null, '', location.pathname + location.search);
@@ -417,7 +425,8 @@ export function createHaloCompanion(app) {
       // Reloaded halfway down the page: the name isn't on screen, so just appear.
       if (!inHero()) born = true;
     }
-    const want = !dismissed && born && !inChat() && !inStudio();
+    // The tour keeps its guide on screen, even at the studio stop.
+    const want = !dismissed && born && !inChat() && (!inStudio() || !!tour);
     setVisible(want);
     root.classList.toggle('is-hero', inHero()); // sit above the hero's footer line
     const id = currentSection();
