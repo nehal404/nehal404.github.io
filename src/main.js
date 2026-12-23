@@ -4,9 +4,9 @@ import * as Home from './sections/home/Home.js';
 import * as About from './sections/about/About.js';
 import * as Studio from './sections/studio/Studio.js';
 import * as Projects from './sections/projects/Projects.js';
+import * as Cabinet from './sections/cabinet/Cabinet.js';
 import * as Journey from './sections/journey/Journey.js';
 import * as Skills from './sections/skills/Skills.js';
-import * as Awards from './sections/awards/Awards.js';
 import * as Chatbot from './sections/chatbot/Chatbot.js';
 import { createHaloCompanion } from './features/halo/HaloCompanion.js';
 
@@ -15,9 +15,9 @@ const SECTIONS = [
   { id: 'about', label: 'About', module: About },
   { id: 'studio', label: 'Studio', module: Studio },
   { id: 'projects', label: 'Projects', module: Projects },
+  { id: 'cabinet', label: 'Cabinet', module: Cabinet },
   { id: 'journey', label: 'Journey', module: Journey },
   { id: 'skills', label: 'Skills', module: Skills },
-  { id: 'awards', label: 'Awards', module: Awards },
   { id: 'chatbot', label: 'Halo', module: Chatbot },
 ];
 

@@ -18,6 +18,7 @@ import './halo-companion.css';
 import { createHaloAvatar } from './HaloAvatar.js';
 import { currentMoment, MOMENTS } from './haloMoments.js';
 import { listenForBlow } from './blow.js';
+import { createCabinetHints } from './cabinetHints.js';
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -27,9 +28,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const INTROS = {
   about: { line: 'That’s Nehal. Nine awards, 451K records processed, and a lot of automations.', mood: 'happy' },
   projects: { line: 'Every project here has a live demo. Open one and play!', mood: 'curious' },
+  cabinet: { line: 'Her prototypes, in 3D.', mood: 'surprised' },
   journey: { line: 'Scroll slowly: the light follows her path from the lab to automation.', mood: 'curious' },
   skills: { line: 'Click any light on the lake to see which projects used that tool.', mood: 'curious' },
-  awards: { line: 'Psst. She presented Oxygreen to Egypt’s Prime Minister.', mood: 'surprised' },
 };
 
 // When a case study is opened by hand.
@@ -37,12 +38,6 @@ const ON_PROJECT = {
   'AI Automation': 'Her day job! Run the demo and watch a workflow go step by step.',
   'This portfolio': 'Meta! Type a word into the demo and it turns into particles.',
   'AI Recruitment Automation': 'Score the candidates yourself, or switch to “Get interviewed” and let me interview you!',
-  RoboDoc: 'RoboDoc learned from 120,000+ medical images. Try making a few in the demo.',
-  'Orion AI': 'Drag the box onto the strawberry. Can you get past 90%?',
-  PolliBotics: 'Watch the robot plan its route. It’s 38% shorter than the naive one.',
-  Oxygreen: 'Add Oxygreen units and watch the CO2 drop. It breathes!',
-  'MNN-Slicer': 'Pick a shape and watch it get sliced and printed.',
-  'Smart Collar': 'Make the cow sick. The collar notices. Don’t worry, she’s fictional.',
 };
 
 const TOUR = [
@@ -62,16 +57,25 @@ const TOUR = [
     line: 'A hiring platform she built: it reads CVs, scores them with an explainable formula and interviews candidates.',
   },
   {
-    section: 'projects',
-    project: 'RoboDoc',
-    line: 'RoboDoc, her AI diagnostic platform: 120,000+ medical images and a string of first places.',
+    section: 'cabinet',
+    device: 'second',
+    act: 'flip',
+    line: 'Her cabinet. Flip… hello, Prime Minister!',
+  },
+  {
+    section: 'cabinet',
+    device: 'robo',
+    act: 'turn',
+    line: 'RoboDoc 5. It checks your eyes.',
+  },
+  {
+    section: 'cabinet',
+    device: 'mnn',
+    act: 'build',
+    line: 'This printer builds itself!',
   },
   { section: 'journey', line: 'Her path: MSA & Greenwich, an AI diploma at Zewail City, now a master’s at AUC.' },
   { section: 'skills', line: '38 tools, from n8n and LangChain to YOLO11. Each light links to where she used it.' },
-  {
-    section: 'awards',
-    line: '12 awards and stages, 500K EGP in funding, and a pitch to Egypt’s Prime Minister.',
-  },
 ];
 
 export function createHaloCompanion(app) {
@@ -127,6 +131,8 @@ export function createHaloCompanion(app) {
   let tourScrolling = false;
   let born = reduced || sessionStorage.getItem('halo-born') === '1';
   let birthing = false;
+  let cabinetOut = false; // on a phone, a prototype is out
+  let hinting = false; // flying around the cabinet with a hint
   const toured = () => store.get('halo-toured') === '1';
 
   // ---- bubble -----------------------------------------------------------------------
@@ -185,6 +191,43 @@ export function createHaloCompanion(app) {
     clearInterval(typing);
     bubble.classList.remove('is-on');
   }
+
+  // ---- flying -----------------------------------------------------------------------
+  // In the cabinet Halo leaves his corner to stand next to things.
+  function flyTo(x, y) {
+    const r = { w: root.offsetWidth, h: root.offsetHeight };
+    const css = getComputedStyle(root);
+    const homeX = window.innerWidth - parseFloat(css.right) - r.w / 2;
+    const homeY = window.innerHeight - parseFloat(css.bottom) - r.h / 2;
+    root.style.setProperty('--fly-x', `${Math.round(x - homeX)}px`);
+    root.style.setProperty('--fly-y', `${Math.round(y - homeY)}px`);
+    root.classList.add('is-flying');
+  }
+  function flyHome() {
+    root.classList.remove('is-flying', 'is-tip');
+    document.documentElement.classList.remove('is-halo-tour');
+  }
+  const hints = reduced
+    ? null
+    : createCabinetHints({
+        halo: { gesture: halo.gesture, look: halo.look, size: () => root.offsetWidth },
+        can: () => born && !dismissed && !tour && (visible || cabinetOut) && !bubble.classList.contains('is-on'),
+        fly: (x, y) => {
+          hinting = true;
+          update();
+          flyTo(x, y);
+        },
+        tip: (word) => {
+          root.classList.add('is-tip');
+          say(word, { ms: 0 });
+        },
+        home: () => {
+          hinting = false;
+          if (root.classList.contains('is-tip')) hide();
+          flyHome();
+          update();
+        },
+      });
 
   // ---- menu -------------------------------------------------------------------------
   let momentSaid = false;
@@ -265,7 +308,17 @@ export function createHaloCompanion(app) {
 
     tourScrolling = true;
     await new Promise((done) => {
-      if (stop.project) {
+      if (stop.device) {
+        // the cabinet scrolls to its shelf and picks it up by itself, then says so
+        const out = (e) => e.detail && finish();
+        const finish = () => {
+          window.removeEventListener('cabinet:out', out);
+          setTimeout(done, 1500); // let it float out
+        };
+        window.addEventListener('cabinet:out', out);
+        setTimeout(finish, 9000);
+        window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { device: stop.device } }));
+      } else if (stop.project) {
         // open the case study; the projects section scrolls it into view itself
         const go = () => {
           window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { title: stop.project } }));
@@ -274,14 +327,22 @@ export function createHaloCompanion(app) {
         if (section === 'projects') go();
         else app.scrollToSection('projects', go);
       } else app.scrollToSection(stop.section, () => setTimeout(done, 250));
-      setTimeout(done, 2600); // never hang on a scroll that didn't report back
+      setTimeout(done, stop.device ? 11000 : 2600); // never hang on a scroll that didn't report back
     });
     tourScrolling = false;
     if (!tour || tour.step !== i || tour.paused) return;
 
-    const duration = Math.max(5200, stop.line.length * 62);
+    const cabinet = stop.device && hints?.cabinet;
+    if (cabinet) {
+      // short words, and the thing itself does the talking
+      document.documentElement.classList.add('is-halo-tour');
+      const box = window.innerWidth > 1000 && cabinet.thing();
+      if (box) flyTo(Math.max(130, box.x - box.w / 2 - 90), Math.min(window.innerHeight - 90, box.y + box.h * 0.2));
+      setTimeout(() => tour?.step === i && (stop.act === 'turn' ? cabinet.nudge(stop.device) : cabinet.do(stop.act)), 700);
+    }
+    const duration = stop.act === 'build' ? 9000 : Math.max(5200, stop.line.length * 62);
     const last = i === TOUR.length - 1;
-    halo.gesture('point', 3200); // "look, over here"
+    halo.gesture(root.classList.contains('is-flying') ? 'point-right' : 'point', 3200); // "look, over here"
     say(stop.line, {
       ms: 0,
       mood: i === 0 ? 'happy' : pick(['happy', 'curious', 'speaking']),
@@ -297,11 +358,13 @@ export function createHaloCompanion(app) {
   function next() {
     if (!tour) return;
     tour.step++;
+    flyHome();
     runStep();
   }
   function pauseTour() {
     if (!tour || tour.paused) return;
     clearTimeout(tour.timer);
+    flyHome();
     tour.paused = true;
     root.classList.remove('is-touring');
     say('Okay, you drive! Boop me to pick the tour back up.', { ms: 5200, mood: 'shy' });
@@ -314,6 +377,7 @@ export function createHaloCompanion(app) {
   }
   function endTour(spoken, silent = false) {
     if (tour) clearTimeout(tour.timer);
+    if (tour) flyHome();
     tour = null;
     root.classList.remove('is-touring');
     if (spoken) say('No problem. I’m right here if you need me.', { ms: 4000, mood: 'shy' });
@@ -343,7 +407,7 @@ export function createHaloCompanion(app) {
   window.addEventListener('touchmove', onManualScroll, { passive: true });
 
   // ---- where are we? --------------------------------------------------------------------
-  const ids = ['home', 'about', 'studio', 'projects', 'journey', 'skills', 'awards', 'chatbot'];
+  const ids = ['home', 'about', 'studio', 'projects', 'cabinet', 'journey', 'skills', 'chatbot'];
   function currentSection() {
     const mid = window.innerHeight / 2;
     for (const id of ids) {
@@ -426,7 +490,7 @@ export function createHaloCompanion(app) {
       if (!inHero()) born = true;
     }
     // The tour keeps its guide on screen, even at the studio stop.
-    const want = !dismissed && born && !inChat() && (!inStudio() || !!tour);
+    const want = !dismissed && born && !inChat() && (!inStudio() || !!tour) && (!cabinetOut || !!tour || hinting);
     setVisible(want);
     root.classList.toggle('is-hero', inHero()); // sit above the hero's footer line
     const id = currentSection();
@@ -443,6 +507,12 @@ export function createHaloCompanion(app) {
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
+  // On a phone the card of a prototype needs the corner Halo sits in.
+  const onCabinet = (e) => {
+    cabinetOut = e.detail && window.innerWidth <= 760;
+    update();
+  };
+  window.addEventListener('cabinet:out', onCabinet);
   setTimeout(update, 600);
 
   // ---- born from the hero's light ---------------------------------------------------
@@ -618,7 +688,7 @@ export function createHaloCompanion(app) {
   function armIdle() {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      if (!visible || tour || toured() || bubble.classList.contains('is-on')) return armIdle();
+      if (!visible || tour || toured() || section === 'cabinet' || bubble.classList.contains('is-on')) return armIdle();
       say('Still exploring? I can show you the highlights in 60 seconds.', {
         ms: 9000,
         mood: 'curious',
@@ -645,26 +715,10 @@ export function createHaloCompanion(app) {
   const onOver = (e) => {
     if (!visible || tour) return;
     const t = e.target;
-    const row = t.closest?.('.work-row, .rec-row, .jr-item, .social-links a');
+    const row = t.closest?.('.work-row, .jr-item, .social-links a');
     if (!row || row === lastRow) return;
     lastRow = row;
     if (row.matches('.work-row')) return nod();
-    if (row.matches('.rec-row')) {
-      const title = row.querySelector('.rec-title')?.textContent || '';
-      const top = row.closest('.rec-item')?.classList.contains('is-top');
-      halo.pulse();
-      halo.setState(top ? 'surprised' : 'happy', { holdMs: 900 });
-      if (!lineOk()) return;
-      let line = '';
-      if (/prime minister/i.test(title)) line = 'The Prime Minister one! Oxygreen went all the way to the top.';
-      else if (/funding/i.test(title)) line = '500,000 EGP of funding for RoboDoc. Not bad at all.';
-      else if (/1st|best/i.test(title)) line = pick(['A first place!', 'Ooh, a winner.', 'Gold!']);
-      if (line) {
-        lastHoverLine = performance.now();
-        say(line, { ms: 3200 });
-      }
-      return;
-    }
     if (row.matches('.social-links a')) {
       if (!lineOk(30000)) return;
       lastHoverLine = performance.now();
@@ -813,7 +867,7 @@ export function createHaloCompanion(app) {
   // Dust: left alone for a while, Halo gets dusty. Blow into the mic (or shake the cursor
   // over it, or pet it) and it sneezes the dust away.
   halo.on('dusty', () => {
-    if (tour || !visible) return;
+    if (tour || !visible || section === 'cabinet') return; // in the cabinet he only points
     say('I’m getting dusty… Blow it off?', {
       ms: 12000,
       mood: 'sleepy',
@@ -834,7 +888,7 @@ export function createHaloCompanion(app) {
   // Left alone, Halo combs its fur. Now and then it says so.
   let lastBored = -Infinity;
   halo.on('bored', () => {
-    if (performance.now() - lastBored < 90000 || tour) return;
+    if (performance.now() - lastBored < 90000 || tour || section === 'cabinet') return;
     lastBored = performance.now();
     say(pick(['*combs fur* …anyone there?', 'Just fixing my fluff. Don’t mind me.', 'Bored. Boop me?']), { ms: 3800 });
   });
@@ -860,6 +914,8 @@ export function createHaloCompanion(app) {
       clearTimeout(idleTimer);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      window.removeEventListener('cabinet:out', onCabinet);
+      hints?.destroy();
       window.removeEventListener('wheel', onManualScroll);
       window.removeEventListener('touchmove', onManualScroll);
       window.removeEventListener('pointerdown', onActivity);

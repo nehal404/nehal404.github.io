@@ -3,7 +3,7 @@
 // optional one-line `note` with evidence. Facts come from the CV; keep them in sync.
 
 export const TOOLKIT = {
-  index: '05',
+  index: '06',
   label: 'Toolkit',
   title: 'The tools behind <em class="serif-accent">the work</em>.',
   hint: 'Pick any tool to see where I used it.',

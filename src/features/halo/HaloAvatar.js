@@ -82,6 +82,10 @@ function handPose(mood, gesture, side, now, variant) {
     if (!R) return rest(side, now);
     return { x: 0.34, y: 0.02 + Math.sin(now / 300) * 0.012, grip: 0.7, point: true, dir: [1, 0.12], bend: 0.4 };
   }
+  if (gesture === 'point-down') {
+    if (!R) return rest(side, now);
+    return { x: 0.24, y: 0.3 + Math.sin(now / 240) * 0.022, grip: 0.7, point: true, dir: [0.05, 1], bend: 0.4 };
+  }
   switch (mood) {
     case 'thinking':
       // scratches its head, the other hand on its hip
@@ -1761,7 +1765,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       const w = handsW[side === 1 ? 1 : 0];
       return { x: w.x, y: w.y };
     },
-    /** A short gesture on top of the mood: 'wave', 'point', 'point-right', 'chalk', 'chalk-left' or 'wipe'. */
+    /** A short gesture on top of the mood: 'wave', 'point', 'point-right', 'point-down', 'chalk', 'chalk-left' or 'wipe'. */
     gesture(name, ms = 1800) {
       gesture = name;
       gestureUntil = performance.now() + ms;

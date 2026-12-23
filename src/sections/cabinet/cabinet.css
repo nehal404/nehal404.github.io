@@ -1,0 +1,157 @@
+/* The cabinet: an opening, a tall page with the shelves pinned to the screen, and the awards list. */
+
+/* .section clips its content, which would stop the shelves from sticking. */
+#cabinet-section { display: block; overflow: visible; }
+
+/* The opening: where this was made, and the thank-you */
+.cab-intro { max-width: 1440px; margin: 0 auto; min-height: 72svh; display: flex; flex-direction: column; justify-content: center; padding: 12vh var(--gutter) 9vh; }
+.cab-intro h2 { margin: 14px 0 22px; font-size: clamp(42px, 6.6vw, 104px); font-weight: 400; letter-spacing: -0.04em; line-height: 0.98; max-width: 12ch; }
+.cab-intro .label { display: flex; gap: 16px; }
+.cab-intro .label span { color: var(--fg); }
+.cab-intro p:not(.label) { margin: 0; max-width: 46ch; color: var(--fg-2); font-size: clamp(16px, 1.25vw, 19px); line-height: 1.6; }
+.cab-intro .cab-thanks { margin-top: 16px !important; color: var(--fg) !important; }
+
+/* A tall page with the cabinet pinned to the screen: scrolling moves down the shelves. */
+.cab-page { position: relative; }
+.shelf { position: sticky; top: 0; background: #000; height: 100svh; min-height: 560px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+/* keeps the title readable over the shelf above */
+.shelf::after { content: ''; position: absolute; inset: 0 0 auto; height: 34%; background: linear-gradient(#000c, #0009 45%, #0000); pointer-events: none; transition: opacity 0.5s; }
+.shelf.is-open::after { opacity: 0; }
+.shelf::before { content: 'Opening the cabinet…'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg-3); font: 500 var(--t-label) / 1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; transition: opacity 0.6s; }
+.shelf.is-ready::before { opacity: 0; }
+
+.cab-head { z-index: 1; position: absolute; left: var(--gutter); top: calc(var(--nav-h) + 1.5vh); max-width: min(800px, 90vw); pointer-events: none; text-shadow: 0 0 24px #000, 0 0 8px #000; transition: opacity 0.5s; }
+.cab-head h3 { margin: 8px 0 6px; font-size: clamp(34px, 4vw, 62px); font-weight: 400; letter-spacing: -0.035em; line-height: 1; }
+.cab-head p:last-child { margin: 0; color: var(--fg-2); font-size: var(--t-body); line-height: 1.5; max-width: 66ch; }
+.cab-head > * { opacity: 0; transform: translateY(14px); }
+.cab-head.is-in > * { opacity: 1; transform: none; transition: opacity 0.8s var(--ease-out), transform 0.9s var(--ease-out); }
+.cab-head.is-in > :nth-child(2) { transition-delay: 0.08s; }
+.cab-head.is-in > :nth-child(3) { transition-delay: 0.16s; }
+.shelf.is-open .cab-head { opacity: 0; }
+
+.cab-rail { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); display: grid; gap: 4px; justify-items: end; transition: opacity 0.4s; }
+.shelf.is-open .cab-rail { opacity: 0; pointer-events: none; }
+.cab-dot { position: relative; padding: 9px 26px 9px 8px; border: 0; background: none; color: var(--fg-3); font: 500 var(--t-label) / 1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+.cab-dot::after { content: ''; position: absolute; right: 4px; top: 50%; width: 14px; height: 1px; background: currentColor; }
+.cab-dot span { opacity: 0; transition: opacity 0.3s; text-shadow: 0 0 8px #000; }
+.cab-dot.is-on { color: var(--fg); }
+.cab-dot.is-on::after { height: 3px; }
+.cab-rail:hover span, .cab-dot:focus-visible span { opacity: 1; }
+.cab-dot:focus-visible { outline: 1px solid var(--line-strong); border-radius: 6px; }
+
+.shelf canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s var(--ease-out); outline: none; }
+.shelf.is-ready canvas { opacity: 1; }
+
+/* Name tags under each device; also the keyboard way in. */
+.shelf-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(8, 5, 4, 0.82);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-2);
+  font: 500 var(--t-label) / 1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.3s, box-shadow 0.3s, opacity 0.4s;
+}
+.shelf-tag:hover, .shelf-tag.is-hot, .shelf-tag:focus-visible { color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-strong), var(--glow); outline: none; }
+/* small things on the wall: a dot that opens into a name */
+@media (min-width: 761px) {
+  .shelf-tag.is-small { padding: 5px; min-width: 9px; min-height: 9px; background: rgba(255, 255, 255, 0.5); box-shadow: 0 0 0 4px rgba(8, 5, 4, 0.55); }
+  .shelf-tag.is-small span { display: none; }
+  .shelf-tag.is-small.is-hot, .shelf-tag.is-small:focus-visible { z-index: 2; padding: 8px 12px; background: rgba(8, 5, 4, 0.92); }
+  .shelf-tag.is-small.is-hot span, .shelf-tag.is-small:focus-visible span { display: inline; }
+}
+.shelf-tag.is-off { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.shelf-card {
+  position: absolute;
+  right: var(--gutter);
+  top: 50%;
+  width: min(360px, 34vw);
+  transform: translate(24px, -50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s var(--ease-out), transform 0.8s var(--ease-out), visibility 0s 0.6s;
+}
+.shelf.is-open .shelf-card { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: 0.35s, 0.35s, 0s; }
+.shelf-card h3 { margin: 10px 0 14px; font-size: clamp(28px, 3vw, 44px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.05; }
+.shelf-card p { margin: 0 0 12px; color: var(--fg-2); font-size: var(--t-body); line-height: 1.55; }
+.shelf-card .shelf-role { color: var(--fg); }
+.shelf-card p a { color: inherit; text-underline-offset: 3px; }
+.shelf-card a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 3px; }
+.shelf-facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 2px 0 14px; }
+.shelf-facts div { display: flex; flex-direction: column-reverse; max-width: 150px; }
+.shelf-facts dd { margin: 0; font-size: 26px; letter-spacing: -0.03em; line-height: 1.15; }
+.shelf-facts dt { color: var(--fg-3); font-size: 12px; line-height: 1.35; }
+.shelf-btn {
+  display: inline-block;
+  text-decoration: none;
+  margin-top: 10px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fg);
+  color: #000;
+  font: 500 13px / 1 var(--font-sans);
+  cursor: pointer;
+}
+.shelf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.shelf-actions .shelf-btn { margin-top: 0; }
+.shelf-btn.is-quiet { background: rgba(8, 5, 4, 0.6); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* Halo is pointing at this button */
+.shelf-btn.is-hinted { animation: shelf-hinted 1.1s ease-in-out 2; }
+@keyframes shelf-hinted { 50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22), 0 0 26px rgba(255, 255, 255, 0.4); } }
+/* a film, laid over a device's screen */
+.cab-film { position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; overflow: hidden; border-radius: 14px; background: #000; opacity: 0; transition: opacity 0.6s; }
+.cab-film.is-on { opacity: 1; }
+.cab-film iframe { width: 100%; height: 100%; border: 0; display: block; }
+.shelf-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.shelf-hint { position: absolute; left: 0; right: 0; bottom: 16px; margin: 0; text-align: center; pointer-events: none; }
+
+@media (max-width: 760px) {
+  .shelf-card { left: var(--gutter); right: var(--gutter); top: auto; bottom: 18px; width: auto; transform: translateY(20px); }
+  .shelf.is-open .shelf-card { transform: none; }
+  .shelf-card h3 { margin: 6px 0 8px; font-size: 28px; }
+  .shelf-card p { margin-bottom: 8px; font-size: 14px; }
+  .shelf.is-open .shelf-hint { opacity: 0; }
+  .cab-rail { right: 6px; }
+  .cab-dot span { display: none; }
+  .cab-dot { padding: 12px 22px; }
+}
+
+/* The rest of the page: every award as one closed list */
+.cab-awards { max-width: 1440px; margin: 0 auto; padding: 7vh var(--gutter) 10vh; }
+.cab-awards summary { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; border-block: 1px solid var(--line); cursor: pointer; list-style: none; transition: border-color 0.3s; }
+.cab-awards summary::-webkit-details-marker { display: none; }
+.cab-awards summary:hover, .cab-awards summary:focus-visible { border-color: var(--line-strong); outline: none; }
+.cab-awards summary:hover .label, .cab-awards summary:focus-visible .label { color: var(--fg); }
+.cab-awards summary i { position: relative; width: 13px; height: 13px; }
+.cab-awards summary i::before, .cab-awards summary i::after { content: ''; position: absolute; left: 0; top: 6px; width: 13px; height: 1px; background: var(--fg-2); transition: transform 0.4s var(--ease-out); }
+.cab-awards summary i::after { transform: rotate(90deg); }
+.cab-awards[open] summary i::after { transform: none; }
+.cab-awards h3 { margin: 34px 0 6px; font-weight: 500; }
+.cab-awards ul { margin: 0; padding: 0; list-style: none; }
+.cab-awards li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(90px, auto); gap: 4px 24px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.cab-awards b { font-weight: 500; }
+.cab-awards li span:not(.label) { color: var(--fg-2); }
+.cab-plain { max-width: 1440px; margin: 0 auto; padding: 0 var(--gutter); color: var(--fg-2); }
+.cab-plain h3 { margin: 40px 0 6px; color: var(--fg); font-size: 28px; font-weight: 400; }
+.cab-plain b { display: block; margin-top: 14px; color: var(--fg); font-weight: 500; }
+.cab-plain ul { padding: 0; list-style: none; }
+@media (max-width: 760px) {
+  .cab-awards li { grid-template-columns: 1fr; }
+  .shelf-facts { margin-bottom: 8px; }
+  .shelf-facts dd { font-size: 21px; }
+}
+/* On Halo's tour, a small screen shows the thing and his few words, not the card as well. */
+@media (max-width: 1000px) {
+  .is-halo-tour .shelf.is-open .shelf-card { opacity: 0; visibility: hidden; }
+}

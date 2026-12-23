@@ -103,6 +103,14 @@
 }
 .halo-pal-progress[hidden] { display: none; }
 
+/* In the cabinet: Halo flies next to something, with one word over his head. */
+.halo-pal.is-on { transition: opacity 0.45s ease, transform 0.9s cubic-bezier(0.3, 1.25, 0.5, 1), bottom 0.6s ease; }
+.halo-pal.is-on.is-flying { transform: translate(var(--fly-x, 0), var(--fly-y, 0)); }
+.halo-pal.is-tip .halo-pal-avatar, .halo-pal.is-tip .halo-pal-bubble { pointer-events: none !important; }
+.halo-pal.is-flying .halo-pal-bubble { right: auto; left: 50%; bottom: 96%; max-width: 230px; border-radius: 18px; translate: -50% 0; transform-origin: bottom center; }
+.halo-pal.is-tip .halo-pal-bubble { padding: 9px 17px 10px; border-radius: 999px; }
+.halo-pal.is-tip .halo-pal-text { font-size: 17px; font-weight: 500; line-height: 1.2; min-height: 1.2em; }
+
 /* Keyboard access: visible only when focused. */
 .halo-pal-key {
   position: absolute;

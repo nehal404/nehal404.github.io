@@ -21,7 +21,6 @@ function caseHtml(p, i) {
     ? `<figure class="case-media"><img src="${p.media.image}" alt="${p.media.alt}" loading="lazy" decoding="async"></figure>`
     : '';
   const links = [
-    ...(p.video ? [`<a class="btn btn-primary" href="${p.video}" data-video="${p.video}">Watch video</a>`] : []),
     ...(p.links || []).map(
       (l) =>
         l.href.startsWith('#')
@@ -90,13 +89,6 @@ export function mount(container) {
       </header>
       <ol class="work-list">${PROJECTS.map(rowHtml).join('')}</ol>
       <div class="work-preview" aria-hidden="true"><img alt=""></div>
-    </div>
-    <div class="video-modal" aria-hidden="true" role="dialog" aria-label="Project video">
-      <div class="video-backdrop" data-close></div>
-      <div class="video-container">
-        <button class="video-close" type="button" aria-label="Close video" data-close>Close</button>
-        <video class="project-video" controls playsinline preload="none"></video>
-      </div>
     </div>
   `;
 
@@ -235,38 +227,6 @@ export function mount(container) {
       .from(rows.map((r) => [...r.children]), { opacity: 0, duration: 1.1, stagger: 0.06 }, 0.3);
   }
 
-  // ---- Video player ----------------------------------------------------------------
-  const modal = container.querySelector('.video-modal');
-  const videoEl = container.querySelector('.project-video');
-
-  function openModal(src) {
-    videoEl.src = src;
-    modal.classList.add('open');
-    modal.setAttribute('aria-hidden', 'false');
-    videoEl.play()?.catch(() => {});
-  }
-  function closeModal() {
-    if (!modal.classList.contains('open')) return;
-    videoEl.pause();
-    videoEl.removeAttribute('src');
-    videoEl.load();
-    modal.classList.remove('open');
-    modal.setAttribute('aria-hidden', 'true');
-  }
-  list.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-video]');
-    if (!btn) return;
-    e.preventDefault();
-    openModal(btn.dataset.video);
-  });
-  modal.addEventListener('click', (e) => {
-    if (e.target.closest('[data-close]')) closeModal();
-  });
-  const onEscape = (e) => {
-    if (e.key === 'Escape') closeModal();
-  };
-  document.addEventListener('keydown', onEscape);
-
   // The agent (Chatbot section) can open a case study: dispatch
   // new CustomEvent('agent:open-project', { detail: { title } }).
   // An optional detail.tab picks a tab inside the case study's demo (e.g. 'interview').
@@ -318,13 +278,11 @@ export function mount(container) {
 
   return {
     deactivate: () => {
-      closeModal();
       hidePreview();
     },
     destroy: () => {
       mountedDemos.forEach((d) => d?.destroy?.());
       mountedDemos.clear();
-      document.removeEventListener('keydown', onEscape);
       window.removeEventListener('scroll', hidePreview);
       window.removeEventListener('agent:open-project', onAgentOpen);
       document.removeEventListener('click', onInterviewLink);

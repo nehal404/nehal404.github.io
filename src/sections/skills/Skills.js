@@ -1,6 +1,6 @@
 import './skills.css';
 import { TOOLKIT } from '../../data/skills.js';
-import { PROJECTS } from '../../data/projects.js';
+import { PROJECTS, PROTOTYPES } from '../../data/projects.js';
 import { gsap, reducedMotion } from '../../app/scroll.js';
 
 /**
@@ -14,7 +14,7 @@ import { gsap, reducedMotion } from '../../app/scroll.js';
  * Content: src/data/skills.js.
  */
 
-const PROJECT = new Map(PROJECTS.map((p) => [p.title, p]));
+const PROJECT = new Map([...PROJECTS, ...PROTOTYPES].map((p) => [p.title, p]));
 const pad = (n) => String(n).padStart(2, '0');
 
 // Deterministic jitter, so the layout is the same on every visit.
@@ -222,7 +222,7 @@ export function mount(container) {
     if (reducedMotion) draw(performance.now());
   }
 
-  // Projects opens the case study and scrolls to it (same event Halo uses).
+  // Projects opens the case study, or the cabinet picks the prototype up (same event Halo uses).
   panel.addEventListener('click', (e) => {
     const open = e.target.closest('[data-open]');
     if (open) window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { title: open.dataset.open } }));

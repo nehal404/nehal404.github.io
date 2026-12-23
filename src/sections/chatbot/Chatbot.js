@@ -136,7 +136,7 @@ export function mount(container) {
   // Halo's tools arrive in the stream as a call (9:) and a result (a:). Each one renders
   // a card under its message and, where it makes sense, acts on the page.
   let actionNote = '';
-  const SECTIONS = { About: 'about', 'Automation studio': 'studio', Journey: 'journey', Skills: 'skills', Awards: 'awards' };
+  const SECTIONS = { About: 'about', 'Automation studio': 'studio', Journey: 'journey', Skills: 'skills', Cabinet: 'cabinet' };
 
   function trace(out, label) {
     out.insertAdjacentHTML('beforebegin', `<p class="label agent-trace">↳ ${esc(label)}</p>`);
@@ -150,7 +150,8 @@ export function mount(container) {
     return el;
   }
   function openTarget(target) {
-    if (SECTIONS[target]) window.portfolioApp?.scrollToSection?.(SECTIONS[target]);
+    if (target === 'Awards') window.dispatchEvent(new CustomEvent('agent:open-awards'));
+    else if (SECTIONS[target]) window.portfolioApp?.scrollToSection?.(SECTIONS[target]);
     else window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { title: target } }));
   }
 
@@ -158,7 +159,7 @@ export function mount(container) {
   function runTool(name, args, result, out) {
     if (name === 'open_on_site' && result.opened) {
       // The backend uses section ids; show the names visitors see on the page.
-      const shown = { Skills: 'Toolkit', Awards: 'Recognition' }[result.opened] || result.opened;
+      const shown = { Skills: 'Toolkit', Awards: 'The list of awards', Cabinet: 'The cabinet' }[result.opened] || result.opened;
       trace(out, `Opened ${shown}`);
       actionNote = `Opening ${shown} for you.`;
       const c = card(out, `<p>${esc(shown)} is open on the page.</p><button type="button" class="demo-btn">Show it again</button>`);

@@ -14,6 +14,7 @@ The source of my portfolio: a site you play with instead of only reading.
 | **Automation studio** | Describe a task you do by hand; Halo sketches the workflow on a chalkboard, runs a sample, lets you break it, and exports it for n8n | [`src/features/automate`](src/features/automate) |
 | **Mock interview** | Upload a CV, get interviewed, receive a rubric report | [`src/features/interview`](src/features/interview) |
 | **Particle engine** | 12,000 WebGL particles that turn from a name into a portrait | [`src/shared/particles.js`](src/shared/particles.js) |
+| **The cabinet** | Prototypes in 3D on shelves: pick one up and it runs. Baked in Blender, drawn with three.js | [`src/features/cabinet`](src/features/cabinet) |
 | **Project demos** | A small interactive demo for each case study | [`src/demos`](src/demos) |
 
 It is plain JavaScript modules with [Vite](https://vite.dev), [GSAP](https://gsap.com) and
@@ -38,7 +39,7 @@ The site runs on its own. The chat, the interview and live designs need an API: 
 ## Make it yours
 
 1. Replace everything in [`src/data`](src/data). All the words, projects and links live there.
-2. Replace the pictures and videos in [`public`](public), and delete `public/CNAME`.
+2. Replace the pictures, videos and 3D models in [`public`](public), and delete `public/CNAME`.
 3. In `src/data/site.js`, change `LIVE` to your domain and the address next to it to your own API.
 4. Push to `main`. [The workflow](.github/workflows/deploy.yml) publishes to GitHub Pages
    (Settings → Pages → Source → GitHub Actions).
@@ -57,8 +58,8 @@ The **code** is under the [MIT licence](LICENSE): use it, change it, learn from 
 
 These are **not** covered, so please don't reuse them:
 
-- my name, photos, videos, awards and certificates (`public/images`, `public/videos`)
-- my story, CV and project texts (`src/data`)
+- my name, photos, videos, awards and certificates (`public/images`, `public/cabinet`)
+- my story, CV and project texts (`src/data`, `src/features/cabinet/content.js`)
 - Halo's name and look. Learn from the code, then make a creature of your own.
 - the candidate-scoring demo (`src/demos/recruitment.js`)
 

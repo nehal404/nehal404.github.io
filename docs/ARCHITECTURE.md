@@ -38,11 +38,11 @@ src/
     site.js              Name, hero line, About statement/bio/numbers, photo, links, chatbot
     projects.js          Selected work: one entry per case study (problem, built, results, stack, links)
     journey.js           Experience + education timeline (most recent first; type work/study/research)
-    awards.js            Recognition: awards by year (+ header stats); `project` links to a case study
+    awards.js            Every award and stage: the list under the cabinet, and the one-pager
     skills.js            Toolkit (the Skill Lake): tools by purpose, each with the projects it was used in
     automate.js          Automation studio: heading, intro, example tasks, Halo's "thinking" lines
   sections/<name>/       One folder per section: <Name>.js (markup + behaviour) + <name>.css
-    home/  about/  studio/  projects/  journey/  skills/  awards/  chatbot/
+    home/  about/  studio/  projects/  cabinet/  journey/  skills/  chatbot/
   features/
     halo/                Halo: the avatar, the corner companion, moments, stickers, the one-pager
     interview/           The mock interview (inside the AI Recruitment Automation case study)
@@ -59,7 +59,7 @@ docs/                    Design notes (automation-designer-plan.md)
 public/                  Copied as-is into the build
   images/profile/        Portrait cutout (transparent WebP, 600w + 1100w)
   images/projects/       Case-study images (WebP ≤800px wide, or SVG); also the hover preview
-  images/awards/         Award card images (WebP, ≤480px wide)
+  cabinet/               The cabinet's baked models, photos and clips, one models folder per shelf
   videos/                Project videos (H.264 MP4)
   CNAME                  Custom domain for GitHub Pages
 .github/workflows/deploy.yml   Builds and deploys on every push to main
@@ -103,9 +103,22 @@ Between two shapes, new particles are born on the old form and fly to the new on
   a black fade baked into its bottom quarter, which showed as a box once light was
   behind it; re-export from a clean cutout if the photo changes.
 
+### The cabinet
+
+`src/sections/cabinet` is the section, `src/features/cabinet` the 3D (three.js, loaded only when it comes near).
+
+- A tall page with the shelves pinned to the screen: scrolling moves down the cabinet, one shelf per screen.
+- `content.js` holds the words, `cabinet.js` the camera, shelves and cards, `devices.js` and `devices2.js` what each device does.
+- Light and shadow were computed once in Blender and arrive as small textures, so nothing casts light in the browser.
+  Each shelf is its own download (about 1 MB), fetched when the visitor gets near it.
+- The `agent:open-project` event picks a prototype up by its title (`PROTOTYPES` in `src/data/projects.js`).
+- Halo shows visitors it's interactive (`src/features/halo/cabinetHints.js`): he flies to something at random, points, makes it
+  move and says one word. He stops explaining what the visitor has already done by hand.
+- YouTube loads only after a click. Without WebGL, the section shows the same stories as text.
+
 ### Project demos
 
-Every case study in Selected work can have a small interactive demo ("Try it").
+A case study in Selected work can have a small interactive demo ("Try it").
 
 - Each demo is one module, `src/demos/<id>.js` (plus an optional `<id>.css` with classes
   prefixed `<id>-`). It exports `mount(root, { reducedMotion })` and returns
@@ -115,8 +128,7 @@ Every case study in Selected work can have a small interactive demo ("Try it").
   destroyed when the case study closes. Animation loops run only while on screen.
 - All demos run in the browser on sample or simulated data and say so in their caption;
   none of them calls an API. Current set: workflow (AI Automation), particles,
-  recruitment, augment (RoboDoc), iou (Orion), pollinate (PolliBotics), co2 (Oxygreen),
-  slicer (MNN-Slicer), collar (Smart Collar).
+  recruitment.
 
 ## Performance notes
 

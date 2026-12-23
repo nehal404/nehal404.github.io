@@ -9,7 +9,7 @@ export const STUDIO = {
   placeholder: 'e.g. Every order email, I copy it into a sheet, check stock and message the warehouse…',
   button: 'Design it',
   again: 'Design another',
-  note: 'Designed live by AI from real n8n building blocks. Nothing you type is stored · 5 designs a day.',
+  note: 'Designed live by AI from real n8n building blocks. Nothing you type is stored · 1 new design a day each, ready-made ones any time.',
   // Each example opens a ready-made design from the library (by id), so it costs no AI call.
   examples: [
     { label: 'Order emails', library: 'order-emails' },
@@ -29,8 +29,12 @@ export const STUDIO = {
   // close: whether the ready-made design actually resembles the visitor's task.
   fallback: {
     en: (why, label, close) =>
-      `${why === 'limit' ? 'That’s all the new designs I can draw for you today' : 'My chalk’s tired right now'}, but here’s one I drew earlier: “${label}”. ${close ? 'It’s close to yours!' : 'Same idea, different job!'}`,
+      why === 'limit'
+        ? `I’m in high demand, so it’s one new drawing each a day. Here’s one I solved earlier: “${label}”. Try the other examples too!`
+        : `My chalk’s tired right now, but here’s one I drew earlier: “${label}”. ${close ? 'It’s close to yours!' : 'Same idea, different job!'}`,
     ar: (why, label, close) =>
-      `${why === 'limit' ? 'خلصت الرسومات الجديدة بتاعة النهارده' : 'الطباشير تعبان دلوقتي'}، بس دي واحدة رسمتها قبل كده: «${label}». ${close ? 'قريبة من بتاعتك!' : 'نفس الفكرة بس في شغل تاني!'}`,
+      why === 'limit'
+        ? `عليا ضغط كبير، فرسمة جديدة واحدة لكل واحد في اليوم. دي واحدة حلّيتها قبل كده: «${label}». جرّب الأمثلة التانية كمان!`
+        : `الطباشير تعبان دلوقتي، بس دي واحدة رسمتها قبل كده: «${label}». ${close ? 'قريبة من بتاعتك!' : 'نفس الفكرة بس في شغل تاني!'}`,
   },
 };

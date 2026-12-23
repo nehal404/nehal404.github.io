@@ -112,7 +112,7 @@ export function mountInterview(root, { endpoint }) {
           </details>
         </div>
       </div>
-      <p class="iv-fineprint">The text (with emails, phone numbers and links removed) is sent to an AI model (on Groq, or Anthropic’s Claude when Groq is busy) to generate the questions and the report. It is not saved. Limited to 2 interviews per day.</p>
+      <p class="iv-fineprint">The text (with emails, phone numbers and links removed) is sent to an outside AI service to generate the questions and the report. It is not saved. One interview per person a day.</p>
     `;
     const fileInput = stage.querySelector('input[type=file]');
     const drop = stage.querySelector('.iv-drop');

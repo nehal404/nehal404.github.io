@@ -31,7 +31,14 @@ if (lenis) {
 export function scrollToElement(el, { offset = 0, onComplete } = {}) {
   if (!el) return;
   if (lenis) {
-    lenis.scrollTo(el, { offset, duration: 1.4, onComplete });
+    // Sections above can load and grow on the way there, so the first stop may be short of it.
+    const arrive = (tries) => () => {
+      const miss = Math.abs(el.getBoundingClientRect().top + offset);
+      const end = lenis.limit - lenis.scroll < 2;
+      if (miss > 40 && !end && tries) lenis.scrollTo(el, { offset, duration: 0.7, onComplete: arrive(tries - 1) });
+      else onComplete?.();
+    };
+    lenis.scrollTo(el, { offset, duration: 1.4, onComplete: arrive(2) });
   } else {
     el.scrollIntoView({ behavior: 'auto', block: 'start' });
     onComplete?.();
