@@ -693,7 +693,7 @@ function hang(group, x, h) {
 export function addTv(group, parts, { dot }) {
   const s = { on: 0 };
   const img = new Image();
-  img.src = '/images/awards/genz.webp';
+  img.src = '/cabinet/media/genz.webp';
   const at = B(-0.04, -0.1585, 0);
   const pic = liveScreen(group, 0.4, 0.225, at, 0, (g, w, h, t, on) => {
     g.fillStyle = '#07090d';
