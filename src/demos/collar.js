@@ -2,7 +2,7 @@ import './collar.css';
 
 /**
  * Demo: a simulated smart-collar stream. Three vital-sign traces, a GPS paddock and a
- * health verdict from a simple rule-based scorer (a stand-in for the real ResNet model).
+ * health verdict from a simple rule-based scorer (the real app asks an LLM).
  */
 
 const RATE = 4;              // samples per second
@@ -211,7 +211,7 @@ export function mount(root, { reducedMotion } = {}) {
           <p class="demo-stat"><b class="collar-delivered">–</b><span class="label">Packets delivered</span></p>
         </div>
       </div>
-      <p class="demo-caption">Simulated sensor data at 4 samples/s. The status comes from a simple rule-based scorer over the last 10 s (temperature, heart rate, activity), a stand-in for the project's ResNet classifier (93% validation accuracy). Gaps are dropped Wi-Fi packets.</p>
+      <p class="demo-caption">Simulated data at 4 samples/s; the real collar sends one reading every 5 s. Heart rate is added for the demo. The status comes from a simple rule-based scorer over the last 10 s, where the real app asks an LLM. Gaps are dropped Wi-Fi packets.</p>
     </div>`;
 
   const $ = (s) => root.querySelector(s);

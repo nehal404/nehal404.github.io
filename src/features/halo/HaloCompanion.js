@@ -38,7 +38,7 @@ const ON_PROJECT = {
   'This portfolio': 'Meta! Type a word into the demo and it turns into particles.',
   'AI Recruitment Automation': 'Score the candidates yourself, or switch to “Get interviewed” and let me interview you!',
   RoboDoc: 'RoboDoc learned from 120,000+ medical images. Try making a few in the demo.',
-  'Orion AI': 'Drag the box onto the strawberry. Can you beat 92%?',
+  'Orion AI': 'Drag the box onto the strawberry. Can you get past 90%?',
   PolliBotics: 'Watch the robot plan its route. It’s 38% shorter than the naive one.',
   Oxygreen: 'Add Oxygreen units and watch the CO2 drop. It breathes!',
   'MNN-Slicer': 'Pick a shape and watch it get sliced and printed.',
@@ -67,7 +67,7 @@ const TOUR = [
     line: 'RoboDoc, her AI diagnostic platform: 120,000+ medical images and a string of first places.',
   },
   { section: 'journey', line: 'Her path: MSA & Greenwich, an AI diploma at Zewail City, now a master’s at AUC.' },
-  { section: 'skills', line: '39 tools, from n8n and LangChain to YOLOv8. Each light links to where she used it.' },
+  { section: 'skills', line: '38 tools, from n8n and LangChain to YOLO11. Each light links to where she used it.' },
   {
     section: 'awards',
     line: '12 awards and stages, 500K EGP in funding, and a pitch to Egypt’s Prime Minister.',

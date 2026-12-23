@@ -35,7 +35,7 @@ const ALIAS = {
   agents: 'Tool-calling agents', 'ai agents': 'Tool-calling agents', embeddings: 'Sentence-Transformers',
   'computer vision': 'OpenCV', 'deep learning': 'PyTorch', 'machine learning': 'PyTorch', openai: 'OpenAI API',
   claude: 'Claude API', anthropic: 'Claude API', 'gpt': 'OpenAI API', 'google sheets': 'Google Workspace', gmail: 'Google Workspace',
-  'prompt engineering': 'Groq LLMs', retrieval: 'RAG', 'vector search': 'Sentence-Transformers', yolo: 'YOLOv8-seg',
+  'prompt engineering': 'Groq LLMs', retrieval: 'RAG', 'vector search': 'Sentence-Transformers', yolo: 'YOLO11',
 };
 
 function toolIndex() {

@@ -1,14 +1,15 @@
 // "Clear the CO2 from a room": a first-order model of CO2 in one sealed, well-mixed room.
 //   dC/dt = G·people/V − K·units·(C − 420)/V        (C in ppm, t in hours, V in m³)
 // G: CO2 a seated adult breathes out, ~18 L/h = 18,000 ppm·m³/h.
-// K: air that one Oxygreen unit clears of excess CO2, in m³/h. Calibrated to the
-//    prototype's result (60% less excess CO2 in 12 h, 1 unit, 30 m³ room):
-//    K = −ln(0.4) · 30 / 12 ≈ 2.29 m³/h, so e^(−2.29·12/30) = 0.400.
+// K: air that one Oxygreen unit clears of excess CO2, in m³/h. Fitted to the prototype's
+//    one logged test: about 1,100 ppm falling to 640 ppm in 10 h. The test volume was not
+//    recorded, so 30 m³ is an assumption:
+//    K = −ln((640 − 420) / (1100 − 420)) · 30 / 10 ≈ 3.39 m³/h.
 import './co2.css';
 
 const OUTDOOR = 420;
 const G_PERSON = 18000;
-const K_UNIT = 2.29;
+const K_UNIT = 3.39;
 const HOURS = 12;
 const PLAY_S = 6;          // seconds to play 12 hours
 const MAX_DOTS = 240;
@@ -35,7 +36,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const SLIDERS = [
   { key: 'volume', name: 'Room', aria: 'Room volume, cubic metres', min: 15, max: 120, step: 5, out: (v) => `${v} m³` },
-// No "people" slider: the prototype's 60% was measured in an empty test room, and one
+// No "people" slider: one
 // breathing adult (~18 L/h) outpaces what a small algae unit absorbs. The model still
 // supports p.people for completeness.
   { key: 'units', name: 'Oxygreen', aria: 'Oxygreen units', min: 0, max: 4, step: 1, out: (v) => `${v} unit${v === 1 ? '' : 's'}` },
@@ -43,7 +44,7 @@ const SLIDERS = [
 ];
 
 export function mount(root, { reducedMotion = false } = {}) {
-  const p = { volume: 30, people: 0, units: 1, start: 1200 };
+  const p = { volume: 30, people: 0, units: 1, start: 1100 };
   let t = 0, playing = false, clock = 0, ymax = 2000, tick = 500, chartDirty = true;
   let raf = 0, last = 0, visible = false, drag = null;
 
@@ -62,7 +63,7 @@ export function mount(root, { reducedMotion = false } = {}) {
         </div>
         <div class="demo-stats co2-stats">
           <div class="demo-stat"><span class="label">ppm now</span><b data-stat="now"></b></div>
-          <div class="demo-stat"><span class="label">Cut at 12 h</span><b data-stat="cut"></b></div>
+          <div class="demo-stat"><span class="label">Drop at 12 h</span><b data-stat="cut"></b></div>
           <div class="demo-stat"><span class="label">Under 1000</span><b data-stat="fresh"></b></div>
         </div>
       </div>
@@ -72,8 +73,8 @@ export function mount(root, { reducedMotion = false } = {}) {
           <output>${s.out(p[s.key])}</output></label>`).join('')}
       </div>
       <p class="visually-hidden" aria-live="polite" data-status></p>
-      <p class="demo-caption">Simplified model, not a lab measurement: one sealed, well-mixed room, calibrated to the
-        prototype’s 60% CO₂ cut in 12 h (1 unit, 30 m³, empty room, as in the test).</p>
+      <p class="demo-caption">Simplified model, not a lab measurement: one sealed, well-mixed, empty room, fitted to
+        the prototype’s one logged test (about 1,100 to 640 ppm in 10 h). The 30 m³ is an assumption.</p>
     </div>`;
 
   const $ = (s) => root.querySelector(s);
@@ -92,7 +93,7 @@ export function mount(root, { reducedMotion = false } = {}) {
     const top = Math.max(p.start, end, endNo) * 1.08;
     tick = top > 2500 ? 1000 : 500;
     ymax = clamp(Math.ceil(top / tick) * tick, 2000, 6000);
-    const cut = endNo > OUTDOOR ? (1 - (end - OUTDOOR) / (endNo - OUTDOOR)) * 100 : 0;
+    const cut = (1 - end / endNo) * 100;
     $('[data-stat="cut"]').innerHTML = `${Math.round(cut)}<small>%</small>`;
     const hf = hoursToFresh(p);
     $('[data-stat="fresh"]').innerHTML = hf === null ? '&gt;12<small>h</small>' : `${hf.toFixed(1)}<small>h</small>`;

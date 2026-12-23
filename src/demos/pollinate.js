@@ -99,7 +99,7 @@ export function mount(root, { reducedMotion = false } = {}) {
         </div>
         <p class="pollinate-status" aria-live="polite"></p>
         <p class="demo-caption">A simulation of the route-planning step, at an assumed robot speed of 0.4 m/s.
-          On the real robot YOLOv8 found the flowers; here they are placed at random.</p>
+          The flowers are placed at random. The prototype ran a fixed routine; this shows where it was heading.</p>
       </div>
     </div>`;
 

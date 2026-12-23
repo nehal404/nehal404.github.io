@@ -13,7 +13,6 @@ const GCX = GT.x + GT.w / 2;
 const GCY = GT.y + GT.h / 2;
 const DX = 160; // slider ranges for the prediction's offset from the truth
 const DY = 120;
-const ORION = 0.92;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -45,7 +44,6 @@ export function mount(root, { reducedMotion }) {
         <div class="iou-meter" aria-hidden="true">
           <div class="iou-meter-track"><div class="iou-meter-fill"></div></div>
           <div class="iou-tick is-thr"><span></span></div>
-          <div class="iou-tick is-orion" style="left:${ORION * 100}%"><span>Orion avg 92%</span></div>
         </div>
         <p class="iou-verdict"><span class="demo-chip" data-chip>Hit</span><span data-verdict></span></p>
         <p class="visually-hidden" aria-live="polite" data-live></p>
@@ -62,7 +60,7 @@ export function mount(root, { reducedMotion }) {
         <p class="iou-legend label" data-legend></p>
       </div>
     </div>
-    <p class="demo-caption">IoU measures overlap: the shared area of prediction and truth divided by the area they cover together. A detection counts only if its IoU clears the threshold. Orion's segmentation masks averaged 92% IoU on the production line; the boxes here are a simplified version of those masks, and the true box was placed by hand for this demo.</p>`;
+    <p class="demo-caption">IoU measures overlap: the shared area of prediction and truth divided by the area they cover together. A detection counts only if its IoU clears the threshold. Orion's score, 87.8% mAP@0.5, counts a detection as right when its IoU is at least 0.5. The true box here was placed by hand for this demo.</p>`;
 
   function range(key, label, min, max, step) {
     return `<label class="demo-range"><span class="label">${label}</span>

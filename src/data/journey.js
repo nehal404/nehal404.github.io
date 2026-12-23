@@ -27,7 +27,7 @@ export const JOURNEY = {
       points: [
         'Built an AI-automated recruitment workflow for HR that processes applicant batches.',
         'A matching engine that scores and ranks candidates against 72 job descriptions.',
-        'Curated 2,483 real resumes; cleaned and visualized 451,185 claims records across 7 regional files.',
+        'Prepared a test set of 2,483 resumes; cleaned and visualized 451,185 claims records across 7 regional files.',
       ],
       tags: ['Python', 'LLMs', 'BM25', 'Embeddings'],
     },
@@ -58,10 +58,10 @@ export const JOURNEY = {
       role: 'Computer Vision Engineer',
       org: 'PolliBotics · agri-tech startup',
       points: [
-        'A robotic pollinator for vertical farms that raised yield by 30%.',
-        'Trained and optimized YOLOv8 models on 50K+ images for plant-health detection.',
+        'Built a robotic pollinator for vertical farms and pitched it at LEAP 2025 in Riyadh (semi-finalist).',
+        'Tested computer vision that finds flowers and their anthers.',
       ],
-      tags: ['YOLOv8', 'Robotics'],
+      tags: ['Computer vision', 'Robotics'],
     },
     {
       type: 'work',
@@ -70,7 +70,7 @@ export const JOURNEY = {
       org: 'Prototyping Lab, MSA University',
       points: [
         'Built 10+ prototypes across AI, IoT, mobile and VR for healthcare and agriculture.',
-        'Took PolliBotics from lab research to a funded startup; built 7 versions of RoboDoc (500K EGP raised).',
+        'Took PolliBotics from lab research to a startup; built 7 versions of RoboDoc (500K EGP raised).',
         'Represented the lab at 12 global events and presented to Egypt’s Prime Minister.',
       ],
       tags: ['TensorFlow', 'PyTorch', 'IoT', 'Flutter'],
