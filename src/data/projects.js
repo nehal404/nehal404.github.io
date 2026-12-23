@@ -69,7 +69,7 @@ export const PROJECTS = [
     ],
     stack: ['Python', 'Groq LLMs', 'Sentence-Transformers', 'BM25', 'Fairlearn', 'FastAPI', 'Next.js', 'Docker'],
     links: [{ label: 'Get interviewed by the AI', href: '#interview' }],
-    demo: { id: 'hiring', title: 'Try the platform: score candidates, or get interviewed', note: 'Fictional resumes or your own CV · real weights · nothing is stored' },
+    demo: { id: 'hiring', title: 'Try the platform: score candidates, or get interviewed', note: 'Fictional resumes or your own CV · nothing is stored' },
   },
   {
     title: 'RoboDoc',

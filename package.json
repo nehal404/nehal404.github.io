@@ -2,6 +2,14 @@
   "name": "nehal-portfolio",
   "private": true,
   "version": "2.0.0",
+  "description": "Source of nehalalaa.com: an interactive portfolio with an AI agent, an automation designer and a WebGL particle engine.",
+  "license": "MIT",
+  "author": "Nehal Alaa (https://nehalalaa.com)",
+  "homepage": "https://nehalalaa.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nehal404/nehal404.github.io.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

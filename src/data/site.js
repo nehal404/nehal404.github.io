@@ -1,5 +1,10 @@
 // Site-wide content and config. Edit text here — no layout/logic code lives in src/data.
 
+// Only the live site uses the live API. Anywhere else (a copy, a local build) there is no default:
+// set VITE_AGENT_API in .env.development.local to your own backend (see .env.example).
+const LIVE = /^(www\.)?nehalalaa\.com$|^nehal404\.github\.io$/.test(location.hostname);
+const API = import.meta.env.VITE_AGENT_API || (LIVE ? 'https://portfolio-chatbot-backend-beta.vercel.app' : '');
+
 export const SITE = {
   name: 'Nehal Alaa',
   role: 'AI Automation Engineer',
@@ -42,9 +47,9 @@ export const SITE = {
 export const CHATBOT = {
   // VITE_AGENT_API (optional, e.g. in .env.local) points the site at another backend
   // deployment, such as a Vercel preview, while testing.
-  backendUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/chat`,
-  interviewUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/interview`,
-  contactUrl: `${import.meta.env.VITE_AGENT_API || 'https://portfolio-chatbot-backend-beta.vercel.app'}/api/contact`,
+  backendUrl: `${API}/api/chat`,
+  interviewUrl: `${API}/api/interview`,
+  contactUrl: `${API}/api/contact`,
   sampleQuestions: [
     'Show me her best automation work',
     'Does she fit my role?',
