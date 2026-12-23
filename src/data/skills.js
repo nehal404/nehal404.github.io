@@ -47,7 +47,7 @@ export const TOOLKIT = {
         { name: 'OpenCV', projects: ['RoboDoc', 'Orion AI'] },
         { name: 'SAM', projects: ['RoboDoc'], note: 'Fine-tuned for RoboDoc-S, the surgical model.' },
         { name: 'ResNet', projects: ['Smart Collar'] },
-        { name: 'Data augmentation', projects: ['RoboDoc'], note: '430K medical images across 155 disease categories.' },
+        { name: 'Data augmentation', projects: ['RoboDoc'], note: '120,000+ medical images across 105 classes.' },
         { name: 'Data labeling', projects: ['Orion AI'] },
       ],
     },

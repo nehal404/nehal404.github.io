@@ -79,12 +79,12 @@ export const PROJECTS = [
     problem:
       'Early diagnosis depends on specialists who are not always available; RoboDoc puts a first AI opinion in a clinic or at home.',
     built: [
-      'A multi-class deep learning model trained on 430K medical images across 155 disease categories.',
+      'Deep learning models for skin, eye, scalp and oral conditions, built on 120,000+ medical images across 105 classes.',
       'Data augmentation and active learning to handle heavy class imbalance.',
       '7 versions: desktop app, Flutter mobile app, and RoboDoc-S, a surgical model based on SAM.',
     ],
     results: [
-      { value: '95%', label: 'Diagnostic performance' },
+      { value: '87.8%', label: 'Average validation accuracy' },
       { value: '500K', label: 'EGP in funding' },
       { value: '1st', label: 'Smart Industry Hackathon 5.0' },
     ],
@@ -93,7 +93,7 @@ export const PROJECTS = [
       { label: 'GitHub', href: 'https://github.com/nehal404/robodoc' },
       { label: 'Watch on YouTube', href: 'https://youtube.com/shorts/e6S4z3D4dYY' },
     ],
-    demo: { id: 'augment', title: 'Augment a training image', note: 'How the model saw 430K images' },
+    demo: { id: 'augment', title: 'Augment a training image', note: 'How a small image class grows before training' },
   },
   {
     title: 'Orion AI',

@@ -10,7 +10,7 @@ const CROP = { x: 362, y: 151, size: 100 }; // the eye, in source-image pixels (
 const N = 224; // models see small square inputs; render every sample at 224 x 224
 const BATCH = 8;
 const RARE = 120; // an example rare class
-const AVG = Math.round(430000 / 155); // average images per class in the real dataset
+const AVG = Math.round(123849 / 105); // average images per class in the real dataset
 
 const NEUTRAL = { flip: false, rot: 0, zoom: 1, ox: 0, oy: 0, bright: 0, contrast: 0, noise: 0, seed: 1 };
 
@@ -99,11 +99,11 @@ export function mount(root, { reducedMotion }) {
         <dl class="augment-bars">
           ${bar('Rare class, real images', RARE, false)}
           ${bar(`Same class after ×${BATCH} augmentation`, RARE * BATCH, true)}
-          ${bar('Average class (430K ÷ 155)', AVG, false)}
+          ${bar('Average class (124K ÷ 105)', AVG, false)}
         </dl>
       </div>
     </div>
-    <p class="demo-caption">A real photo crop, augmented live in your browser. This is how rare disease classes were multiplied before training RoboDoc: each image yields many plausible variants, so a 120-image class (an example) grows to ${(RARE * BATCH).toLocaleString('en-US')}. Illustrative only; the real pipeline ran in Python on 430K medical images.</p>`;
+    <p class="demo-caption">A real photo crop, augmented live in your browser. This is how rare disease classes were multiplied before training RoboDoc: each image yields many plausible variants, so a 120-image class (an example) grows to ${(RARE * BATCH).toLocaleString('en-US')}. Illustrative only; the real pipeline ran in Python on 120,000+ medical images.</p>`;
 
   function bar(label, value, on) {
     return `<div class="augment-bar${on ? ' is-on' : ''}"><dt class="label">${label}</dt>

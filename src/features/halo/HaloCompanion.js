@@ -37,7 +37,7 @@ const ON_PROJECT = {
   'AI Automation': 'Her day job! Run the demo and watch a workflow go step by step.',
   'This portfolio': 'Meta! Type a word into the demo and it turns into particles.',
   'AI Recruitment Automation': 'Score the candidates yourself, or switch to “Get interviewed” and let me interview you!',
-  RoboDoc: 'RoboDoc saw 430K medical images. Try making a few of them in the demo.',
+  RoboDoc: 'RoboDoc learned from 120,000+ medical images. Try making a few in the demo.',
   'Orion AI': 'Drag the box onto the strawberry. Can you beat 92%?',
   PolliBotics: 'Watch the robot plan its route. It’s 38% shorter than the naive one.',
   Oxygreen: 'Add Oxygreen units and watch the CO2 drop. It breathes!',
@@ -64,7 +64,7 @@ const TOUR = [
   {
     section: 'projects',
     project: 'RoboDoc',
-    line: 'RoboDoc, her AI diagnostic platform: 430K medical images and a string of first places.',
+    line: 'RoboDoc, her AI diagnostic platform: 120,000+ medical images and a string of first places.',
   },
   { section: 'journey', line: 'Her path: MSA & Greenwich, an AI diploma at Zewail City, now a master’s at AUC.' },
   { section: 'skills', line: '39 tools, from n8n and LangChain to YOLOv8. Each light links to where she used it.' },
