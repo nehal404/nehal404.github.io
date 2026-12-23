@@ -624,8 +624,8 @@ export async function createCabinet(root) {
       }
     }
   }
-  const vis = new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
+  const vis = new IntersectionObserver((entries) => {
+    visible = entries.at(-1).isIntersecting; // several can arrive at once on a fast scroll: the last one is now
     last = 0;
     if (visible && !raf) raf = requestAnimationFrame(frame);
   });

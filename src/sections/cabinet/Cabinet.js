@@ -76,8 +76,8 @@ export function mount(container) {
         return null;
       }));
   const io = new IntersectionObserver(
-    ([e]) => {
-      if (!e.isIntersecting) return;
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
       load();
     },
