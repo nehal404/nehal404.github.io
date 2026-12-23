@@ -10,15 +10,16 @@ The source of my portfolio: a site you play with instead of only reading.
 
 | | What it does | Where to look |
 |---|---|---|
-| **Halo** | A furry little agent who guides visitors, answers questions and can act on the page | [`src/features/halo`](src/features/halo) |
-| **Automation studio** | Describe a task you do by hand; Halo sketches the workflow on a chalkboard, runs a sample, lets you break it, and exports it for n8n | [`src/features/automate`](src/features/automate) |
-| **Mock interview** | Upload a CV, get interviewed, receive a rubric report | [`src/features/interview`](src/features/interview) |
-| **Particle engine** | 12,000 WebGL particles that turn from a name into a portrait | [`src/shared/particles.js`](src/shared/particles.js) |
-| **The cabinet** | Prototypes in 3D on shelves: pick one up and it runs. Baked in Blender, drawn with three.js | [`src/features/cabinet`](src/features/cabinet) |
-| **Project demos** | A small interactive demo for each case study | [`src/demos`](src/demos) |
+| **Halo** | A furry little agent who shows visitors around, answers questions and can act on the page | [`src/features/halo`](src/features/halo) |
+| **Automation studio** | Describe a task you do by hand, and Halo draws its automation on a chalkboard. Run it, break it, or export it to n8n | [`src/features/automate`](src/features/automate) |
+| **The cabinet** | My prototypes in 3D. Pick one up and it runs | [`src/features/cabinet`](src/features/cabinet) |
+| **Mock interview** | Upload a CV, get interviewed, get a report | [`src/features/interview`](src/features/interview) |
+| **Particle engine** | 12,000 particles that turn from my name into my portrait | [`src/shared/particles.js`](src/shared/particles.js) |
 
-It is plain JavaScript modules with [Vite](https://vite.dev), [GSAP](https://gsap.com) and
-[Lenis](https://lenis.darkroom.engineering). No framework. The API lives in
+[![The cabinet: one shelf of prototypes, with Halo pointing at one](docs/images/cabinet.webp)](https://nehalalaa.com)
+
+Built with plain JavaScript, [Vite](https://vite.dev), [GSAP](https://gsap.com),
+[Lenis](https://lenis.darkroom.engineering) and [three.js](https://threejs.org). No framework. The API lives in
 [portfolio-chatbot-backend](https://github.com/nehal404/portfolio-chatbot-backend).
 
 ## Run it
@@ -46,8 +47,8 @@ The site runs on its own. The chat, the interview and live designs need an API: 
 
 ## Learn from it
 
-- **[Lessons learned](docs/LESSONS.md):** the problems I ran into, and what fixed them. Start here.
-- **[How the site is built](docs/ARCHITECTURE.md):** the structure, the particle stage, Halo, performance.
+- **[What I learned](docs/LESSONS.md):** a two-minute read about the things that really cost me time. Start here.
+- **[How the site is built](docs/ARCHITECTURE.md):** the structure, the particles, the cabinet, Halo, performance.
 - **[The automation designer's plan](docs/automation-designer-plan.md):** research and design notes from before I built it.
 
 Found a bug, or used something here? [Open an issue](https://github.com/nehal404/nehal404.github.io/issues). I'd love to see it.
