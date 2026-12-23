@@ -1,10 +1,10 @@
 # What I learned building this
 
-Five problems I didn't see coming, and what fixed them.
+Five problems that weren't obvious, and what solved them.
 
 **An agent with tools will make up the input.**
 Someone asked Halo, "Can you design automations?" He didn't answer. He invented a task and sent it to the
-designer. A better prompt didn't feel safe enough, so now code compares the task with what the visitor
+designer. A rule in the prompt is only a request, so now code compares the task with what the visitor
 actually typed. If less than half of the words are theirs, it's refused.
 [`fromVisitor()`](https://github.com/nehal404/portfolio-chatbot-backend/blob/main/api/_lib/agentTools.js)
 
@@ -27,6 +27,6 @@ split over the days until the credit renews.
 
 **When something leaves the shelf, its shadow has to leave too.**
 The cabinet's light is painted into its textures in Blender, which is why it runs on a phone. But pick a robot
-up, and its shadow stayed behind. So every shelf is baked twice, with its things and empty, and the page
+up, and a painted shadow would stay behind. So every shelf is baked twice, with its things and empty, and the page
 blends to the empty one just around what you took.
 [`cabinet.js`](../src/features/cabinet/cabinet.js)
