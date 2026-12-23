@@ -1,28 +1,32 @@
 # What I learned building this
 
-Not everything, just the things that really cost me time.
+Five problems I didn't see coming, and what fixed them.
 
-**The free AI runs out fast.**
-One message to Halo used more than half of what the free plan allows in a minute, so two visitors at once
-could already hit the limit. Now there is a backup model with a daily spending limit. If that fails too, Halo shows
-a design he drew before. Nobody should land on an error.
+**An agent with tools will make up the input.**
+Someone asked Halo, "Can you design automations?" He didn't answer. He invented a task and sent it to the
+designer. A better prompt didn't feel safe enough, so now code compares the task with what the visitor
+actually typed. If less than half of the words are theirs, it's refused.
+[`fromVisitor()`](https://github.com/nehal404/portfolio-chatbot-backend/blob/main/api/_lib/agentTools.js)
+
+**Perfect JSON can still be a broken workflow.**
+The schema always came back valid, but it can't stop a loop, a step nothing leads to, or a decision with one
+way out. So I treat each design as a graph and check it like one. If it fails, the model gets the exact list
+of mistakes and one chance to fix them.
+[`check()`](https://github.com/nehal404/portfolio-chatbot-backend/blob/main/api/design.js)
 
 **Don't let the AI do the maths, or keep the rules.**
-It will happily invent "you'll save 12 hours", and it forgets rules when a conversation gets long. So the
-numbers are calculated in code, and so are the rules that matter. For example, Halo can't send me a message
-until the visitor really says yes.
+Ask how many hours an automation saves and it gives you a confident number from nowhere. Here it only
+estimates the inputs, and code calculates. The interviewer was the same: told to ask one follow-up at most,
+it drifted. Now code counts, and the model only writes the question.
 
-**One IP address is not one person.**
-I limited visitors by IP, then realised a whole office or mobile network can share one. A single person could
-use up everyone's turn. Now each browser gets its own limit, with a bigger one for the network behind it.
+**A daily AI budget breaks when visitors arrive together.**
+You only know what an answer cost after it's finished, so ten people at once can all pass the same check.
+Each call now reserves the most it could cost, then swaps it for the real price at the end. What's left is
+split over the days until the credit renews.
+[`budget.js`](https://github.com/nehal404/portfolio-chatbot-backend/blob/main/api/_lib/budget.js)
 
-**It worked on my laptop. Online, it was black.**
-The 3D cabinet was fine until I opened the real site and jumped to it quickly. It never started drawing.
-Test the live version, and test it like someone in a hurry.
-
-**Ask for Egyptian Arabic by name.**
-If you only say "Arabic", you get a news presenter.
-
-**Say things once.**
-I had an awards section, project cards and small demos, all telling the same stories as the cabinet. I
-deleted them. The site got shorter, and better.
+**When something leaves the shelf, its shadow has to leave too.**
+The cabinet's light is painted into its textures in Blender, which is why it runs on a phone. But pick a robot
+up, and its shadow stayed behind. So every shelf is baked twice, with its things and empty, and the page
+blends to the empty one just around what you took.
+[`cabinet.js`](../src/features/cabinet/cabinet.js)

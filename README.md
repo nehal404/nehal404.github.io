@@ -47,7 +47,7 @@ The site runs on its own. The chat, the interview and live designs need an API: 
 
 ## Learn from it
 
-- **[What I learned](docs/LESSONS.md):** a two-minute read about the things that really cost me time. Start here.
+- **[What I learned](docs/LESSONS.md):** five problems I didn't see coming, and what fixed them. Start here.
 - **[How the site is built](docs/ARCHITECTURE.md):** the structure, the particles, the cabinet, Halo, performance.
 - **[The automation designer's plan](docs/automation-designer-plan.md):** research and design notes from before I built it.
 
