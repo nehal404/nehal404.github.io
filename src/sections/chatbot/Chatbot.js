@@ -7,6 +7,7 @@ import './chatbot.css';
 import { CHATBOT, SITE } from '../../data/site.js';
 import { createHaloAvatar } from '../../features/halo/HaloAvatar.js';
 import { createHaloMind } from '../../features/halo/HaloMind.js';
+import { visitorId } from '../../shared/visitor.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -263,7 +264,7 @@ export function mount(container) {
       const res = await fetch(CHATBOT.backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: history, visitor: visitorId() }),
       });
       if (!res.ok) {
         let msg = 'Something went wrong. Please try again in a moment.';

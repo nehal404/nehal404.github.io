@@ -7,14 +7,15 @@
 import './interview.css';
 import { readCv, redact, tidy, CvError } from './cvText.js';
 import { SAMPLE_CVS } from './samples.js';
+import { visitorId } from '../../shared/visitor.js';
 
 const QUESTIONS = 5;
 const PARTS = [
-  { key: 'experience', label: 'Experience', w: 35 },
-  { key: 'skills', label: 'Required skills', w: 25 },
-  { key: 'education', label: 'Education', w: 15 },
-  { key: 'domain', label: 'Domain years', w: 10 },
-  { key: 'preferred', label: 'Preferred skills', w: 8 },
+  { key: 'experience', label: 'Experience' },
+  { key: 'skills', label: 'Required skills' },
+  { key: 'education', label: 'Education' },
+  { key: 'domain', label: 'Domain years' },
+  { key: 'preferred', label: 'Preferred skills' },
 ];
 const PIPELINE = ['Parse', 'Extract profile', 'Match 72 job profiles', 'Score'];
 
@@ -50,7 +51,7 @@ export function mountInterview(root, { endpoint }) {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...payload }),
+      body: JSON.stringify({ action, ...payload, visitor: visitorId() }),
     });
     let data = {};
     try {
@@ -111,7 +112,7 @@ export function mountInterview(root, { endpoint }) {
           </details>
         </div>
       </div>
-      <p class="iv-fineprint">The text (with emails, phone numbers and links removed) is sent to an AI model on Groq to generate the questions and the report. It is not saved. Limited to a few interviews per day.</p>
+      <p class="iv-fineprint">The text (with emails, phone numbers and links removed) is sent to an AI model (on Groq, or Anthropic’s Claude when Groq is busy) to generate the questions and the report. It is not saved. Limited to 2 interviews per day.</p>
     `;
     const fileInput = stage.querySelector('input[type=file]');
     const drop = stage.querySelector('.iv-drop');

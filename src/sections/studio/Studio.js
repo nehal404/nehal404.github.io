@@ -1,6 +1,7 @@
 import './studio.css';
 import { STUDIO } from '../../data/automate.js';
 import { SITE, CHATBOT } from '../../data/site.js';
+import { visitorId } from '../../shared/visitor.js';
 
 /**
  * Automation studio: the visitor describes a task they do by hand; Halo designs the
@@ -27,7 +28,7 @@ const remember = (task, wf) => {
 };
 
 async function post(body) {
-  const res = await fetch(`${API}/api/design`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(`${API}/api/design`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, visitor: visitorId() }) });
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, ...data };
 }
