@@ -50,11 +50,9 @@ export function createCabinetHints({ halo, can, fly, tip, home }) {
     showing = performance.now() + SHOW;
   }
 
-  /** At the bottom, pointing down (or sideways on a phone). */
+  /** At the bottom, pointing down. */
   function toward(gesture, word) {
-    const half = halo.size() / 2;
-    if (gesture === 'point-down') say(innerWidth / 2, innerHeight - half - 46, gesture, word);
-    else say(innerWidth * 0.5, innerHeight * 0.68, gesture, word);
+    say(innerWidth / 2, innerHeight - halo.size() / 2 - 46, gesture, word);
   }
 
   function say(x, y, gesture, word) {
@@ -69,10 +67,6 @@ export function createCabinetHints({ halo, can, fly, tip, home }) {
     if (now - shelfSince > 15000 && s.row < s.rows - 1 && did('scroll') < 2 && !shown.has(`scroll${s.row}`)) {
       shown.add(`scroll${s.row}`);
       return toward('point-down', 'Scroll');
-    }
-    if (s.narrow && did('swipe') < 1 && did('touch') > 0 && !shown.has(`swipe${s.row}`)) {
-      shown.add(`swipe${s.row}`);
-      return toward('point-right', 'Swipe');
     }
     const fresh = cabinet.things().filter((t) => !shown.has(t.id));
     if (!fresh.length) return;

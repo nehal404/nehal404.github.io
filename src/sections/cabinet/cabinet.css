@@ -127,6 +127,19 @@
   .cab-dot { padding: 12px 22px; }
 }
 
+/* On a phone the whole cabinet is in view, and scrolling moves the light down it. */
+.cab-page:has(.is-whole) { height: 340svh !important; }
+.shelf.is-whole::after { display: none; }
+.is-whole .cab-rail { display: none; }
+.is-whole .cab-head { max-width: none; right: var(--gutter); top: calc(var(--nav-h) + 6px); }
+.is-whole .cab-head h3 { margin: 6px 0 0; font-size: clamp(28px, 8.4vw, 52px); }
+.is-whole .cab-head h3 + p { display: none; }
+.is-whole .shelf-tag { padding: 0; width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.16), 0 0 14px rgba(255, 255, 255, 0.7); animation: shelf-dot 2.4s ease-in-out infinite; }
+.is-whole .shelf-tag span { display: none; }
+.is-whole .shelf-card::before { content: ''; position: absolute; z-index: -1; inset: -56px calc(-1 * var(--gutter)) -20px; background: linear-gradient(#0000, #000b 64px, #000e 50%); pointer-events: none; }
+@keyframes shelf-dot { 50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.05), 0 0 8px rgba(255, 255, 255, 0.3); } }
+@media (prefers-reduced-motion: reduce) { .is-whole .shelf-tag { animation: none; } }
+
 /* The rest of the page: every award as one closed list */
 .cab-awards { max-width: 1440px; margin: 0 auto; padding: 7vh var(--gutter) 10vh; }
 .cab-awards summary { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; border-block: 1px solid var(--line); cursor: pointer; list-style: none; transition: border-color 0.3s; }

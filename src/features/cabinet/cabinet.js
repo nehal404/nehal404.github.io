@@ -42,9 +42,11 @@ const clamp = THREE.MathUtils.clamp;
 const EXPOSURE = 1.25; // the bakes are a little dark for a black page
 const MAX = 12; // baked devices on one shelf; things on the wall come after them
 
-export async function createCabinet(root) {
+/** `cine` is only for filming (lab/film): { wide, light: 0-1 } shows every shelf lit, with the camera in `api.cam`. */
+export async function createCabinet(root, { cine = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  // on a phone everything is small, so it needs to be sharper (keepSmooth lowers this on a slow one)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, root.clientWidth < root.clientHeight ? 2 : 1.5));
   renderer.toneMapping = THREE.NoToneMapping;
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
@@ -217,12 +219,12 @@ export async function createCabinet(root) {
 
   // ------------------------------------------------------------------ state
   let openedAt = 0; // where the page was when a device was picked up
-  let active = null, hot = null, w = 1, h = 1, pos = 0, shown = -1, side = 0;
+  let active = null, hot = null, w = 1, h = 1, pos = 0, shown = -1;
   const mouse = new THREE.Vector2(), look = { x: 0, y: 0 };
   const cam = { x: 0, y: 0.9, z: 0, width: 6.7, tall: 2.3, above: 0.35 }; // when nothing is out
   const view = { ...cam };
   const mix = { v: 0 }; // 0: looking at the cabinet, 1: looking at the device
-  const narrow = () => w / h < 0.95;
+  const narrow = () => !cine?.wide && w / h < 0.95;
   const everything = () => rows.flatMap((r) => [...r.items, ...r.fixed]);
 
   // Scrolling through the tall page moves down the cabinet, resting a little on each shelf.
@@ -293,7 +295,6 @@ export async function createCabinet(root) {
     if (i === shown) return;
     if (shown >= 0) did('scroll');
     shown = i;
-    side = 0;
     const r = rows[i];
     head.innerHTML = `<p class="label">${String(i + 1).padStart(2, '0')} / ${String(rows.length).padStart(2, '0')} · ${r.kind}</p><h3>${r.title}</h3><p>${r.line}</p>`;
     head.classList.remove('is-in');
@@ -305,7 +306,7 @@ export async function createCabinet(root) {
     });
     setHint();
   }
-  const setHint = () => (hint.textContent = active ? 'Drag to turn it' : narrow() ? 'Scroll · swipe · tap one' : 'Scroll down the cabinet · pick something up');
+  const setHint = () => (hint.textContent = active ? 'Drag to turn it' : narrow() ? 'Scroll to move the light · tap anything' : 'Scroll down the cabinet · pick something up');
 
   function resize() {
     w = root.clientWidth;
@@ -314,9 +315,20 @@ export async function createCabinet(root) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     px.value = (h * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    Object.assign(cam, narrow() ? { width: 1.9, tall: 2.5 } : { width: 6.7, tall: 2.3 });
+    root.classList.toggle('is-whole', narrow());
+    if (narrow()) {
+      // A phone is as tall as the cabinet: all of it fits at once, under the title, and scrolling moves the light.
+      const top = 1.88, bottom = -(rows.length - 1) * H - 0.12, under = head.offsetTop + 84, foot = 46;
+      cam.width = 6.02;
+      cam.tall = ((top - bottom) * h) / Math.max(200, h - under - foot);
+      const unit = (2 * half * distance(cam)) / h; // one pixel, in the cabinet's own size
+      cam.y = (top + bottom) / 2 + ((under - foot) / 2) * unit;
+      cam.above = 0;
+    } else Object.assign(cam, { width: 6.7, tall: 2.3, y: 0.9, above: 0.35 });
     setHint();
   }
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const distance = (o) => Math.max(o.width / (2 * half * camera.aspect), o.tall / (2 * half));
   const ro = new ResizeObserver(resize);
   ro.observe(root);
   resize();
@@ -489,7 +501,7 @@ export async function createCabinet(root) {
     const r = canvas.getBoundingClientRect();
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, camera);
-    const from = active ? [active] : (rows[Math.round(pos)]?.items ?? []);
+    const from = active ? [active] : narrow() ? rows.flatMap((r) => r.items) : (rows[Math.round(pos)]?.items ?? []);
     return ray.intersectObjects(from.map((i) => i.hit), false)[0]?.object.userData.it ?? null;
   }
   const down = (e) => {
@@ -511,15 +523,20 @@ export async function createCabinet(root) {
     if (!drag) return;
     const d = drag;
     drag = null;
-    const dx = e.clientX - d.x;
-    const items = rows[Math.round(pos)]?.items ?? [];
-    if (!active && narrow() && Math.abs(dx) > 40) {
-      side = clamp(side + (dx < 0 ? 1 : -1), 0, items.length - 1);
-      did('swipe');
-      return;
+    if (d.moved > (e.pointerType === 'touch' ? 10 : 6)) return;
+    let it = pick(e);
+    if (!active && narrow()) {
+      const row = rows[Math.round(pos)];
+      // a finger is wider than some of these: take the nearest thing on the lit shelf
+      if (!it) {
+        const near = row.items.map((i) => [i, where(i)]).map(([i, b]) => [i, Math.hypot(Math.max(0, Math.abs(b.x - e.clientX) - b.w / 2), Math.max(0, Math.abs(b.y - e.clientY) - b.h / 2))]).sort((a, b) => a[1] - b[1])[0];
+        if (near?.[1] < 16) it = near[0];
+      }
+      // a shelf in the dark: bring the light to it
+      const r = canvas.getBoundingClientRect(), y = cam.y - (e.clientY - r.top - h / 2) * ((2 * half * distance(cam)) / h);
+      const other = it?.row ?? rows[Math.floor((1.88 - y) / H)];
+      if (other && other !== row && e.target === canvas) return it ? (did('touch'), show(it.id)) : goRow(other.i);
     }
-    if (d.moved > 6) return;
-    const it = pick(e);
     if (!active && it) did('touch'), open(it);
     else if (active && it !== active) close();
   };
@@ -537,9 +554,7 @@ export async function createCabinet(root) {
 
   // ------------------------------------------------------------------ draw
   const v = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), atA = new THREE.Vector3(), atB = new THREE.Vector3();
-  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const distance = (o) => Math.max(o.width / (2 * half * camera.aspect), o.tall / (2 * half));
-  let visible = true, raf = 0, last = 0, t = 0, x = 0;
+  let visible = true, raf = 0, last = 0, t = 0;
   // On a slow graphics chip, give up a little sharpness to stay smooth.
   let slow = 0, seen = 0;
   function keepSmooth(ms) {
@@ -561,23 +576,21 @@ export async function createCabinet(root) {
     last = now;
     if (!reduced) t += dt;
     if (!active) pos += (readScroll() - pos) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
-    const near = Math.round(pos);
+    const near = Math.round(pos), whole = narrow();
     setRow(near);
     rows.forEach((r) => {
-      if (Math.abs(r.i - pos) < 1.7) load(r);
-      r.group.visible = r.state === 'ready' && Math.abs(r.i - pos) < 1.75;
+      if (Math.abs(r.i - pos) < 1.7 || (whole && rows[near].state === 'ready')) load(r);
+      r.group.visible = r.state === 'ready' && (whole || Math.abs(r.i - pos) < 1.75 || cine?.light > 0);
     });
 
     const calm = film ? 0 : active ? 0.25 : 1;
     look.x += (mouse.x * calm - look.x) * Math.min(1, dt * 3);
     look.y += (mouse.y * calm - look.y) * Math.min(1, dt * 3);
-    // on a phone one device fills the screen, and swiping moves along the shelf
-    const target = narrow() ? (rows[near]?.items[side]?.base.x ?? 0) : 0;
-    x += (target - x) * (1 - Math.exp(-dt * 6));
-    const y = -pos * H;
-    const sway = narrow() ? 0.1 : 0.55;
-    atA.set(x, y + cam.y, 0);
-    eyeA.set(x + look.x * sway, atA.y + cam.above + look.y * 0.18, distance(cam) + 0.6);
+    // on a phone the cabinet stands still, and only leans a little towards the lit shelf
+    const y = whole ? ((rows.length - 1) / 2 - pos) * 0.07 : -pos * H;
+    const sway = whole ? 0.1 : 0.55;
+    atA.set(0, y + cam.y, 0);
+    eyeA.set(look.x * sway, atA.y + cam.above + look.y * 0.18, distance(cam) + 0.6);
     const yb = -near * H;
     atB.set(view.x, yb + view.y, view.z);
     eyeB.set(view.x + look.x * sway, atB.y + view.above + look.y * 0.16, view.z + distance(view));
@@ -587,7 +600,7 @@ export async function createCabinet(root) {
     for (const r of rows) {
       if (!r.group.visible) continue;
       // the shelf in front of you is lit; its neighbours wait in the dark, so the title stays readable
-      const near = (r.near.value = 1 - 0.86 * THREE.MathUtils.smoothstep(Math.abs(r.i - pos), 0.15, 0.85));
+      const near = (r.near.value = Math.max(cine?.light ?? 0, 1 - (whole ? 0.8 : 0.86) * THREE.MathUtils.smoothstep(Math.abs(r.i - pos), 0.15, 0.85)));
       r.strip.color.setRGB(1, 0.965, 0.92).multiplyScalar((0.2 + 0.8 * dim.value) * near);
       for (const o of [...r.items, ...r.fixed]) {
         const glow = o.glow * near;
@@ -598,7 +611,8 @@ export async function createCabinet(root) {
         o.metal.envMapIntensity = 1.1 * Math.min(1, glow);
         o.gold.envMapIntensity = 1.7 * Math.min(1, glow);
         o.gold.emissiveIntensity = Math.min(1, glow);
-        o.live.tick(t, Math.min(1, glow));
+        // on a phone all four shelves are in view: the ones in the dark rest until their light changes
+        if (!whole || near > 0.25 || Math.abs(glow - (o.seen ?? 9)) > 0.0005) o.live.tick(t, Math.min(1, (o.seen = glow)));
       }
       for (const it of r.items) {
         const o = it.out;
@@ -613,7 +627,7 @@ export async function createCabinet(root) {
     const still = Math.abs(pos - near) < 0.12;
     for (const r of rows) {
       for (const it of r.items) {
-        const on = !active && still && r.i === near && (!narrow() || it.k === side);
+        const on = !active && still && r.i === near && (!whole || !it.small);
         it.tag.classList.toggle('is-off', !on);
         if (!on) continue;
         // under the shelf's edge, or just under something on the wall
@@ -635,13 +649,13 @@ export async function createCabinet(root) {
   requestAnimationFrame(() => root.classList.add('is-ready'));
 
   return {
-    rows, renderer, goRow, close, show, nudge,
+    rows, renderer, cam, load, look: look2, goRow, close, show, nudge,
     state() {
       const r = root.getBoundingClientRect(), near = Math.round(pos);
       return { row: near, rows: rows.length, out: active?.id ?? null, narrow: narrow(), still: Math.abs(pos - near) < 0.05 && rows[near].state === 'ready', inView: r.top < h * 0.15 && r.bottom > h * 0.85 };
     },
-    /** What can be picked up now; on a phone, the one in front. */
-    things: () => (rows[Math.round(pos)]?.items ?? []).filter((it) => !narrow() || it.k === side).map(where),
+    /** What can be picked up now, on the lit shelf. */
+    things: () => (rows[Math.round(pos)]?.items ?? []).map(where),
     /** What is out now, with the buttons that make it do something. */
     thing: () => active && { ...where(active), actions: (active.actions ?? []).filter((a) => a.do || a.play).map((a) => ({ what: a.do ?? 'play', el: a.button })) },
     do: (what) => active && act(active, active.actions?.find((a) => a.do === what)),

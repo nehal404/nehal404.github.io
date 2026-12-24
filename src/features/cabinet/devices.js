@@ -354,9 +354,11 @@ export function addSlicer(group, parts) {
   const TOP = 0.2475, RISE = 0.0088;
 
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, envMapIntensity: 0.9 });
+  const shine = { value: 1 }; // goes dark with the rest of the cabinet
   mat.onBeforeCompile = (sh) => {
     // no lamps on this page: let each strand carry a little of its own colour
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * .5;');
+    sh.uniforms.shine = shine;
+    sh.fragmentShader = `uniform float shine;\n${sh.fragmentShader}`.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * .5 * shine;');
   };
   const gel = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.0062, 1, 2, 7), mat, segs.length);
   gel.frustumCulled = false;
@@ -411,7 +413,9 @@ export function addSlicer(group, parts) {
         run = gsap.timeline().to(s, { on: 1, duration: 0.6, delay: 0.9 }).to(s, { d: total, duration: reduced ? 0.01 : 42, ease: 'none' }).to(s, { on: 0, duration: 1 });
       } else run = gsap.to(s, { on: 0, duration: 0.8 });
     },
-    tick() {
+    tick(t, lit = 1) {
+      shine.value = lit;
+      mat.envMapIntensity = 0.9 * lit;
       while (cur < moves.length - 1 && s.d > moves[cur].start + moves[cur].len) cur++;
       const mv = moves[cur], k = clamp((s.d - mv.start) / mv.len, 0, 1);
       // finish the lines already passed, then draw the one in progress
