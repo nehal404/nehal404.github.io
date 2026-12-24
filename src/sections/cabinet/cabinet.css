@@ -42,6 +42,8 @@
 
 .shelf canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s var(--ease-out); outline: none; }
 .shelf.is-ready canvas { opacity: 1; }
+/* While something is out, a finger on it turns it and never moves the page. */
+.shelf.is-open canvas { touch-action: none; }
 
 /* Name tags under each device; also the keyboard way in. */
 .shelf-tag {

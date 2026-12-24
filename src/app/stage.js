@@ -23,7 +23,7 @@ export function createStage() {
   canvas.setAttribute('aria-hidden', 'true');
   document.body.prepend(canvas);
 
-  const field = new ParticleField(canvas);
+  const field = new ParticleField(canvas, { flow: true });
   field.setShapes([
     textShape({ anchor: nameSlot }),
     // Outline only: the real photo sits on top of the canvas, so the light traces the
@@ -38,6 +38,9 @@ export function createStage() {
     }),
     ambientShape(),
   ]);
+  // On a phone, these two are where a finger can play with the light.
+  field.playOn(nameSlot.closest('.home-name'));
+  field.playOn(portraitSlot.closest('.about-portrait'));
   // A slowly turning 3D cloud of light behind the portrait; the cursor tilts it. It
   // fades in with the portrait and out as the About section leaves.
   const coarse = window.matchMedia?.('(pointer: coarse)').matches;

@@ -41,6 +41,25 @@ body {
   pointer-events: none;
 }
 
+/* On touch screens it scrolls with the page (see `flow` in shared/particles.js), with room to
+   spare above and below the screen. */
+.particle-stage.is-flowing {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 160vh;
+  height: 160lvh;
+  will-change: transform;
+}
+
+/* A finger can hold the light here: no text selection, no callout. */
+.home-name,
+.about-portrait {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* ---- Nav ------------------------------------------------------------------------ */
 
 .navbar {

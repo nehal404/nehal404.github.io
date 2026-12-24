@@ -29,10 +29,16 @@
 // fixed to the viewport and the shader subtracts the scroll offset. So forms scroll with
 // their section, and particles in flight keep flying while the page moves.
 //
+// On touch screens the browser scrolls the page without waiting for us, so a fixed canvas
+// would trail behind the photo it surrounds. There the canvas is part of the page instead
+// (`flow`): taller than the screen, scrolled by the browser with everything else, and moved
+// along only when its spare edge runs out.
+//
 // Units: 1 Spline unit = capHeight / 100 px of the name, so the effect scales with it.
 // Performance: WebGL point sprites, one draw call per pass (particles + a soft bloom
 // pass), additive blending; physics is a flat typed-array loop, the noise field is
-// evaluated on a coarse grid. Canvas 2D fallback. Touch never calls preventDefault.
+// evaluated on a coarse grid. Canvas 2D fallback. Touch only plays inside the elements
+// given to playOn(), and everywhere else it only scrolls.
 
 const MAX_DPR = 2;
 const LIFETIME = 2;            // s
@@ -49,6 +55,8 @@ const FOLLOW_DAMPING = 1;
 const BALL_RADIUS = 0.26;      // visible ball, as a fraction of the force radius
 const HOMING_K = 42;           // 1/s², spring pulling a morphing particle to its new spot
 const HOMING_C = 12;           // 1/s, its damping (≈ critical)
+const FLOW = 1.6;              // height of a flowing canvas, in screens (matches global.css)
+const HOLD = 120;              // ms: a finger that moves sooner is scrolling, later is playing
 
 export class ParticleField {
   /**
@@ -64,6 +72,10 @@ export class ParticleField {
     this.maxParticles = options.maxParticles ?? (gl ? (coarse ? 7000 : 12000) : (coarse ? 1800 : 2600));
 
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    this.flow = Boolean(options.flow && coarse && !this.reducedMotion);
+    canvas.classList.toggle('is-flowing', this.flow);
+    this.top = window.scrollY;   // document y of the canvas's top edge
+    this.docH = 0;
     this.shapes = [];
     this.layers = [];
     this.progress = 0;
@@ -78,11 +90,13 @@ export class ParticleField {
     this.time = 0;
     this._last = 0;
 
-    this._onMouseMove = (e) => this._setPointer(e.clientX, e.clientY);
-    this._onTouch = (e) => {
-      const t = e.touches[0];
-      if (t) this._setPointer(t.clientX, t.clientY);
-    };
+    this._touchedAt = -1e9;
+    this._scrolledAt = -1e9;
+    // A tap is followed by a made-up mouse move, which would leave the light stuck there.
+    this._onMouseMove = (e) => performance.now() - this._touchedAt > 900 && this._setPointer(e.clientX, e.clientY);
+    this._onTouch = () => { this._touchedAt = performance.now(); };
+    this._onScroll = () => { this._scrolledAt = performance.now(); };
+    this._cleanups = [];
     this._release = () => { this.pointer.active = false; };
     this._onMouseOut = (e) => { if (!e.relatedTarget) this._release(); };
     this._tick = (now) => {
@@ -90,6 +104,7 @@ export class ParticleField {
       const dt = this._last ? Math.min((now - this._last) / 1000, 1 / 30) : 1 / 60;
       this._last = now;
       this.scrollY = window.scrollY;
+      this._place();
       this._step(dt);
       for (const l of this.layers) l.update(this, dt);
       this.renderer.draw(this);
@@ -108,6 +123,7 @@ export class ParticleField {
     this._force = false;
     this._layoutKey = '';
     this._scheduleBuild = (force = false) => {
+      this.docH = document.body.offsetHeight;
       this._force ||= force === true;
       if (this._scheduled) return;
       this._scheduled = true;
@@ -128,10 +144,68 @@ export class ParticleField {
     canvas.addEventListener('webglcontextrestored', this._onContextRestored);
     document.addEventListener('mousemove', this._onMouseMove, { passive: true });
     document.addEventListener('touchstart', this._onTouch, { passive: true });
-    document.addEventListener('touchmove', this._onTouch, { passive: true });
-    document.addEventListener('touchend', this._release, { passive: true });
-    document.addEventListener('touchcancel', this._release, { passive: true });
+    document.addEventListener('touchend', this._onTouch, { passive: true });
+    window.addEventListener('scroll', this._onScroll, { passive: true });
     document.addEventListener('mouseout', this._onMouseOut);
+  }
+
+  /**
+   * Let a finger play with the light inside `el` without the page scrolling away: holding or
+   * dragging sideways plays, a quick flick still scrolls.
+   */
+  playOn(el) {
+    let mode = '';
+    let x = 0;
+    let y = 0;
+    let at = 0;
+    let timer = 0;
+    const play = (px, py) => { mode = 'play'; this._setPointer(px, py); };
+    const start = (e) => {
+      clearTimeout(timer);
+      if (mode === 'play') this._release();
+      mode = '';
+      // two fingers zoom; a finger that stops a moving page only stops it
+      if (e.touches.length > 1 || performance.now() - this._scrolledAt < 120 || e.target.closest?.('.halo-peek-hit')) return;
+      mode = 'wait';
+      at = performance.now();
+      ({ clientX: x, clientY: y } = e.touches[0]);
+      timer = setTimeout(() => mode === 'wait' && play(x, y), HOLD);
+    };
+    const move = (e) => {
+      if (!mode) return;
+      const t = e.touches[0];
+      if (mode === 'wait') {
+        clearTimeout(timer);
+        if (Math.abs(t.clientX - x) <= Math.abs(t.clientY - y) && performance.now() - at < HOLD) return void (mode = '');
+      }
+      if (!e.cancelable) return end(); // the page has already started to scroll
+      e.preventDefault();
+      play(t.clientX, t.clientY);
+    };
+    const end = () => {
+      clearTimeout(timer);
+      if (mode === 'play') this._release();
+      mode = '';
+    };
+    const list = [['touchstart', start, true], ['touchmove', move, false], ['touchend', end, true], ['touchcancel', end, true]];
+    list.forEach(([type, fn, passive]) => el.addEventListener(type, fn, { passive }));
+    this._cleanups.push(() => list.forEach(([type, fn]) => el.removeEventListener(type, fn)));
+  }
+
+  /** Where the canvas is on the page. A flowing one moves only when the screen nears its edge. */
+  _place() {
+    if (!this.flow) {
+      this.top = this.scrollY;
+      return;
+    }
+    const spare = (this.h - this.viewH) / 2;
+    const want = this.scrollY - spare;
+    if (Math.abs(want - this.top) < spare * 0.45 && this._placed) return;
+    this._placed = true;
+    const top = Math.round(Math.max(0, Math.min(want, this.docH - this.h)));
+    if (top === this.top && this.canvas.style.transform) return;
+    this.top = top;
+    this.canvas.style.transform = `translate3d(0, ${top}px, 0)`;
   }
 
   /** Ordered list of shapes the field can take (see the shape factories below). */
@@ -146,7 +220,8 @@ export class ParticleField {
   _computeLayoutKey() {
     const sx = window.scrollX;
     const sy = window.scrollY;
-    const parts = [window.innerWidth, window.innerHeight];
+    // on a phone the height changes whenever the browser's bar slides away: not a new layout
+    const parts = [window.innerWidth, this.flow ? 0 : window.innerHeight];
     [...this.shapes, ...this.layers].forEach((s) => {
       if (!s.anchor) return;
       const r = s.anchor.getBoundingClientRect();
@@ -161,7 +236,7 @@ export class ParticleField {
    */
   addLayer(layer) {
     this.layers.push(layer);
-    layer.build({ w: this.w, h: this.h, scrollX: window.scrollX, scrollY: window.scrollY });
+    layer.build({ w: this.w, h: this.viewH, scrollX: window.scrollX, scrollY: window.scrollY });
     if (layer.anchor) this._layoutKey = ''; // include it in the next layout check
     return layer;
   }
@@ -181,7 +256,7 @@ export class ParticleField {
       ty[i] = pos[i * 3 + 1];
       homing[i] = 1;
       pos[i * 3] = Math.random() * this.w;
-      pos[i * 3 + 1] = this.scrollY + Math.random() * this.h;
+      pos[i * 3 + 1] = this.top + Math.random() * this.h;
       vx[i] = 0;
       vy[i] = 0;
     }
@@ -207,13 +282,17 @@ export class ParticleField {
     this.dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
+    this.viewH = this.flow ? this.h / FLOW : this.h;
     this.scrollY = window.scrollY;
+    this.docH = document.body.offsetHeight;
+    this._placed = false;
+    this._place();
 
-    const ctx = { w: this.w, h: this.h, scrollX: window.scrollX, scrollY: window.scrollY };
+    const ctx = { w: this.w, h: this.viewH, scrollX: window.scrollX, scrollY: window.scrollY };
     this.shapes.forEach((s) => { s.data = s.build(ctx); });
     this.layers.forEach((l) => l.build(ctx));
     // Physics scale comes from the first shape that defines one (the name).
-    this.unit = this.shapes.find((s) => s.data?.unit)?.data.unit || Math.max(0.6, this.h / 900);
+    this.unit = this.shapes.find((s) => s.data?.unit)?.data.unit || Math.max(0.6, this.viewH / 900);
 
     this._allocate();
     this.renderer.resize(this);
@@ -333,6 +412,7 @@ export class ParticleField {
   renderFrame() {
     if (this._contextLost) return;
     this.scrollY = window.scrollY;
+    this._place();
     for (const l of this.layers) l.update(this, 0);
     this.renderer.draw(this);
   }
@@ -342,7 +422,7 @@ export class ParticleField {
     const u = this.unit;
     this.time += dt;
     const t = this.time;
-    const sy = this.scrollY;
+    const sy = this.top;
 
     // Births: constant rate, reusing the oldest slot (all particles share one lifetime).
     this._spawnDebt += (count / LIFETIME) * dt;
@@ -358,7 +438,7 @@ export class ParticleField {
     if (wantForce) {
       const k = Math.min(1, dt * (3.5 / FOLLOW_DAMPING));
       force.x += (pointer.cx - force.x) * k;
-      force.y += (pointer.cy + sy - force.y) * k;
+      force.y += (pointer.cy + this.scrollY - force.y) * k;
     }
     const R = FORCE_RADIUS * u;
     const R2 = R * R;
@@ -372,7 +452,7 @@ export class ParticleField {
     const g = GRAVITY * 5 * u;
 
     // Fbm-like noise as a field in space, evaluated once per frame on a coarse grid
-    // covering the viewport (in document coords), then looked up per particle.
+    // covering the canvas (in document coords), then looked up per particle.
     const nAmp = NOISE_VARIATION * 1.8 * u;
     const nk = (Math.PI * 2) / (NOISE_SCALE * u * 4);
     const cell = Math.max(8, NOISE_SCALE * u * 0.5);
@@ -461,9 +541,9 @@ export class ParticleField {
     this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored);
     document.removeEventListener('mousemove', this._onMouseMove);
     document.removeEventListener('touchstart', this._onTouch);
-    document.removeEventListener('touchmove', this._onTouch);
-    document.removeEventListener('touchend', this._release);
-    document.removeEventListener('touchcancel', this._release);
+    document.removeEventListener('touchend', this._onTouch);
+    window.removeEventListener('scroll', this._onScroll);
+    this._cleanups.forEach((off) => off());
     document.removeEventListener('mouseout', this._onMouseOut);
     this.renderer.destroy?.();
   }
@@ -699,7 +779,7 @@ export function depthCloud({ anchor, count = 1400, radius = 0.95, centerY = 0.42
       // Cursor tilt (smoothed); eases back to rest when the cursor leaves.
       const p = field.pointer;
       const tx = p.active ? ((p.cx / field.w) * 2 - 1) * 0.45 : 0;
-      const ty = p.active ? ((p.cy / field.h) * 2 - 1) * 0.3 : 0;
+      const ty = p.active ? ((p.cy / field.viewH) * 2 - 1) * 0.3 : 0;
       const k = Math.min(1, dt * 2.5);
       this.tiltX += (tx - this.tiltX) * k;
       this.tiltY += (ty - this.tiltY) * k;
@@ -762,9 +842,9 @@ function sampleShape(shape, field, speed) {
   const out = { x: -9999, y: -9999, vx: 0, vy: 0, bright: 0, alive: false };
   if (!d) return out;
   if (shape.kind === 'ambient') {
-    if (Math.random() > d.density) return out;
+    if (Math.random() > d.density * (field.h / field.viewH)) return out;
     out.x = Math.random() * field.w;
-    out.y = field.scrollY + Math.random() * field.h;
+    out.y = field.top + Math.random() * field.h;
     const a = Math.random() * Math.PI * 2;
     out.vx = Math.cos(a) * speed * 0.6;
     out.vy = Math.sin(a) * speed * 0.6;
@@ -892,7 +972,7 @@ function createGLRenderer(canvas) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE); // additive, premultiplied white
       gl.uniform2f(loc.res, pt.w, pt.h);
-      gl.uniform1f(loc.scroll, pt.scrollY);
+      gl.uniform1f(loc.scroll, pt.top);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, pt.pos);
       gl.enableVertexAttribArray(loc.pos);
@@ -969,11 +1049,11 @@ class Canvas2DRenderer {
     const { ctx, sprite } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, pt.canvas.width, pt.canvas.height);
-    ctx.setTransform(pt.dpr, 0, 0, pt.dpr, 0, -pt.scrollY * pt.dpr);
+    ctx.setTransform(pt.dpr, 0, 0, pt.dpr, 0, -pt.top * pt.dpr);
     ctx.globalCompositeOperation = 'lighter';
     const s = Math.max(2.5, pt.unit * 2.1);
-    const top = pt.scrollY - s;
-    const bottom = pt.scrollY + pt.h + s;
+    const top = pt.top - s;
+    const bottom = pt.top + pt.h + s;
     for (let i = 0; i < pt.count; i++) {
       const a = pt.pos[i * 3 + 2];
       const y = pt.pos[i * 3 + 1];

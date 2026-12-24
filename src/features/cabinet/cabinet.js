@@ -220,7 +220,7 @@ export async function createCabinet(root, { cine = null } = {}) {
   // ------------------------------------------------------------------ state
   let openedAt = 0; // where the page was when a device was picked up
   let active = null, hot = null, w = 1, h = 1, pos = 0, shown = -1;
-  const mouse = new THREE.Vector2(), look = { x: 0, y: 0 };
+  const mouse = new THREE.Vector2(), at = new THREE.Vector2(), look = { x: 0, y: 0 };
   const cam = { x: 0, y: 0.9, z: 0, width: 6.7, tall: 2.3, above: 0.35 }; // when nothing is out
   const view = { ...cam };
   const mix = { v: 0 }; // 0: looking at the cabinet, 1: looking at the device
@@ -499,17 +499,21 @@ export async function createCabinet(root, { cine = null } = {}) {
   let drag = null;
   function pick(e) {
     const r = canvas.getBoundingClientRect();
-    mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(mouse, camera);
+    at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    if (e.pointerType === 'mouse') mouse.copy(at); // the view leans after a mouse, never after a finger
+    ray.setFromCamera(at, camera);
     const from = active ? [active] : narrow() ? rows.flatMap((r) => r.items) : (rows[Math.round(pos)]?.items ?? []);
     return ray.intersectObjects(from.map((i) => i.hit), false)[0]?.object.userData.it ?? null;
   }
+  let scrolledAt = -1e9;
   const down = (e) => {
-    drag = { x: e.clientX, y: e.clientY, last: e.clientX, moved: 0 };
+    // a finger that lands on a moving page is stopping it, not picking something up
+    const stopping = e.pointerType === 'touch' && !active && performance.now() - scrolledAt < 120;
+    drag = { x: e.clientX, y: e.clientY, last: e.clientX, moved: stopping ? 99 : 0, at: performance.now() };
     if (active) gsap.killTweensOf(active, 'spin'); // the hand wins over a hint that is turning it
   };
   const move = (e) => {
-    const it = e.target === canvas || drag ? pick(e) : null;
+    const it = e.pointerType === 'mouse' && (e.target === canvas || drag) ? pick(e) : null;
     if (drag) {
       drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
       if (active) {
@@ -523,6 +527,9 @@ export async function createCabinet(root, { cine = null } = {}) {
     if (!drag) return;
     const d = drag;
     drag = null;
+    // what is out turns freely under a finger, so only a quick flick up or down puts it back
+    const dy = Math.abs(e.clientY - d.y);
+    if (active && e.pointerType === 'touch' && dy > 70 && dy > 2 * Math.abs(e.clientX - d.x) && dy / (performance.now() - d.at) > 0.32) return close();
     if (d.moved > (e.pointerType === 'touch' ? 10 : 6)) return;
     let it = pick(e);
     if (!active && narrow()) {
@@ -543,7 +550,7 @@ export async function createCabinet(root, { cine = null } = {}) {
   const cancel = () => (drag = null);
   const key = (e) => e.key === 'Escape' && close();
   const wheel = () => active && close(); // scrolling on puts it back
-  const scrolled = () => active && Math.abs(scrollY - openedAt) > innerHeight * 0.12 && close(); // by touch, keys or a link too
+  const scrolled = () => (scrolledAt = performance.now()) && active && Math.abs(scrollY - openedAt) > innerHeight * 0.12 && close(); // by touch, keys or a link too
   canvas.addEventListener('pointerdown', down);
   addEventListener('pointermove', move, { passive: true });
   addEventListener('pointerup', up);
