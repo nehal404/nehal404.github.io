@@ -640,7 +640,7 @@ export async function createCabinet(root, { cine = null } = {}) {
       }
     }
     plaque.group.visible = rows[0].group.visible;
-    plaque.light(dim.value * (whole ? 0.9 : 2.3 * rows[0].near.value)); // brighter behind the title's shade
+    plaque.light(clamp((dim.value - 0.14) / 0.86, 0, 1) * (whole ? 0.9 : (cine ? 1 : 2.3) * rows[0].near.value)); // brighter behind the title's shade
     renderer.render(scene, camera);
     layFilm();
 

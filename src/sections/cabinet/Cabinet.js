@@ -62,7 +62,7 @@ export function mount(container) {
   let cabinet = null; // a promise, once asked for
   const load = () =>
     (cabinet ??= import('../../features/cabinet/cabinet.js')
-      .then(({ createCabinet }) => createCabinet(root))
+      .then(({ createCabinet }) => createCabinet(root, { cine: window.__cine }))
       .then((c) => {
         window.dispatchEvent(new CustomEvent('cabinet:ready', { detail: c })); // Halo's hints start here
         return c;
@@ -81,9 +81,25 @@ export function mount(container) {
       io.disconnect();
       load();
     },
-    { rootMargin: '600px' },
+    { rootMargin: '1400px' },
   );
   io.observe(root);
+
+  // Once the page has settled, fetch the cabinet quietly, so it is there even after a fast scroll.
+  // (public/cabinet/models/files.json lists the models, first shelf first.)
+  const early = async () => {
+    const net = navigator.connection;
+    if (net?.saveData || /2g/.test(net?.effectiveType ?? '')) return;
+    import('../../features/cabinet/cabinet.js').catch(() => {});
+    const list = await fetch('/cabinet/models/files.json').then((r) => r.json()).catch(() => []);
+    const next = async () => {
+      while (list.length) await fetch(`/cabinet/models/${list.shift()}`, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
+    };
+    for (let i = 0; i < 4; i++) next();
+  };
+  const settled = () => setTimeout(early, 1200);
+  if (document.readyState === 'complete') settled();
+  else window.addEventListener('load', settled, { once: true });
 
   // Skills, Halo and the tour open a prototype by its title; Projects handles its own.
   const onOpen = async (e) => {

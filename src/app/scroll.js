@@ -27,6 +27,18 @@ if (lenis) {
   gsap.ticker.lagSmoothing(0);
 }
 
+// Sections load and grow after the page is measured. Without this, everything below them would
+// react to the scroll too early or too late.
+let pageH = 0;
+let measure = 0;
+new ResizeObserver(() => {
+  const h = document.body.offsetHeight;
+  if (Math.abs(h - pageH) < 4) return;
+  pageH = h;
+  clearTimeout(measure);
+  measure = setTimeout(() => ScrollTrigger.refresh(true), 250);
+}).observe(document.body);
+
 /** Scroll to an element (smooth unless the visitor prefers reduced motion). */
 export function scrollToElement(el, { offset = 0, onComplete } = {}) {
   if (!el) return;

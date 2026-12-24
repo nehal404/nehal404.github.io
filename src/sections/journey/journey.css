@@ -80,6 +80,21 @@
   transform-origin: top;
 }
 
+/* The tip of the light: a layer as tall as the rail that slides down it. */
+.jr-tip { position: absolute; inset: 0; will-change: transform; }
+.jr-tip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 14px 3px rgba(255, 255, 255, 0.85), 0 0 46px 12px rgba(255, 255, 255, 0.3);
+}
+
 .jr-list { list-style: none; display: grid; grid-column: 1 / -1; grid-row: 1; }
 
 .jr-item {
@@ -219,7 +234,7 @@
 
   .journey { --jr-rail: 28px; }
   .jr-track { grid-template-columns: var(--jr-rail) minmax(0, 1fr); }
-  .jr-rail { grid-column: 1; margin-top: 8px; }
+  .jr-rail { grid-column: 1; margin-top: 8px; width: 2px; }
 
   .jr-item {
     grid-template-columns: var(--jr-rail) minmax(0, 1fr);

@@ -46,7 +46,7 @@ export function mount(container) {
         </div>
       </header>
       <div class="jr-track">
-        <span class="jr-rail" aria-hidden="true"><span class="jr-beam"></span></span>
+        <span class="jr-rail" aria-hidden="true"><span class="jr-beam"></span><span class="jr-tip"></span></span>
         <ol class="jr-list">${JOURNEY.items.map(itemHtml).join('')}</ol>
       </div>
     </div>
@@ -54,7 +54,9 @@ export function mount(container) {
 
   const items = [...container.querySelectorAll('.jr-item')];
   const beam = container.querySelector('.jr-beam');
+  const tip = container.querySelector('.jr-tip');
   const track = container.querySelector('.jr-track');
+  const touch = window.matchMedia('(pointer: coarse)').matches;
   const triggers = [];
 
   // ---- Filter --------------------------------------------------------------------
@@ -78,6 +80,7 @@ export function mount(container) {
   if (reducedMotion) {
     items.forEach((it) => it.classList.add('is-lit'));
     gsap.set(beam, { scaleY: 1 });
+    tip.remove();
     return {};
   }
 
@@ -87,8 +90,10 @@ export function mount(container) {
       trigger: track,
       start: 'top 65%',
       end: 'bottom 65%',
-      scrub: 0.6,
-      animation: gsap.fromTo(beam, { scaleY: 0 }, { scaleY: 1, ease: 'none' }),
+      scrub: touch ? 0.12 : 0.6,
+      animation: gsap.timeline({ defaults: { ease: 'none', duration: 1 } })
+        .fromTo(beam, { scaleY: 0 }, { scaleY: 1 }, 0)
+        .fromTo(tip, { yPercent: -100 }, { yPercent: 0 }, 0),
     })
   );
   items.forEach((it) => {

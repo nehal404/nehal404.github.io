@@ -133,7 +133,8 @@
 }
 
 /* On a phone the whole cabinet is in view, and scrolling moves the light down it. */
-.cab-page:has(.is-whole) { height: 340svh !important; }
+/* by the screen's shape, as in narrow(): the page below must not move when the cabinet opens */
+@media (max-aspect-ratio: 19/20) { .cab-page { height: 340svh !important; } }
 .shelf.is-whole::after { display: none; }
 .is-whole .cab-rail { display: none; }
 .is-whole .cab-head { max-width: none; right: var(--gutter); top: calc(var(--nav-h) + 6px); }
