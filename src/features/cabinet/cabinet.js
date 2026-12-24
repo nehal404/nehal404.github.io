@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { gsap, lenis } from '../../app/scroll.js';
-import { ROWS } from './content.js';
+import { ROWS, PLAQUE } from './content.js';
 import * as D from './devices.js';
 import * as E from './devices2.js';
+import { makePlaque } from './plaque.js';
 
 const { addPoster, makeEnv, reduced, softDot } = D;
 
@@ -40,6 +41,7 @@ function media(f) {
 const url = (row, f) => `/cabinet/models/${row}/${f}`;
 const clamp = THREE.MathUtils.clamp;
 const EXPOSURE = 1.25; // the bakes are a little dark for a black page
+const PLATE = 1.35; // the brass plate is larger on a phone, to stay readable
 const MAX = 12; // baked devices on one shelf; things on the wall come after them
 
 /** `cine` is only for filming (lab/film): { wide, light: 0-1 } shows every shelf lit, with the camera in `api.cam`. */
@@ -217,6 +219,11 @@ export async function createCabinet(root, { cine = null } = {}) {
     return t;
   }
 
+  // the brass plate stands on top of the cabinet
+  await document.fonts?.load("500 100px 'Geist Variable'").catch(() => {});
+  const plaque = makePlaque(env, PLAQUE);
+  scene.add(plaque.group);
+
   // ------------------------------------------------------------------ state
   let openedAt = 0; // where the page was when a device was picked up
   let active = null, hot = null, w = 1, h = 1, pos = 0, shown = -1;
@@ -297,6 +304,7 @@ export async function createCabinet(root, { cine = null } = {}) {
     shown = i;
     const r = rows[i];
     head.innerHTML = `<p class="label">${String(i + 1).padStart(2, '0')} / ${String(rows.length).padStart(2, '0')} · ${r.kind}</p><h3>${r.title}</h3><p>${r.line}</p>`;
+    head.classList.toggle('is-top', i === 0); // the brass plate stands beside this title
     head.classList.remove('is-in');
     void head.offsetWidth;
     head.classList.add('is-in');
@@ -318,13 +326,16 @@ export async function createCabinet(root, { cine = null } = {}) {
     root.classList.toggle('is-whole', narrow());
     if (narrow()) {
       // A phone is as tall as the cabinet: all of it fits at once, under the title, and scrolling moves the light.
-      const top = 1.88, bottom = -(rows.length - 1) * H - 0.12, under = head.offsetTop + 84, foot = 46;
+      const top = 1.88 + plaque.height * PLATE, bottom = -(rows.length - 1) * H - 0.12, under = head.offsetTop + 84, foot = 46;
       cam.width = 6.02;
       cam.tall = ((top - bottom) * h) / Math.max(200, h - under - foot);
       const unit = (2 * half * distance(cam)) / h; // one pixel, in the cabinet's own size
       cam.y = (top + bottom) / 2 + ((under - foot) / 2) * unit;
       cam.above = 0;
     } else Object.assign(cam, { width: 6.7, tall: 2.3, y: 0.9, above: 0.35 });
+    const size = narrow() ? PLATE : 0.86;
+    plaque.group.scale.setScalar(size);
+    plaque.group.position.set(0, 1.9, 0.5);
     setHint();
   }
   const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -628,6 +639,8 @@ export async function createCabinet(root, { cine = null } = {}) {
         it.g.rotation.y = it.turn + it.spin + (it === active && !drag ? Math.sin(t * 0.35) * 0.12 * o * it.sway : 0);
       }
     }
+    plaque.group.visible = rows[0].group.visible;
+    plaque.light(dim.value * (whole ? 0.9 : 2.3 * rows[0].near.value)); // brighter behind the title's shade
     renderer.render(scene, camera);
     layFilm();
 

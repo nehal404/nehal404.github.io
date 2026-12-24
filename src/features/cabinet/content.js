@@ -12,6 +12,9 @@
 //   actions buttons on its card: play a YouTube film on its screen, do: 'flip' | 'build', or open another device
 //   see    camera when it is taken out (phone: its own middle and width there); lean: where the camera drifts to afterwards
 
+/** On the brass plate on top of the cabinet. */
+export const PLAQUE = { name: 'NEHAL ALAA', line: 'Work from the Prototyping Lab', logos: ['lab', 'msa'] };
+
 /** The opening above the cabinet: where this work was done, and the thank-you. */
 export const INTRO = {
   index: '04',
