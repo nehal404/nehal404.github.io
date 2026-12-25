@@ -403,6 +403,10 @@ export async function createCabinet(root, { cine = null } = {}) {
     if (!a || active !== it) return;
     if (a.do === 'flip') turnOver(it, !it.flipped);
     if (a.do === 'build') build(it);
+    if (a.do === 'print') {
+      it.live.print?.();
+      if (it.lean && !narrow()) look2(it.lean, 2.4);
+    }
     if (a.play) play(it, a);
     if (a.open) {
       const next = everything().find((i) => i.id === a.open);
@@ -534,6 +538,11 @@ export async function createCabinet(root, { cine = null } = {}) {
       if (active) {
         active.spin += (e.clientX - drag.last) * 0.0085;
         if (drag.moved > 24 && !drag.told) (drag.told = true), did('turn');
+        // whirled around: how far it has turned in the last second or so
+        const now = performance.now();
+        drag.whirl = Math.max(0, (drag.whirl ?? 0) - (now - (drag.wt ?? now)) * 0.0035) + Math.abs(e.clientX - drag.last) * 0.0085;
+        drag.wt = now;
+        if (drag.whirl > (e.pointerType === 'touch' ? 2.6 : 3.8)) (drag.whirl = 0), dispatchEvent(new CustomEvent('cabinet:whirl'));
       }
       drag.last = e.clientX;
     } else if (e.pointerType === 'mouse' && e.target === canvas) setHot(it);
@@ -682,7 +691,7 @@ export async function createCabinet(root, { cine = null } = {}) {
     things: () => (rows[Math.round(pos)]?.items ?? []).map(where),
     /** What is out now, with the buttons that make it do something. */
     thing: () => active && { ...where(active), actions: (active.actions ?? []).filter((a) => a.do || a.play).map((a) => ({ what: a.do ?? 'play', el: a.button })) },
-    do: (what) => active && act(active, active.actions?.find((a) => a.do === what)),
+    do: (what) => active && act(active, active.actions?.find((a) => (a.do ?? (a.play && 'play')) === what)),
     open: (id, then) => open(everything().find((i) => i.id === id), then),
     act: (id, k) => {
       const it = everything().find((i) => i.id === id);

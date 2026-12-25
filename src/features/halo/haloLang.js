@@ -40,7 +40,13 @@ const AR = {
   // ---- the guide ----
   'That’s Nehal. Nine awards, 451K records processed, and a lot of automations.': 'دي نهال. 9 جوايز، و451 ألف سجل اتعالجوا، وأوتوميشن كتير.',
   'Every project here has a live demo. Open one and play!': 'كل مشروع هنا فيه ديمو شغال. افتح واحد والعب!',
-  'Her prototypes, in 3D.': 'النماذج بتاعتها، 3D.',
+  'She was on national TV! Want to see?': 'طلعت في التليفزيون! تحب تشوف؟',
+  'She was on national TV! Hold on, I’ll turn it on for you.': 'طلعت في التليفزيون! استنى، هشغّلهولك.',
+  'Hold on, I’ll turn it on for you.': 'استنى، أنا هشغّلهولك.',
+  'Look at this one. It prints MEAT!': 'بص دي. دي بتطبع لحمة!',
+  'Press the TV!': 'دوس على التليفزيون!',
+  'It prints meat!': 'دي بتطبع لحمة!',
+  Print: 'اطبع',
   'Scroll slowly: the light follows her path from the lab to automation.': 'انزل بالراحة: النور ماشي على طريقها من المعمل للأوتوميشن.',
   'Click any light on the lake to see which projects used that tool.': 'دوس على أي نور في البحيرة وشوف استخدمت الأداة دي فين.',
   'Her day job! Run the demo and watch a workflow go step by step.': 'ده شغلها اليومي! شغّل الديمو واتفرج على الخطوات واحدة واحدة.',
@@ -51,8 +57,6 @@ const AR = {
   'Her current work: automations and AI agents that take whole processes off people’s hands.': 'شغلها دلوقتي: أوتوميشن وAI agents بيشيلوا شغل كامل من على الناس.',
   'A hiring platform she built: it reads CVs, scores them with an explainable formula and interviews candidates.': 'منصة توظيف عملتها: بتقرا الـCV، وتقيّمه بطريقة واضحة، وتعمل انترفيو للمتقدمين.',
   'Her cabinet. Flip… hello, Prime Minister!': 'الكابينت بتاعتها. نقلب… أهلًا يا سيادة رئيس الوزراء!',
-  'RoboDoc 5. It checks your eyes.': 'RoboDoc 5. بيكشف على عينيك.',
-  'This printer builds itself!': 'الطابعة دي بتركّب نفسها!',
   'Her path: MSA & Greenwich, an AI diploma at Zewail City, now a master’s at AUC.': 'طريقها: MSA وجرينتش، ودبلومة AI في زويل، ودلوقتي ماجستير في الـAUC.',
   '38 tools, from n8n and LangChain to YOLO11. Each light links to where she used it.': '38 أداة، من n8n وLangChain لحد YOLO11. كل نور بيوريك استخدمتها فين.',
   'Pick up where we left off?': 'نكمّل من مكان ما وقفنا؟',
@@ -120,7 +124,7 @@ const AR = {
   'Summer mode: on.': 'وضع الصيف: شغال.',
   'A leaf got stuck in my fur. I’m keeping it.': 'ورقة شجر علقت في الفرو. هسيبها.',
   // ---- in the cabinet: one word ----
-  Touch: 'المسه', Tap: 'دوس', Turn: 'لفّه', Flip: 'اقلبه', Play: 'شغّله', Build: 'ركّبه', Scroll: 'انزل', 'Look!': 'بص!', 'This one!': 'ده!',
+  Touch: 'المسه', Tap: 'دوس', Turn: 'لفّه', Flip: 'اقلبه', Play: 'شغّله', Scroll: 'انزل', 'Look!': 'بص!', 'This one!': 'ده!',
   // ---- the chat ----
   'Too shy? That’s okay.': 'مكسوف؟ عادي.',
   'No? Fine. I’ll just float here.': 'لأ؟ ماشي. هطير هنا لوحدي.',

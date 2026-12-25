@@ -47,6 +47,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
   let lastPetLine = 0;
   let typedReaction = '';
   let curiousShown = false;
+  let mendTimer = 0;
   let snaps = 0; // times the fur came off
   let anger = 0; // grows when the fur is pulled too hard, cools down over time
   let challenge = null; // { expect, until, onWin, onLose, timer }
@@ -333,6 +334,8 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     if (room.playing) return;
     anger = 1.5;
     snaps++;
+    clearTimeout(mendTimer);
+    if (snaps % 3) mendTimer = setTimeout(() => !room.playing && halo.gather(1300).then(() => !room.playing && halo.regrow(2600)), 16000);
     if (snaps % 3 === 0) {
       endChallenge();
       room.play();
@@ -534,6 +537,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       clearTimeout(typeTimer);
       clearTimeout(fiveTimer);
       room.destroy();
+      clearTimeout(mendTimer);
       window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('mouseout', onOut);
       input.removeEventListener('input', onType);

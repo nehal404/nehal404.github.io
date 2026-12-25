@@ -20,7 +20,7 @@ import { currentMoment, MOMENTS } from './haloMoments.js';
 import { listenForBlow } from './blow.js';
 import { createCabinetHints } from './cabinetHints.js';
 import { createHaloPlay } from './haloPlay.js';
-import { LINES } from './haloLines.js';
+import { LINES, pickLine } from './haloLines.js';
 import { createHaloHome } from './haloHome.js';
 import { t, lang, setLang, langChosen } from './haloLang.js';
 
@@ -32,7 +32,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const INTROS = {
   about: { line: 'That’s Nehal. Nine awards, 451K records processed, and a lot of automations.', mood: 'proud' },
   projects: { line: 'Every project here has a live demo. Open one and play!', mood: 'nerd' },
-  cabinet: { line: 'Her prototypes, in 3D.', mood: 'starstruck' },
+  cabinet: { line: 'She was on national TV! Want to see?', mood: 'starstruck' }, // with a button: see showTv()
   journey: { line: 'Scroll slowly: the light follows her path from the lab to automation.', mood: 'curious' },
   skills: { line: 'Click any light on the lake to see which projects used that tool.', mood: 'amazed' },
 };
@@ -62,21 +62,21 @@ const TOUR = [
   },
   {
     section: 'cabinet',
+    device: 'tv',
+    act: 'play',
+    line: 'She was on national TV! Hold on, I’ll turn it on for you.',
+  },
+  {
+    section: 'cabinet',
     device: 'second',
     act: 'flip',
     line: 'Her cabinet. Flip… hello, Prime Minister!',
   },
   {
     section: 'cabinet',
-    device: 'robo',
-    act: 'turn',
-    line: 'RoboDoc 5. It checks your eyes.',
-  },
-  {
-    section: 'cabinet',
     device: 'mnn',
-    act: 'build',
-    line: 'This printer builds itself!',
+    act: 'print',
+    line: 'Look at this one. It prints MEAT!',
   },
   { section: 'journey', line: 'Her path: MSA & Greenwich, an AI diploma at Zewail City, now a master’s at AUC.' },
   { section: 'skills', line: '38 tools, from n8n and LangChain to YOLO11. Each light links to where she used it.' },
@@ -217,7 +217,7 @@ export function createHaloCompanion(app) {
     ? null
     : createCabinetHints({
         halo: { gesture: halo.gesture, look: halo.look, size: () => root.offsetWidth },
-        can: () => born && !dismissed && !tour && !filming && (visible || cabinetOut) && !bubble.classList.contains('is-on'),
+        can: () => born && !dismissed && !tour && !filming && !turningOn && (visible || cabinetOut) && !bubble.classList.contains('is-on'),
         fly: (x, y) => {
           hinting = true;
           update();
@@ -345,9 +345,9 @@ export function createHaloCompanion(app) {
       document.documentElement.classList.add('is-halo-tour');
       const box = window.innerWidth > 1000 && cabinet.thing();
       if (box) flyTo(Math.max(130, box.x - box.w / 2 - 90), Math.min(window.innerHeight - 90, box.y + box.h * 0.2));
-      setTimeout(() => tour?.step === i && (stop.act === 'turn' ? cabinet.nudge(stop.device) : cabinet.do(stop.act)), 700);
+      setTimeout(() => tour?.step === i && cabinet.do(stop.act), stop.act === 'play' ? 1900 : 700);
     }
-    const duration = stop.act === 'build' ? 9000 : Math.max(5200, stop.line.length * 62);
+    const duration = stop.act === 'play' ? 17000 : stop.act === 'print' ? 9000 : Math.max(5200, stop.line.length * 62);
     const last = i === TOUR.length - 1;
     halo.gesture(root.classList.contains('is-flying') ? 'point-right' : 'point', 3200); // "look, over here"
     say(stop.line, {
@@ -465,6 +465,9 @@ export function createHaloCompanion(app) {
     if (seen.has(id) || !INTROS[id]) return;
     seen.add(id);
     if (bubble.classList.contains('is-on') && actions.childElementCount) return; // don't talk over a question
+    if (id === 'cabinet') {
+      return say(INTROS[id].line, { mood: INTROS[id].mood, ms: 12000, buttons: [{ label: 'Show me', run: () => window.dispatchEvent(new CustomEvent('agent:open-project', { detail: { device: 'tv' } })) }] });
+    }
     say(INTROS[id].line, { mood: INTROS[id].mood });
   }
 
@@ -543,14 +546,62 @@ export function createHaloCompanion(app) {
   const together = new Set(); // what he has already said something about
   const onFilm = (e) => {
     filming = e.detail;
-    // on a phone he sits in the gap between the screen and the words under it
-    if (filming && window.innerWidth <= 760) {
-      const words = document.querySelector('.shelf-card')?.getBoundingClientRect().top || window.innerHeight * 0.75;
-      flyTo(window.innerWidth / 2, words - root.offsetHeight / 2 - 12);
-    } else if (!hinting) flyHome();
+    if (filming) besideTv();
+    else if (!hinting && !tour) flyHome();
     update();
   };
   window.addEventListener('cabinet:film', onFilm);
+  /** On a phone he sits in the gap between the screen and the words under it. */
+  function besideTv() {
+    if (window.innerWidth > 760 || tour) return;
+    const words = document.querySelector('.shelf-card')?.getBoundingClientRect().top || window.innerHeight * 0.75;
+    flyTo(window.innerWidth / 2, words - root.offsetHeight / 2 - 12);
+  }
+  // Whoever presses the TV gets it turned on for them, the first time: that press is their yes to
+  // YouTube. Then he sits down with popcorn (withVisitor).
+  let turningOn = false;
+  let tvSeen = false;
+  const onPicked = async (e) => {
+    if (!e.detail || tour || tvSeen || dismissed || !hints) return;
+    const isTv = () => hints.cabinet?.state().out === 'tv';
+    await wait(60);
+    if (!isTv()) return;
+    tvSeen = true;
+    turningOn = true;
+    home.leave();
+    update();
+    await wait(1500); // let it float out
+    if (isTv() && !filming) {
+      besideTv();
+      say('Hold on, I’ll turn it on for you.', { ms: 1500, mood: 'happy' });
+      halo.gesture('point', 2200);
+      await wait(2300);
+      if (isTv() && !filming) hints.cabinet.do('play');
+    }
+    turningOn = false;
+    if (!filming) flyHome();
+    update();
+  };
+  window.addEventListener('cabinet:out', onPicked);
+  // Spinning one of her prototypes like a top makes him nervous.
+  let whirlAt = -Infinity;
+  const onWhirl = async () => {
+    const now = performance.now();
+    if (now - whirlAt < 14000 || tour || filming || turningOn || dismissed || play.busy) return;
+    whirlAt = now;
+    turningOn = true; // on a phone he is usually out of the way here
+    home.leave();
+    update();
+    besideTv();
+    const l = pickLine('careful', lang());
+    say(l.text, { ms: 1900 });
+    halo.setState(l.mood || 'scream', { holdMs: 2600 });
+    await wait(3600);
+    turningOn = false;
+    if (!filming) flyHome();
+    update();
+  };
+  window.addEventListener('cabinet:whirl', onWhirl);
   for (const k in WITH_SECTION) WITH_SECTION[k] = pick(WITH_SECTION[k]); // one each for this visit
   function withVisitor() {
     if (filming) return ['movie', 600];
@@ -563,7 +614,7 @@ export function createHaloCompanion(app) {
   const followTimer = setInterval(() => {
     if (reduced) return;
     const now = performance.now();
-    const ok = visible && born && greeted && !tour && !play.busy && !hinting;
+    const ok = visible && born && greeted && (!tour || filming) && !play.busy && !hinting && !turningOn;
     const [key, after] = (ok && withVisitor()) || [null, 0];
     if (key !== wantKey) {
       wantKey = key;
@@ -571,8 +622,8 @@ export function createHaloCompanion(app) {
     }
     if (home.along && home.along !== key) return home.leave(play.busy);
     if (!key || home.on || now < freeUntil || now - wantSince < after) return;
-    if (halo.state !== 'idle' || (bubble.classList.contains('is-on') && key !== 'movie')) return;
-    if (!home.join(key) || together.has(key)) return;
+    if (key !== 'movie' && (halo.state !== 'idle' || bubble.classList.contains('is-on'))) return;
+    if (!home.join(key) || together.has(key) || tour) return;
     together.add(key);
     setTimeout(() => home.along === key && play.react(`with_${key}`, undefined, { ms: 2600 }), 900);
   }, 400);
@@ -585,7 +636,7 @@ export function createHaloCompanion(app) {
       if (!inHero()) born = true;
     }
     // The tour keeps its guide on screen, even at the studio stop.
-    const want = !dismissed && born && !inChat() && (!inStudio() || !!tour) && (!cabinetOut || !!tour || hinting || filming);
+    const want = !dismissed && born && !inChat() && (!inStudio() || !!tour) && (!cabinetOut || !!tour || hinting || filming || turningOn);
     setVisible(want);
     root.classList.toggle('is-hero', inHero()); // sit above the hero's footer line
     const id = currentSection();
@@ -1050,6 +1101,8 @@ export function createHaloCompanion(app) {
       home.destroy();
       clearInterval(followTimer);
       window.removeEventListener('cabinet:film', onFilm);
+      window.removeEventListener('cabinet:out', onPicked);
+      window.removeEventListener('cabinet:whirl', onWhirl);
       window.removeEventListener('pointermove', onAround);
       window.removeEventListener('scroll', onAround);
       window.removeEventListener('pointerdown', onAround);

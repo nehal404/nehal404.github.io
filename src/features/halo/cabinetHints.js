@@ -18,6 +18,7 @@ const SHOW = 2600; // how long a word stays
 const FIRST = 1500; // stillness before the first hint on a shelf or a device
 const GAP = 5500; // between hints while the visitor is new here
 const CALM = 14000; // once they've got it
+const STARS = { tv: 'Press the TV!', mnn: 'It prints meat!' };
 
 export function createCabinetHints({ halo, can, fly, tip, home }) {
   let cabinet = null;
@@ -74,6 +75,13 @@ export function createCabinetHints({ halo, can, fly, tip, home }) {
     }
     const fresh = cabinet.things().filter((t) => !shown.has(t.id));
     if (!fresh.length) return;
+    // the ones nobody should miss come first, with a few words of their own
+    const star = fresh.find((t) => STARS[t.id]);
+    if (star) {
+      shown.add(star.id);
+      cabinet.nudge(star.id);
+      return point(star, STARS[star.id]);
+    }
     // mostly the prototypes and awards; now and then something small on the wall
     const big = fresh.filter((t) => !t.small);
     const t = pick(big.length && Math.random() < 0.75 ? big : fresh);
@@ -91,13 +99,13 @@ export function createCabinetHints({ halo, can, fly, tip, home }) {
       cabinet.nudge(s.out);
       return point(t, 'Turn');
     }
-    const a = t.actions.find((x) => did(x.what) < 2 && !shown.has(key + x.what));
+    const a = t.actions.find((x) => x.what !== 'build' && did(x.what) < 2 && !shown.has(key + x.what));
     if (!a) return;
     shown.add(key + a.what);
     const r = a.el.getBoundingClientRect();
     a.el.classList.add('is-hinted');
     setTimeout(() => a.el.classList.remove('is-hinted'), SHOW);
-    const word = { flip: 'Flip', play: 'Play', build: 'Build' }[a.what];
+    const word = { flip: 'Flip', play: 'Play', print: 'Print' }[a.what];
     if (!s.narrow) return point({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }, word);
     // on a phone the buttons sit close together: stand above the card and point down at it
     const card = a.el.closest('.shelf-card').getBoundingClientRect();

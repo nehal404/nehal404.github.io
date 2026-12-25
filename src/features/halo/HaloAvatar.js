@@ -600,6 +600,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   const tufts = []; // { x, y (canvas, 0…1), vx, vy, a, va, floor, hairs, lift }
   let bare = 0; // how bald it looks, 0 → 1
   let growing = 0; // strands' lengths per second
+  let mendTimer = 0;
   let bundle = 0; // fur held in its arms, 0 → 1
   let sag = 0; // melting, 0 → 1
   let flushA = 0; // how strong the colour under the fur is
@@ -1000,6 +1001,11 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         drag.snapped = true;
         pluck(handful(drag.x, drag.y), drag.px, drag.py);
         emit('snap', left());
+        if (!listeners.snap) {
+          // nobody is directing this Halo (the chalkboard's, the one behind the name): he mends himself
+          clearTimeout(mendTimer);
+          mendTimer = setTimeout(() => regrow(3000), 7000);
+        }
         puff = 1;
         squashV -= 8;
       }
@@ -3012,6 +3018,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     },
     destroy() {
       washing++;
+      clearTimeout(mendTimer);
       stop();
       ro.disconnect();
       clearTimeout(returnTimer);

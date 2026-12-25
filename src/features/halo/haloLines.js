@@ -104,6 +104,9 @@ export const LINES = {
     movie: ['Shh! This is the part where… you blocked it.', 'I’m not crying. It’s a very sad popcorn.', 'You can sit. No talking. No chewing. Only I chew.', 'WAIT. He was the robot the whole time?!'],
     yoga: ['Ommm… and it’s gone. My peace. Gone.', 'I am one with the… what do you need?', 'I was floating! Did you see? I was floating!', 'Breathe in. Breathe out. Who are you?'],
 
+    // ---- a prototype spun too fast ----
+    careful: ['Easy! You’ll break it!', 'Hey hey hey, gently! There’s only ONE of those!', ['It’s a prototype, not a fidget spinner!', 'worried'], ['Do you know how many wires are in there?!', 'worried'], ['I’m getting dizzy just watching.', 'dizzy'], ['You break it, you explain it to Nehal.', 'sly']],
+
     // ---- alongside the visitor ----
     with_movie: ['Shh, it’s starting. Popcorn?', 'Move over. I brought popcorn.', 'I’ve seen this one. No spoilers.'],
     with_code: ['You read. I’ll debug.', 'Pair programming! You look, I break things.'],
@@ -181,6 +184,7 @@ export const LINES = {
     plant: ['ده سيد. سلّم على سيد.', 'طول النهارده ملّي كامل!', 'بغنّيله. وبيمثّل إنه مبسوط.', 'كنا بنتكلم في موضوع خاص.'],
     movie: ['ششش! دي الحتة اللي… وقفت قدامي.', 'مش بعيّط. ده الفشار حزين أوي.', 'اقعد. من غير كلام ومن غير أكل. أنا بس اللي آكل.', 'استنى. هو كان الروبوت من الأول؟!'],
     yoga: ['أوممم… وراحت. راحت النفسية.', 'أنا والكون واحد… عايز إيه؟', 'كنت طاير! شفتني؟ كنت طاير!'],
+    careful: ['بالراحة يا عم، هيتكسر في إيدك!', 'حاسب حاسب! ده مفيش منه اتنين!', ['ده نموذج، مش نحلة!', 'worried'], ['إنت عارف ده فيه كام سلك؟!', 'worried'], ['دخت وأنا بتفرج.', 'dizzy'], ['لو اتكسر، إنت اللي هتقول لنهال.', 'sly']],
     with_movie: ['ششش، هيبدأ. فشار؟', 'وسّعلي. جبت فشار.', 'شفته قبل كده. مش هحرق.'],
     with_code: ['اقرا إنت. أنا هصلّح الكود.', 'شغل جماعي! إنت تبص وأنا أبوّظ.'],
     with_paint: ['اتفرج إنت، وأنا هرسم.', 'اثبت. لأ مش إنت. الموقع.'],

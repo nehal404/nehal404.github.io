@@ -1157,6 +1157,13 @@ export function addBuildableSlicer(group, parts) {
       else built.value = 1;
       print.open(on);
     },
+    /** Print a fresh steak, from the first line. */
+    print() {
+      stop();
+      built.value = 1;
+      print.clear();
+      print.open(true);
+    },
     /** Come apart, wait, then go back together piece by piece and start printing. */
     build(after) {
       stop();

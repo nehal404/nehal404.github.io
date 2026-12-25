@@ -9,7 +9,7 @@
 //   facts  [value, label] pairs under the text
 //   small  its name stays folded into a dot until you point at it
 //   at     [x, y, z] of its middle, for things on the wall (to: height it floats at; drawn: no baked model)
-//   actions buttons on its card: play a YouTube film on its screen, do: 'flip' | 'build', or open another device
+//   actions buttons on its card: play a YouTube film on its screen, do: 'flip' | 'build' | 'print', or open another device
 //   see    camera when it is taken out (phone: its own middle and width there); lean: where the camera drifts to afterwards
 
 /** On the brass plate on top of the cabinet. */
@@ -464,7 +464,7 @@ export const ROWS = [
         size: [1.3, 1.5],
         see: { x: 0.68, y: 0.9, wide: 3.5, tall: 2.45, above: 1.15 },
         lean: { x: 0.42, y: 0.5, width: 2.1, tall: 1.3, above: 1.25 },
-        actions: [{ label: 'Take it apart and build it', do: 'build' }, { label: 'Code on GitHub', link: 'https://github.com/Ahmed-EGomaa/MNN-Slicer' }],
+        actions: [{ label: 'Print a steak', do: 'print' }, { label: 'Take it apart and build it', do: 'build' }, { label: 'Code on GitHub', link: 'https://github.com/Ahmed-EGomaa/MNN-Slicer' }],
       },
       {
         id: 'pol',
