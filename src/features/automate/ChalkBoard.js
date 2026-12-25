@@ -33,6 +33,8 @@ import { createLightLayer, TINT } from './LightLayer.js';
 import { boardStrings } from './strings.js';
 import { openMessageCard } from './MessageCard.js';
 import { downloadN8n } from './n8nExport.js';
+import { loadArabicChalk } from './arabicChalk.js';
+import { count } from '../../shared/visits.js';
 
 const CANCEL = Symbol('cancel');
 // How fast Halo draws and writes, relative to the speeds written below (lower is slower).
@@ -90,6 +92,7 @@ export function createChalkBoard(root, wf, opts = {}) {
         <label><span class="cb-tune-label"><b data-v="vol"></b> <span data-unit></span> ${T.aWeek}</span><input type="range" name="vol" min="5" max="500" step="5"></label>
         <label><span class="cb-tune-label"><b data-v="min"></b> ${T.minEach}</span><input type="range" name="min" min="1" max="60" step="1"></label>
       </div>
+      <button type="button" class="cb-save"><span aria-hidden="true">↓</span> <span class="cb-save-label">${T.save}</span></button>
       <button type="button" class="cb-n8n"><span aria-hidden="true">↓</span> ${T.n8n} <small>.json</small></button>
     </div>
     <ol class="cb-sr"></ol>`;
@@ -246,7 +249,7 @@ export function createChalkBoard(root, wf, opts = {}) {
       text(str, x, cy, o = {}) {
         const t = chalkText(str, o.size ?? 21, CHALK[o.color || 'white'], o.weight ?? 500, dpr, R);
         const left = o.align === 'center' ? x - t.w / 2 : o.align === 'right' ? x - t.w + 4 : x - 4;
-        return { type: 'text', cv: t.cv, w: t.w, h: t.h, x: left, y: cy - t.h / 2, speed: (o.speed ?? 560) * WRITE_PACE, color: o.color || 'white', rtl: RTL.test(str) };
+        return { type: 'text', str, size: o.size ?? 21, weight: o.weight ?? 500, cv: t.cv, w: t.w, h: t.h, x: left, y: cy - t.h / 2, speed: (o.speed ?? 560) * WRITE_PACE, color: o.color || 'white', rtl: RTL.test(str) };
       },
       cut: (x, y, r) => ({ type: 'cut', x, y, r }),
     };
@@ -418,7 +421,7 @@ export function createChalkBoard(root, wf, opts = {}) {
     const v = L.vertical;
     const items = [];
     const size = v ? 25 : 32;
-    const lines = wrap(wf.title, size, 700, W - L.pad * 2 - (v ? 64 : 120)).slice(0, 2);
+    const lines = wrap(isRtl ? wf.title.replace(/→/g, '←') : wf.title, size, 700, W - L.pad * 2 - (v ? 64 : 120)).slice(0, 2);
     lines.forEach((ln, i) => items.push(mk.text(ln, titleX(), titleY() + i * size * 1.05, { size, weight: 700, speed: 760, align: isRtl ? 'right' : 'left' })));
     const last = items[items.length - 1];
     const uy = last.y + last.h * 0.86;
@@ -1860,6 +1863,52 @@ export function createChalkBoard(root, wf, opts = {}) {
   }
 
   $('.cb-n8n').addEventListener('click', () => downloadN8n(wf, L.nodes));
+
+  async function wideDrawing() {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:1120px;visibility:hidden;pointer-events:none;';
+    document.body.append(host);
+    const other = createChalkBoard(host, wf, {});
+    try {
+      return await other.drawing();
+    } finally {
+      other.destroy();
+      host.remove();
+    }
+  }
+
+  // The design as a picture to keep or to post.
+  const saveBtn = $('.cb-save');
+  saveBtn.addEventListener('click', async () => {
+    const label = saveBtn.querySelector('.cb-save-label');
+    saveBtn.disabled = true;
+    label.textContent = T.saving;
+    try {
+      const { drawingPicture, saveDrawing } = await import('./saveDrawing.js');
+      const week = wf.roiInputs && (roi.volumePerWeek * roi.minutesPerItem * roi.automatedShare) / 60;
+      // On a phone the board is one tall column. The picture is always the wide one, so it's laid
+      // out again on a board nobody sees.
+      const wide = L.vertical ? await wideDrawing() : { items: [...plan.c.items, ...(pitched && plan.p ? plan.p.items : [])], w: W, h: H };
+      const canvas = await drawingPicture({
+        ...wide,
+        rtl: isRtl,
+        week: week ? T.savedWeek(week < 10 ? week.toFixed(1) : Math.round(week)) : '',
+        by: T.drawnBy,
+      });
+      const how = await saveDrawing(canvas, wf.title);
+      if (how !== 'closed') {
+        count('drawing_saved');
+        if (!pendingAsk) {
+          halo.setState('proud', { holdMs: 2600 });
+          say(T.saved, 900, { block: false });
+        }
+      }
+    } catch (err) {
+      console.error('Saving the drawing failed', err);
+    }
+    label.textContent = T.save;
+    saveBtn.disabled = false;
+  });
   const onMove = (e) => {
     const r = boardEl.getBoundingClientRect();
     light.mouse.x = e.clientX - r.left;
@@ -1899,7 +1948,7 @@ export function createChalkBoard(root, wf, opts = {}) {
   layout();
   lastW = boardEl.clientWidth;
   ro.observe(boardEl);
-  const fontsReady = Promise.all(['500', '600', '700'].map((w) => document.fonts.load(`${w} 20px ${FONT.split(',')[0]}`)))
+  const fontsReady = Promise.all([...['500', '600', '700'].map((w) => document.fonts.load(`${w} 20px ${FONT.split(',')[0]}`)), isRtl && loadArabicChalk()])
     .catch(() => {})
     .then(() => {
       if (phase === 'idle') plan = buildPlan();
@@ -1912,6 +1961,11 @@ export function createChalkBoard(root, wf, opts = {}) {
       onReady = resolve;
       guarded(design)();
     }),
+    /** What the finished design is made of, and the size of the board it's laid out on. */
+    drawing: async () => {
+      await fontsReady;
+      return { items: plan.c.items, w: W, h: H };
+    },
     run: guarded(run),
     skip: guarded(skip),
     /** Halo thinks out loud (e.g. while a new design is on its way). Not awaited. */

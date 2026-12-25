@@ -6,7 +6,7 @@
  * name's particles peels off and gathers into it. It:
  *  - says one line the first time each section comes into view,
  *  - reacts when a case study is opened ("Drag the box onto the strawberry…"),
- *  - offers a 60-second guided tour: it scrolls the page itself, opens the best case
+ *  - offers a short guided tour: it scrolls the page itself, opens the best case
  *    studies and narrates each stop, with Next / Stop and a progress bar; scrolling by hand
  *    pauses it, and a boop resumes,
  *  - opens a small menu when booped (tour, ask Halo, automate my task, interview me, hide),
@@ -64,6 +64,7 @@ const TOUR = [
     section: 'cabinet',
     device: 'tv',
     act: 'play',
+    stay: true,
     line: 'She was on national TV! Hold on, I’ll turn it on for you.',
   },
   {
@@ -76,6 +77,7 @@ const TOUR = [
     section: 'cabinet',
     device: 'mnn',
     act: 'print',
+    stay: true,
     line: 'Look at this one. It prints MEAT!',
   },
   { section: 'journey', line: 'Her path: MSA & Greenwich, an AI diploma at Zewail City, now a master’s at AUC.' },
@@ -254,7 +256,7 @@ export function createHaloCompanion(app) {
       ms: 10000,
       mood: 'happy',
       buttons: [
-        { label: toured() ? 'Tour again' : '60-second tour', run: () => startTour() },
+        { label: toured() ? 'Tour again' : 'Quick tour', run: () => startTour() },
         { label: 'Ask me something', run: () => goChat() },
         { label: 'Automate my task', run: () => goStudio() },
         { label: 'Interview me', run: () => goInterview() },
@@ -347,7 +349,9 @@ export function createHaloCompanion(app) {
       if (box) flyTo(Math.max(130, box.x - box.w / 2 - 90), Math.min(window.innerHeight - 90, box.y + box.h * 0.2));
       setTimeout(() => tour?.step === i && cabinet.do(stop.act), stop.act === 'play' ? 1900 : 700);
     }
-    const duration = stop.act === 'play' ? 17000 : stop.act === 'print' ? 9000 : Math.max(5200, stop.line.length * 62);
+    // Something to watch (the episode, the steak) goes on until they press Next. The rest gives
+    // them time to read it and look around.
+    const duration = stop.stay ? 0 : Math.max(stop.device ? 13000 : 11000, stop.line.length * 110);
     const last = i === TOUR.length - 1;
     halo.gesture(root.classList.contains('is-flying') ? 'point-right' : 'point', 3200); // "look, over here"
     say(stop.line, {
@@ -360,7 +364,7 @@ export function createHaloCompanion(app) {
         { label: 'Stop', quiet: true, run: () => endTour(true) },
       ],
     });
-    tour.timer = setTimeout(next, duration);
+    if (duration) tour.timer = setTimeout(next, duration);
   }
   function next() {
     if (!tour) return;
@@ -518,7 +522,7 @@ export function createHaloCompanion(app) {
       return;
     }
     halo.gesture('wave', 2400);
-    say(lateNight ? 'Want the 60-second tour of Nehal’s work?' : section === 'home' ? 'Ta-da! I’m Halo, made of Nehal’s light. Want a 60-second tour of her best work?' : 'Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', { ms: 14000, buttons: offer });
+    say(lateNight ? 'Want a quick tour of Nehal’s work?' : section === 'home' ? 'Ta-da! I’m Halo, made of Nehal’s light. Want a quick tour of her best work?' : 'Hi, I’m Halo! Want a quick tour of Nehal’s best work?', { ms: 14000, buttons: offer });
   }
   // Left alone for a while he gets on with his life, and is caught at it when they come back.
   let around = performance.now();
@@ -837,7 +841,7 @@ export function createHaloCompanion(app) {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
       if (!visible || tour || toured() || section === 'cabinet' || bubble.classList.contains('is-on')) return armIdle();
-      say('Still exploring? I can show you the highlights in 60 seconds.', {
+      say('Still exploring? I can show you the highlights.', {
         ms: 9000,
         mood: 'curious',
         buttons: [{ label: 'Show me', run: () => startTour() }],

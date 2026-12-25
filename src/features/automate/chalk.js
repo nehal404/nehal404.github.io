@@ -14,7 +14,7 @@ export const CHALK = {
   red: [255, 112, 112],
 };
 export const KIND_CHALK = { trigger: 'yellow', ai: 'violet', logic: 'blue', app: 'white', human: 'pink', output: 'green' };
-export const FONT = "'Caveat', 'Segoe Print', 'Bradley Hand', cursive";
+export const FONT = "'Caveat', 'Halo Arabic', 'Segoe Print', 'Bradley Hand', cursive";
 
 const P = (x, y) => ({ x, y });
 const TAU = Math.PI * 2;
@@ -334,6 +334,8 @@ export function chalkText(str, size, rgb, weight, dpr, rand = Math.random) {
   c.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.94)`;
   c.save();
   c.translate(4, h / 2 + size * 0.04);
+  c.textAlign = 'left';
+  if (/[\u0590-\u08FF]/.test(str)) c.direction = 'rtl'; // numbers and names fall where an Arabic reader expects them
   c.rotate((rand() - 0.5) * 0.03);
   c.fillText(str, 0, 0);
   c.restore();

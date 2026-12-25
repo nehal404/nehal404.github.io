@@ -209,7 +209,7 @@ To add a line or challenge, edit the lists in that file.
 `src/features/halo/HaloCompanion.js` is Halo as a guide around the whole site: a small Halo in
 the bottom-right corner on every section between the hero and the chat. It introduces each
 section once, comments when a case study is opened, opens a menu when booped (tour, ask,
-interview me, hide), and runs the 60-second guided tour: it scrolls, opens the best case
+interview me, hide), and runs a short guided tour: it scrolls, opens the best case
 studies and narrates each stop. Scrolling by hand pauses the tour. Edit INTROS, ON_PROJECT
 and TOUR in that file to change what it says.
 
