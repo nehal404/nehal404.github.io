@@ -11,6 +11,13 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
+// Whatever can scroll by itself (a window over the page, a list, a text box) keeps the wheel.
+function scrollsItself(node) {
+  if (!(node instanceof Element) || node === document.body || node === document.documentElement) return false;
+  if (node.matches('[role="dialog"], [data-lenis-prevent]')) return true;
+  return node.scrollHeight > node.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(node).overflowY);
+}
+
 export const lenis = reducedMotion
   ? null
   : new Lenis({
@@ -19,6 +26,7 @@ export const lenis = reducedMotion
       // Touch keeps the device's native scrolling (momentum, overscroll) — smoother
       // and cheaper than re-simulating it.
       syncTouch: false,
+      prevent: scrollsItself,
     });
 
 if (lenis) {

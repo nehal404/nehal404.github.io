@@ -1,5 +1,5 @@
 /**
- * Halo sticker pack: Halo in eight moods, rendered live by the same avatar engine and
+ * Halo sticker pack: Halo's best faces, rendered live by the same avatar engine and
  * captured as 512×512 PNG stickers (a dark round badge, so they show on light and dark
  * chats). Visitors download each one, or a single sheet with all of them.
  *
@@ -9,15 +9,28 @@ import './halo-stickers.css';
 import { createHaloAvatar } from './HaloAvatar.js';
 
 const MOODS = [
-  ['happy', 'Happy'],
-  ['curious', 'Curious'],
-  ['surprised', 'Whoa'],
-  ['shy', 'Shy'],
-  ['angry', 'Grumpy'],
-  ['dizzy', 'Dizzy'],
-  ['sleepy', 'Sleepy'],
-  ['thinking', 'Hmm'],
+  ['love', 'Love'],
+  ['joy', 'Dying'],
+  ['starstruck', 'Obsessed'],
+  ['kiss', 'Mwah'],
+  ['cool', 'Too cool'],
+  ['nerd', 'Actually…'],
+  ['goofy', 'Goofy'],
+  ['party', 'Party'],
+  ['angel', 'Halo'],
+  ['devil', 'Oops'],
+  ['plead', 'Pleeease'],
+  ['sob', 'Sobbing'],
+  ['rage', 'I’m telling Nehal'],
+  ['mindblown', 'Mind blown'],
+  ['cold', 'Freezing'],
+  ['sick', 'Yuck'],
+  ['shush', 'Shh'],
+  ['eyeroll', 'Sure'],
+  ['melt', 'Melting'],
+  ['asleep', 'Do not disturb'],
 ];
+export const STICKERS = MOODS.length;
 const SIZE = 512;
 
 function badge(snap) {
@@ -110,7 +123,7 @@ export async function openStickerPack() {
         </div>
         <button type="button" class="demo-btn" data-close>Close</button>
       </header>
-      <p class="hs-loading label">Drawing Halo in eight moods…</p>
+      <p class="hs-loading label">Drawing Halo’s ${STICKERS} best faces…</p>
       <div class="hs-grid"></div>
       <div class="hs-actions" hidden>
         <a class="demo-btn is-primary hs-all" download="halo-stickers.png">Download the sheet</a>

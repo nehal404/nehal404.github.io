@@ -1,7 +1,8 @@
-.hs-modal { position: fixed; inset: 0; z-index: 30000; display: grid; place-items: center; padding: 20px; }
+.hs-modal { position: fixed; inset: 0; z-index: 30000; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 20px; }
+html:has(> body > .hs-modal), html:has(> body > .op-modal) { overflow: hidden; } /* the page waits behind an open window */
 .hs-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px); }
 .hs-panel {
-  position: relative; width: min(760px, 100%); max-height: 100%; overflow: auto;
+  position: relative; width: min(760px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   padding: clamp(18px, 3vw, 30px); border-radius: 18px; background: #08080a;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }

@@ -23,6 +23,7 @@ import '@fontsource/caveat/600.css';
 import '@fontsource/caveat/700.css';
 import './chalkboard.css';
 import { createHaloAvatar } from '../halo/HaloAvatar.js';
+import { line as haloLine } from '../halo/haloLines.js';
 import { boardLayout } from './boardLayout.js';
 import {
   CHALK, KIND_CHALK, FONT, rng, resample, wobble, measure, pointAt, roundRect, diamond, circle, line, cubic,
@@ -578,6 +579,8 @@ export function createChalkBoard(root, wf, opts = {}) {
     }
   };
   function begin(next) {
+    halo.stopCleaning();
+    pos.s = 1;
     root.querySelector('.cb-msg-wrap')?.remove();
     token++;
     sayTok++;
@@ -662,7 +665,7 @@ export function createChalkBoard(root, wf, opts = {}) {
         if (mine !== sayTok) return;
         bubble.textContent = text.slice(0, i);
         bubbleSize = { w: bubble.offsetWidth, h: bubble.offsetHeight };
-        if (i % 2) halo.speak();
+        if (i % 2) halo.speak(text[i - 1]);
         await wait(reduced ? 0 : 36);
       }
       await wait(reduced ? 200 : holdMs);
@@ -697,7 +700,7 @@ export function createChalkBoard(root, wf, opts = {}) {
       for (let i = 1; i <= text.length && !full; i++) {
         if (mine !== sayTok) return;
         sayEl.textContent = text.slice(0, i);
-        if (i % 3 === 0) halo.speak();
+        if (i % 3 === 0) halo.speak(text[i - 1]);
         remeasure();
         await wait(reduced ? 0 : 26);
       }
@@ -916,12 +919,19 @@ export function createChalkBoard(root, wf, opts = {}) {
     const { cum, len } = measure(path);
     const snap = snapshot();
     await fly(path[0].x, path[0].y, 300);
+    // Halo wipes with its own fur, so what was on the board ends up on Halo
+    const picked = ['yellow', 'pink', 'blue', 'green', 'violet', 'red'];
+    let next = 0.1;
     let prev = path[0];
     let j = 0;
     await tween((len / (1600 + 1000 * vigor)) * 1000, (k) => {
       const p = pointAt(path, cum, k * len, j);
       j = p.i;
       eraseLine(prev, p, r);
+      if (k > next) {
+        next += 0.2 - vigor * 0.06;
+        halo.smudge(CHALK[picked[Math.floor(Math.random() * picked.length)]]);
+      }
       free.x = p.x;
       free.y = p.y + Math.sin(clock * 42) * 3 * vigor;
       for (let m = 0; m < 2 + vigor * 4; m++) dustSpeck(p.x + (Math.random() - 0.5) * r * 1.6, p.y + (Math.random() - 0.5) * r * 1.2, true, CHALK.white);
@@ -1181,8 +1191,8 @@ export function createChalkBoard(root, wf, opts = {}) {
     say('Achoo!', 450, { block: false });
     await pause(1300);
 
-    // v3: properly
-    halo.setState('idle');
+    // v3: properly, tongue out
+    halo.setState('focus');
     say(notes.final || T.final, 800, { block: false });
     takePen('white');
     await play(plan.c.items);
@@ -1193,8 +1203,20 @@ export function createChalkBoard(root, wf, opts = {}) {
     await fly(p.x, p.y, 520);
     await say(notes.done || T.done, 450);
     await ignite();
+    await tidy();
     finish();
     startGuide('offer');
+  }
+
+  /** Only now does Halo notice it's covered in chalk. */
+  async function tidy() {
+    if (halo.smudges < 5) return;
+    const my = token;
+    const p = perch();
+    await Promise.all([scaleTo(1.75, 420), fly(p.x - S * 0.35, p.y - S * 0.5, 380)]);
+    await halo.cleanUp({ pace: 1.3, on: (step) => my === token && say(haloLine(step, wf.language === 'ar' ? 'ar' : 'en'), 300, { block: false }) });
+    if (my !== token) throw CANCEL;
+    await Promise.all([scaleTo(1, 380), fly(p.x, p.y, 380)]);
   }
 
   /** Halo frowns at the draft, says what's wrong and marks it in coloured chalk. */
@@ -1734,6 +1756,7 @@ export function createChalkBoard(root, wf, opts = {}) {
       bubble.style.translate = `${bx}px ${by}px`;
     }
     if (pen.writing && Math.random() < 0.45) dustSpeck(pen.x, pen.y, false);
+    if (pen.writing && Math.random() < 0.004) halo.smudge(CHALK[pen.color] || CHALK.white, { r: 0.03 }); // it rubs off on Halo
     if (glitchId) {
       const gr = light.group(glitchId);
       if (gr) {

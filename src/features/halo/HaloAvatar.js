@@ -31,22 +31,106 @@ const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches 
 //   len/bright/swirl/droop/lean: fur      eye: eye size      up: gaze up (+) / down (-)
 //   lid: eyelids closed 0..1      browY: brows raised      browTilt: inner ends up (worried)
 //   asym: one brow raised (quizzical)      tilt: head tilt (rad)      o: round "o" mouth
-const BASE = { len: 1, bright: 0.85, swirl: 0, droop: 0, lean: 0, eye: 1, up: 0, lid: 0, browY: 0.2, browTilt: 0, asym: 0, tilt: 0, o: 0 };
+const BASE = { len: 1, bright: 0.85, swirl: 0, droop: 0, lean: 0, eye: 1, up: 0, lid: 0, browY: 0.2, browTilt: 0, asym: 0, tilt: 0, o: 0,
+  // mouth: smile -1…1, open 0…1, wide 0…1, skew = one corner higher (a smirk), tongue 0…1
+  // eyes: arc = closed in a ^, wink = only the right one, cheek = pushed up from below,
+  //       cut = lids cut across the top, slanted by cutTilt (+ inner ends down: cross, sly)
+  smile: 0.3, open: 0, wide: 0.1, skew: 0, tongue: 0, arc: 0, wink: 0, cheek: 0, cut: 0, cutTilt: 0 };
 const MOODS = {
   idle: { ...BASE },
-  listening: { ...BASE, len: 1.1, bright: 1, lean: 1, eye: 1.12, up: -0.6, browY: 0.35, tilt: 0.07 },
-  thinking: { ...BASE, len: 1.04, bright: 0.9, swirl: 1, eye: 0.9, up: 0.85, browY: 0.25, asym: 0.9, tilt: -0.12 },
-  speaking: { ...BASE, len: 1.06, bright: 1, browY: 0.2 },
-  happy: { ...BASE, len: 1.26, bright: 1.1, swirl: 0.25, browY: 0.45 },
-  error: { ...BASE, len: 0.9, bright: 0.5, droop: 1, eye: 0.9, up: -0.3, browTilt: 1, browY: 0.15, tilt: -0.08 },
+  listening: { ...BASE, len: 1.1, bright: 1, lean: 1, eye: 1.12, up: -0.6, browY: 0.35, tilt: 0.07, smile: 0.45 },
+  thinking: { ...BASE, len: 1.04, bright: 0.9, swirl: 1, eye: 0.9, up: 0.85, browY: 0.25, asym: 0.9, tilt: -0.12, smile: -0.1, skew: 0.8 },
+  speaking: { ...BASE, len: 1.06, bright: 1, browY: 0.2, smile: 0.35 },
+  happy: { ...BASE, len: 1.26, bright: 1.1, swirl: 0.25, browY: 0.45, smile: 1, open: 0.4, wide: 0.6, arc: 1 },
+  error: { ...BASE, len: 0.9, bright: 0.5, droop: 1, eye: 0.9, up: -0.3, browTilt: 1, browY: 0.15, tilt: -0.08, smile: -0.8 },
   surprised: { ...BASE, len: 1.42, bright: 1.08, eye: 1.4, browY: 1, o: 1 },
-  curious: { ...BASE, len: 1.08, bright: 0.95, eye: 1.12, browY: 0.3, asym: 1, tilt: 0.24 },
-  sleepy: { ...BASE, len: 0.94, bright: 0.5, droop: 0.35, lid: 0.82, browY: -0.25, tilt: 0.1 },
+  curious: { ...BASE, len: 1.08, bright: 0.95, eye: 1.12, browY: 0.3, asym: 1, tilt: 0.24, smile: 0.1, skew: 0.7 },
+  sleepy: { ...BASE, len: 0.94, bright: 0.5, droop: 0.35, lid: 0.82, browY: -0.25, tilt: 0.1, smile: 0, open: 0.12 },
   dizzy: { ...BASE, len: 1.15, bright: 0.95, swirl: 1.7, browTilt: 0.6, browY: 0.2 },
-  angry: { ...BASE, len: 1.42, bright: 1.08, eye: 0.95, lid: 0.45, browTilt: -1.3, browY: -0.1 },
-  shy: { ...BASE, len: 1.1, bright: 1.05, eye: 0.95, up: -0.45, lid: 0.25, browTilt: 0.5, browY: 0.2, tilt: -0.18 },
-  bored: { ...BASE, len: 0.98, bright: 0.78, eye: 0.95, lid: 0.5, browY: -0.15, tilt: 0.1 },
+  angry: { ...BASE, len: 1.42, bright: 1.08, eye: 0.95, lid: 0.45, browTilt: -1.3, browY: -0.1, smile: -0.7, wide: 0.5, cut: 0.3, cutTilt: 0.5 },
+  shy: { ...BASE, len: 1.1, bright: 1.05, eye: 0.95, up: -0.45, lid: 0.25, browTilt: 0.5, browY: 0.2, tilt: -0.18, smile: 0.6 },
+  effort: { ...BASE, len: 1.3, bright: 1.02, eye: 0.95, lid: 0.3, browTilt: 1.1, browY: 0.1, smile: -0.5, wide: 0.6 },
+  laugh: { ...BASE, len: 1.22, bright: 1.1, browY: 0.6, smile: 1, open: 1, wide: 1, arc: 1, tilt: 0.06 },
+  love: { ...BASE, len: 1.24, bright: 1.12, eye: 1.2, browY: 0.7, browTilt: 0.5, smile: 1, open: 0.3, wide: 0.5 },
+  amazed: { ...BASE, len: 1.36, bright: 1.12, eye: 1.35, browY: 1, smile: 0.8, open: 0.75, wide: 0.3 },
+  proud: { ...BASE, len: 1.3, bright: 1.1, up: 0.5, browY: 0.7, smile: 0.9, skew: 0.5, wide: 0.5, arc: 1, tilt: -0.1 },
+  sly: { ...BASE, len: 1.06, bright: 0.98, eye: 1.05, browY: 0.1, asym: 1, smile: 0.7, skew: 1.3, wide: 0.5, cut: 0.42, cutTilt: 0.12, cheek: 0.2, tilt: 0.1 },
+  wink: { ...BASE, len: 1.12, bright: 1.04, eye: 1.08, browY: 0.4, smile: 0.95, open: 0.25, skew: 0.8, wide: 0.5, wink: 1, tilt: 0.14 },
+  sad: { ...BASE, len: 0.88, bright: 0.62, droop: 0.8, eye: 1.18, up: -0.4, browTilt: 1.3, browY: 0.35, smile: -0.9, wide: 0.2, tilt: -0.1 },
+  yuck: { ...BASE, len: 1.1, bright: 0.9, eye: 0.95, browTilt: -0.4, asym: 0.6, smile: -0.7, open: 0.35, wide: 0.5, tongue: 1, cut: 0.25, cheek: 0.45, tilt: -0.12 },
+  focus: { ...BASE, len: 1.04, bright: 1, eye: 1.02, up: -0.3, browTilt: -0.35, browY: 0, smile: 0.35, skew: 0.5, tongue: 0.75, cut: 0.2, cheek: 0.15, tilt: 0.08 },
+  worried: { ...BASE, len: 0.98, bright: 0.85, eye: 1.22, browTilt: 1.1, browY: 0.7, smile: -0.4, wide: 0.7 },
+  // The faces people already know from their keyboard, done Halo's way (extras in STYLE below).
+  joy: { ...BASE, len: 1.24, bright: 1.1, browY: 0.7, browTilt: 0.4, smile: 1, open: 1, wide: 1, arc: 1, tilt: 0.16 },
+  starstruck: { ...BASE, len: 1.36, bright: 1.14, browY: 0.9, smile: 1, open: 0.8, wide: 0.9 },
+  kiss: { ...BASE, len: 1.14, bright: 1.05, browY: 0.4, wink: 1, tilt: 0.12 },
+  cool: { ...BASE, len: 1.12, bright: 1.05, browY: 0.5, asym: 0.6, smile: 0.7, skew: 1.2, wide: 0.6, tilt: -0.08 },
+  nerd: { ...BASE, len: 1.06, bright: 1, eye: 1.05, browY: 0.6, smile: 0.9, open: 0.45, wide: 0.6 },
+  inspect: { ...BASE, len: 1.02, bright: 0.98, eye: 1.05, browY: 0.2, asym: 1.5, smile: -0.25, skew: 0.5, tilt: -0.14 },
+  goofy: { ...BASE, len: 1.3, bright: 1.08, browY: 0.7, asym: 1.2, smile: 1, open: 0.55, wide: 0.7, tongue: 1, tilt: 0.24 },
+  eyeroll: { ...BASE, len: 0.98, bright: 0.92, browY: 0.5, smile: -0.25, wide: 0.6, tilt: -0.06 },
+  grimace: { ...BASE, len: 1.04, bright: 0.95, eye: 1.1, browY: 0.4, browTilt: 0.5 },
+  shush: { ...BASE, len: 1.02, bright: 0.95, browY: 0.5, asym: 0.5, smile: 0.1, tilt: 0.08 },
+  giggle: { ...BASE, len: 1.16, bright: 1.05, browY: 0.5, smile: 1, open: 0.3, arc: 1, tilt: 0.1 },
+  zip: { ...BASE, len: 0.98, bright: 0.92, eye: 1.12, browY: 0.5, browTilt: 0.4 },
+  asleep: { ...BASE, len: 0.92, bright: 0.55, droop: 0.3, browY: 0, smile: 0.2, open: 0.16, tilt: 0.16 },
+  yawn: { ...BASE, len: 1.08, bright: 0.75, browY: 0.9, browTilt: 0.5, smile: 0, open: 1, tilt: -0.1 },
+  sob: { ...BASE, len: 0.92, bright: 0.8, droop: 0.5, browTilt: 1.4, browY: 0.4, smile: -1, open: 0.75, wide: 0.9 },
+  plead: { ...BASE, len: 0.96, bright: 0.95, up: 0.35, browTilt: 1.4, browY: 0.75, smile: -0.35, tilt: 0.1 },
+  rage: { ...BASE, len: 1.5, bright: 1.1, browTilt: -1.6, browY: -0.2, cut: 0.38, cutTilt: 0.45, smile: -0.9, wide: 0.8 },
+  mindblown: { ...BASE, len: 1.3, bright: 1.12, eye: 1.45, browY: 1.1, o: 1 },
+  cold: { ...BASE, len: 0.86, bright: 0.95, browTilt: 1.1, browY: 0.3 },
+  hot: { ...BASE, len: 0.98, bright: 0.95, droop: 0.6, lid: 0.25, browTilt: 0.8, browY: 0.2, smile: -0.2, open: 0.5, wide: 0.5, tongue: 1, tilt: -0.1 },
+  scream: { ...BASE, len: 1.46, bright: 1.05, eye: 1.25, browTilt: 0.8, browY: 1, o: 1.9 },
+  flushed: { ...BASE, len: 1.12, bright: 1.05, eye: 1.32, browY: 0.9, smile: 0, wide: 0.1 },
+  sick: { ...BASE, len: 0.92, bright: 0.85, droop: 0.4, browTilt: 0.9, browY: 0.1, cut: 0.3, tilt: -0.08 },
+  party: { ...BASE, len: 1.32, bright: 1.12, browY: 0.6, smile: 1, arc: 1, tilt: 0.1 },
+  angel: { ...BASE, len: 1.18, bright: 1.14, up: 0.6, browY: 0.7, smile: 0.9, wide: 0.4, arc: 1 },
+  devil: { ...BASE, len: 1.3, bright: 1.05, browTilt: -1.2, browY: 0.2, smile: 1, skew: 1, wide: 1, cut: 0.32, cutTilt: 0.35 },
+  salute: { ...BASE, len: 1.06, bright: 1.02, browY: 0.15, browTilt: -0.3, smile: 0.15, wide: 0.4 },
+  peek: { ...BASE, len: 1.06, bright: 0.95, eye: 1.15, browY: 0.7, browTilt: 0.5, smile: -0.2, wide: 0.5 },
+  ouch: { ...BASE, len: 1.2, bright: 1, browTilt: 0.7, browY: -0.1, smile: -0.6, open: 0.4, wide: 0.7 },
+  calm: { ...BASE, len: 1.02, bright: 1, browY: 0.4, smile: 0.7, wide: 0.3 },
+  melt: { ...BASE, len: 1.05, bright: 0.98, droop: 1.6, eye: 1.05, browY: 0.5, browTilt: 0.5, smile: 0.9, wide: 0.7, tilt: 0.08 },
+  huff: { ...BASE, len: 1.22, bright: 0.98, browTilt: -0.9, browY: 0.1, smile: -0.6, wide: 0.5, tilt: -0.16 },
+  poker: { ...BASE, len: 0.98, bright: 0.9, smile: 0, wide: 0.8, browY: 0.05, cut: 0.16 },
+  bored: { ...BASE, len: 0.98, bright: 0.78, eye: 0.95, lid: 0.5, browY: -0.15, tilt: 0.1, smile: -0.15, wide: 0.3 },
 };
+
+// What numbers can't say: eyes and mouths with another shape, things that appear around the
+// head, and a flush of colour under the fur.
+const STYLE = {
+  joy: { fx: 'joytears' },
+  starstruck: { eyes: 'star' },
+  kiss: { mouth: 'kiss', fx: 'kiss' },
+  cool: { fx: 'shades' },
+  nerd: { fx: 'glasses' },
+  inspect: { fx: 'monocle' },
+  goofy: { eyes: 'uneven' },
+  eyeroll: { eyes: 'roll' },
+  grimace: { mouth: 'teeth' },
+  zip: { mouth: 'zip' },
+  asleep: { eyes: 'shut', fx: 'zzz' },
+  yawn: { eyes: 'shut' },
+  sob: { eyes: 'shut', fx: 'tears' },
+  plead: { eyes: 'plead' },
+  rage: { fx: 'steam', flush: [255, 62, 48] },
+  mindblown: { fx: 'blown' },
+  cold: { eyes: 'squeeze', mouth: 'teeth', fx: 'ice', flush: [96, 176, 255] },
+  hot: { fx: 'sweat', flush: [255, 128, 40] },
+  scream: { flush: [120, 170, 255], soft: 0.45 },
+  flushed: { fx: 'blush' },
+  sick: { mouth: 'wavy', flush: [120, 200, 70] },
+  party: { fx: 'party' },
+  angel: { fx: 'ring' },
+  devil: { fx: 'horns', flush: [170, 80, 255] },
+  peek: { eyes: 'peek' },
+  ouch: { eyes: 'squeeze' },
+  huff: { eyes: 'shut', fx: 'steam' },
+  calm: { eyes: 'shut' },
+};
+/** Every mood by name, for pages that want to list them. */
+export const HALO_MOODS = Object.keys(MOODS);
 
 // ---- hands -----------------------------------------------------------------------------
 // Two little stick arms. Every pose gives each hand a target (in units of the canvas size,
@@ -81,6 +165,47 @@ function handPose(mood, gesture, side, now, variant) {
     // the same, mirrored: the right hand points out to the right
     if (!R) return rest(side, now);
     return { x: 0.34, y: 0.02 + Math.sin(now / 300) * 0.012, grip: 0.7, point: true, dir: [1, 0.12], bend: 0.4 };
+  }
+  if (gesture === 'hold' || gesture === 'hold-right') {
+    // a hand stretched out to one side, closed around something
+    const H = gesture === 'hold' ? -1 : 1;
+    if (side !== H) return rest(side, now);
+    return { x: H * 0.37, y: 0.03 + Math.sin(now / 260) * 0.006, grip: 0.95, bend: 0.3 };
+  }
+  if (gesture === 'pull') {
+    // both hands over its head, closed around the edge of something heavy
+    return { x: side * 0.2, y: -0.27, jx: Math.sin(now / 45 + side) * 0.003, grip: 1, bend: 0.25 };
+  }
+  if (gesture === 'knock') {
+    // a fist against the glass
+    if (!R) return rest(side, now);
+    const hit = Math.max(0, Math.sin(now / 62)) ** 2;
+    return { x: 0.25, y: 0.02 - hit * 0.05, grip: 1, bend: 0.5 };
+  }
+  if (gesture === 'scrub') {
+    // rubbing its own cheeks, round and round
+    const a = now / 95 + (R ? 0 : Math.PI * 0.8);
+    return { x: side * (0.105 + Math.cos(a) * 0.032), y: 0.015 + Math.sin(a) * 0.045, grip: 0.15, mode: 'touch', dir: [-side * 0.3, -1], bend: 0.6 };
+  }
+  if (gesture === 'see-hands') {
+    // both palms up in front of it, to look at them
+    return { x: side * 0.13, y: 0.19 + Math.sin(now / 300 + side) * 0.006, grip: -0.4, dir: [side * 0.25, -1], bend: 0.7 };
+  }
+  if (gesture === 'gather') {
+    // reaching down for it, one hand after the other
+    const k = Math.max(0, Math.sin(now / 130 + (R ? 0 : Math.PI)));
+    return { x: side * (0.2 - k * 0.03), y: 0.2 + k * 0.17, grip: 0.3, dir: [-side * 0.3, 1], low: true };
+  }
+  if (gesture === 'carry') {
+    return { x: side * 0.085, y: 0.235, grip: 0.3, dir: [-side, -0.1], bend: 0.9 };
+  }
+  if (gesture === 'high-five') {
+    if (!R) return rest(side, now);
+    return { x: 0.33, y: -0.16 + Math.sin(now / 260) * 0.008, grip: -0.5, dir: [0.15, -1] };
+  }
+  if (gesture === 'hide') {
+    // hands over its eyes
+    return { x: side * 0.068, y: -0.015, grip: 0.05, dir: [-side * 0.15, -1], bend: 0.5 };
   }
   if (gesture === 'point-down') {
     if (!R) return rest(side, now);
@@ -117,6 +242,97 @@ function handPose(mood, gesture, side, now, variant) {
       const yank = Math.max(0, Math.sin(now / 150 + (R ? 0 : 1.6))) ** 3;
       return { x: side * (0.27 + yank * 0.11), y: -0.06 + yank * 0.03, grip: 1, mode: 'pull' };
     }
+    case 'laugh':
+      // holding its belly
+      return { x: side * 0.1, y: 0.185, jy: Math.sin(now / 70) * 0.01, grip: 0.2, dir: [-side, 0.1], low: true };
+    case 'love':
+    case 'amazed':
+      // hands to its cheeks
+      return { x: side * 0.135, y: 0.055, jx: Math.sin(now / 240) * 0.004 * side, grip: 0, dir: [-side * 0.5, -1] };
+    case 'scream':
+    case 'starstruck':
+      return { x: side * 0.15, y: 0.06, grip: -0.1, dir: [-side * 0.35, -1] };
+    case 'joy':
+      return { x: side * 0.1, y: 0.185, jy: Math.sin(now / 60) * 0.013, grip: 0.2, dir: [-side, 0.1], low: true };
+    case 'kiss': {
+      // blows it off its palm
+      if (!R) return { x: -0.2, y: 0.17, grip: 0.8, low: true };
+      const k = Math.min(1, ((now % 1700) / 1700) * 2.2);
+      return { x: 0.05 + k * 0.2, y: 0.09 - k * 0.02, grip: -0.3, dir: [0.8, -0.5], bend: 0.6 };
+    }
+    case 'cool':
+      if (!R) return { x: -0.2, y: 0.17, grip: 0.8, low: true };
+      return { x: 0.16, y: -0.005, grip: 0.7, point: true, dir: [-0.9, -0.25], bend: 0.5 }; // nudging the shades up
+    case 'nerd':
+      if (!R) return rest(side, now);
+      return { x: 0.27, y: -0.09, grip: 0.7, point: true, dir: [0, -1], bend: 0.6 }; // "actually…"
+    case 'inspect':
+      if (!R) return { x: -0.2, y: 0.17, grip: 0.8, low: true };
+      return { x: 0.05, y: 0.125, grip: 0.7, point: true, dir: [-0.35, -1], bend: 0.3 };
+    case 'goofy':
+      return { x: side * 0.3, y: -0.06, jx: Math.sin(now / 90 + side) * 0.03, jy: Math.cos(now / 75 + side) * 0.03, grip: -0.5 };
+    case 'shush':
+      if (!R) return rest(side, now);
+      return { x: 0.022, y: 0.088, grip: 0.8, point: true, dir: [-0.12, -1], bend: 0.35 };
+    case 'giggle':
+      if (!R) return { x: -0.2, y: 0.17, grip: 0.8, low: true };
+      return { x: 0.04, y: 0.062, jy: Math.sin(now / 65) * 0.005, grip: 0.1, dir: [-0.9, -0.25], bend: 0.4 };
+    case 'yawn':
+      if (!R) return { x: -0.24, y: -0.17, grip: -0.2 };
+      return { x: 0.095, y: 0.075, jx: Math.sin(now / 130) * 0.007, grip: 0, dir: [-0.6, -0.6], bend: 0.4 };
+    case 'asleep':
+      return { x: side * 0.23, y: 0.28, grip: 0.3, low: true };
+    case 'sob':
+      return { x: side * 0.16, y: 0.05 + Math.sin(now / 90 + side) * 0.012, grip: 0.9 };
+    case 'plead':
+      return { x: side * 0.028, y: 0.155, grip: 0.4, dir: [-side * 0.15, -1], bend: 0.7 };
+    case 'rage': {
+      const t = Math.sin(now / 45 + side);
+      return { x: side * 0.27, y: 0.07 + t * 0.014, grip: 1 };
+    }
+    case 'mindblown':
+      return { x: side * 0.24, y: -0.2, jx: Math.sin(now / 80 + side) * 0.012, grip: -0.5, dir: [side * 0.7, -1] };
+    case 'cold':
+      // hugging itself, rubbing for warmth
+      return { x: side * 0.055, y: 0.135 + Math.sin(now / 60) * 0.013 * side, grip: 0.3, dir: [-side, -0.1], mode: 'touch', bend: 1 };
+    case 'hot':
+      if (!R) return { x: -0.23, y: 0.28, grip: 0.2, low: true };
+      return { x: 0.21, y: -0.01, jx: Math.sin(now / 70) * 0.03, grip: -0.5, dir: [-0.5, -1] }; // fanning
+    case 'flushed':
+      return { x: side * 0.06, y: 0.165, grip: 0.6, point: true };
+    case 'sick':
+      if (!R) return { x: -0.09, y: 0.17, grip: 0.1, dir: [1, 0], low: true };
+      return { x: 0.07, y: 0.1, grip: 0.1, dir: [-0.9, -0.3], bend: 0.4 };
+    case 'party':
+      return { x: side * 0.31, y: -0.17 + Math.sin(now / 130 + (R ? 0 : 1.6)) * 0.04, grip: -0.3 };
+    case 'angel':
+      return { x: side * 0.022, y: 0.16, grip: 0.1, dir: [-side * 0.08, -1], bend: 0.7 }; // palms together
+    case 'devil':
+      return { x: side * 0.05, y: 0.155, jx: Math.sin(now / 110) * 0.012 * side, grip: 0.4, dir: [-side * 0.5, -0.8], bend: 0.7 };
+    case 'salute':
+      if (!R) return { x: -0.19, y: 0.24, grip: 0.4, low: true };
+      return { x: 0.135, y: -0.095, grip: 0.1, dir: [-0.95, -0.2], bend: 0.9 };
+    case 'peek':
+      return R ? { x: 0.085, y: 0.035, grip: -0.7, dir: [-0.1, -1], bend: 0.5 } : { x: -0.078, y: 0.03, grip: 0.05, dir: [0.12, -1], bend: 0.5 };
+    case 'ouch':
+      return { x: side * 0.17, y: -0.12, grip: 0.5 };
+    case 'calm':
+      return { x: side * 0.055, y: 0.16, grip: 0.3, dir: [-side, -0.05], low: true };
+    case 'melt':
+      return { x: side * 0.3, y: 0.24 + Math.sin(now / 700 + side) * 0.01, grip: -0.2 };
+    case 'huff':
+    case 'poker':
+      return { x: side * 0.12, y: 0.24, grip: 0.4, low: true };
+    case 'proud':
+    case 'sly':
+      return { x: side * 0.2, y: 0.17, grip: 0.8, low: true }; // hands on its hips
+    case 'sad':
+      return { x: side * 0.17, y: 0.27, grip: 0.2, low: true };
+    case 'worried':
+      return { x: side * 0.045, y: 0.125, jx: Math.sin(now / 60) * 0.004, grip: 0.7 };
+    case 'wink':
+      if (!R) return { x: -0.2, y: 0.17, grip: 0.8, low: true };
+      return { x: 0.29, y: 0.0, grip: 0.7, point: true, dir: [0.35, -1], bend: 0.6 };
     case 'happy':
       // both hands up, waving
       return { x: side * 0.3, y: -0.19, jx: Math.sin(now / 115 + (R ? 0 : Math.PI)) * 0.03, jy: Math.cos(now / 115) * 0.012, grip: -0.2 };
@@ -146,6 +362,64 @@ function handPose(mood, gesture, side, now, variant) {
   }
 }
 
+// The mouth for a letter while Halo talks: [open, wide, round], in English and Arabic.
+function visemeOf(ch) {
+  const c = (ch || '').toLowerCase();
+  if (/[aáàآاأىعه]/.test(c)) return [0.75, 0.5, 0];
+  if (/[ou0wوؤ]/.test(c)) return [0.55, 0, 1];
+  if (/[eiyيئإ]/.test(c)) return [0.32, 1, 0];
+  if (/[mbpfvمبف.,!?…]/.test(c)) return [0, 0.2, 0];
+  if (/\s/.test(c)) return [0.08, 0.2, 0];
+  if (!c) return [0.35 + Math.random() * 0.4, Math.random() * 0.7, Math.random() < 0.3 ? 0.8 : 0];
+  return [0.28, 0.45, 0];
+}
+
+// Chalk on white fur needs a deeper colour than chalk on a black board to be seen at all.
+function vivid(rgb) {
+  const top = Math.max(...rgb);
+  const low = Math.min(...rgb);
+  if (top - low < 24) return [150, 156, 172]; // white chalk reads as a dusty grey-blue
+  return rgb.map((c) => Math.round(Math.max(0, top - (top - c) * 2.1) * 0.94));
+}
+
+// A dab of chalk dust: dense in the middle, grainy at the edge. One drawing per colour.
+const sprites = new Map();
+function chalkSprite(rgb, kind) {
+  const c8 = rgb.map((c) => Math.max(0, Math.min(255, Math.round(c / 10) * 10)));
+  const key = `${kind}${c8}`;
+  if (sprites.has(key)) return sprites.get(key);
+  if (sprites.size > 120) sprites.clear();
+  const N = 96;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d');
+  const r = rng(kind === 'fingers' ? 41 : 11);
+  const col = (a) => `rgba(${c8},${a})`;
+  const dab = (x, y, rx, ry, grains) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(rx, ry);
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    grad.addColorStop(0, col(0.72));
+    grad.addColorStop(0.55, col(0.42));
+    grad.addColorStop(1, col(0));
+    g.fillStyle = grad;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+    for (let i = 0; i < grains; i++) {
+      const w = r() * TAU;
+      const d = Math.pow(r(), 0.65) * 1.05;
+      g.fillStyle = col(0.35 + r() * 0.6);
+      const z = 0.8 + r() * 1.9;
+      g.fillRect(x + Math.cos(w) * d * rx, y + Math.sin(w) * d * ry, z, z);
+    }
+  };
+  if (kind === 'fingers') for (const k of [-1, 0, 1]) dab(N / 2 + k * 17, N / 2 + Math.abs(k) * 7, 8, 32 - Math.abs(k) * 5, 90);
+  else dab(N / 2, N / 2, 40, 34, 300);
+  sprites.set(key, cv);
+  return cv;
+}
+
 const SEGMENTS = 4; // pieces per strand along its curve
 const DEPTH_ALPHA = [0.26, 0.4, 0.58]; // back, side, front strands
 
@@ -166,10 +440,10 @@ void main(){
   float a = clamp(body + halo, 0., 1.);
   gl_FragColor = vec4(tint * a, a);
 }`;
-const FUR_VS = `attribute vec2 pos; attribute vec2 aw; uniform vec2 res; varying vec2 vaw;
-void main(){ vaw = aw; vec2 z = pos / res * 2. - 1.; gl_Position = vec4(z.x, -z.y, 0., 1.); }`;
-const FUR_FS = `precision mediump float; varying vec2 vaw; uniform vec3 tint;
-void main(){ float soft = 1. - vaw.y * vaw.y; float a = vaw.x * soft; gl_FragColor = vec4(tint * a, a); }`;
+const FUR_VS = `attribute vec2 pos; attribute vec2 aw; attribute vec3 dye; uniform vec2 res; varying vec2 vaw; varying vec3 vdye;
+void main(){ vaw = aw; vdye = dye; vec2 z = pos / res * 2. - 1.; gl_Position = vec4(z.x, -z.y, 0., 1.); }`;
+const FUR_FS = `precision mediump float; varying vec2 vaw; varying vec3 vdye; uniform vec3 tint;
+void main(){ float soft = 1. - vaw.y * vaw.y; float a = vaw.x * soft; gl_FragColor = vec4(tint * vdye * a, a); }`;
 
 function compile(gl, vs, fs) {
   const prog = gl.createProgram();
@@ -225,6 +499,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     furLoc = {
       pos: gl.getAttribLocation(furProg, 'pos'),
       aw: gl.getAttribLocation(furProg, 'aw'),
+      dye: gl.getAttribLocation(furProg, 'dye'),
       res: gl.getUniformLocation(furProg, 'res'),
       tint: gl.getUniformLocation(furProg, 'tint'),
     };
@@ -243,8 +518,12 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   }
   const fur2d = gl ? null : furCanvas.getContext('2d');
 
-  // 6 vertices per segment, 4 floats each (x, y, alpha, across)
-  const verts = new Float32Array(strands * SEGMENTS * 6 * 4);
+  // 6 vertices per segment, 7 floats each (x, y, alpha, across, r, g, b)
+  const FLOATS = 7;
+  const verts = new Float32Array(strands * SEGMENTS * 6 * FLOATS);
+  let dyeR = 1;
+  let dyeG = 1;
+  let dyeB = 1;
 
   const rand = rng(7);
   const fur = Array.from({ length: strands }, (_, i) => {
@@ -259,6 +538,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       curl: (rand() - 0.5) * 1.1,
       bend: (rand() - 0.5) * 1.9,
       phase: rand() * TAU,
+      fur: 1, // 0 when it has been pulled out, back to 1 as it grows
       bx: 0,
       by: 0,
       vx: 0,
@@ -312,6 +592,23 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.95, s: 0.004 + rand() * 0.006, at: rand() };
   }).filter((p) => !(Math.abs(p.x) < 0.11 && p.y > -0.12)); // keep the face clear
   const flying = []; // dust blown off: { x, y, vx, vy, s, life }
+  // Chalk: smudges on its face and fur (see smudge() and cleanUp()). Rubbing one with the
+  // pointer takes it off.
+  const smudges = []; // { x, y (from the centre, in sizes), r, rgb, a, rot, sx, kind }
+  let washing = 0; // which cleanUp() is running
+  // Fur that came off: tufts falling, lying on the floor, or on their way back to its arms.
+  const tufts = []; // { x, y (canvas, 0…1), vx, vy, a, va, floor, hairs, lift }
+  let bare = 0; // how bald it looks, 0 → 1
+  let growing = 0; // strands' lengths per second
+  let bundle = 0; // fur held in its arms, 0 → 1
+  let sag = 0; // melting, 0 → 1
+  let flushA = 0; // how strong the colour under the fur is
+  let flushC = [255, 255, 255];
+  let cross = 0; // eyes crossed, when the pointer is right on its nose
+  // What the mouth is shaped like while talking: [open, wide, round]
+  let toSay = ''; // words still to be mouthed (an answer arrives faster than anyone talks)
+  let nextLetter = 0;
+  const said = { open: 0, wide: 0, round: 0, to: [0, 0, 0], until: 0 };
   const spin = { a: null, acc: 0, t: 0 };
   const shake = { dir: 0, flips: 0, t: 0 };
   let stareT = 0;
@@ -360,13 +657,106 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       render(performance.now(), 0.016);
     }
   }
-  function pulse() {
+  function pulse(words = '') {
     puff = Math.min(1, puff + 0.45);
     talk = 1;
+    if (words) toSay = (toSay + words).slice(-90);
+    else speak();
   }
   /** Mouth only (no fur puff): used while Halo "says" a bubble line. */
-  function speak() {
+  function speak(letter = '') {
     talk = Math.max(talk, 0.7 + Math.random() * 0.3);
+    said.to = visemeOf(letter);
+    said.until = performance.now() + 130;
+  }
+  // ---- chalk ----------------------------------------------------------------------------
+  /** A smudge of chalk ([r, g, b]) somewhere on Halo. kind: 'dab' | 'fingers' (three streaks). */
+  function smudge(rgb, { x, y, r, a = 0.9, kind } = {}) {
+    if (x === undefined) {
+      const w = Math.random() * TAU;
+      const d = 0.06 + Math.sqrt(Math.random()) * 0.17;
+      x = Math.cos(w) * d;
+      y = Math.sin(w) * d * 0.92;
+    }
+    const near = smudges.find((q) => Math.hypot(q.x - x, q.y - y) < 0.035 && q.a < 0.8);
+    if (near) near.a = Math.min(1, near.a + 0.25);
+    else smudges.push({ x, y, r: r ?? 0.028 + Math.random() * 0.032, rgb: vivid(rgb), a, rot: Math.random() * TAU, sx: 1 + Math.random() * 0.7, kind: kind || (Math.random() < 0.22 ? 'fingers' : 'dab') });
+    if (smudges.length > 26) smudges.shift();
+  }
+  function puffOff(q, n = 5, force = 1) {
+    for (let i = 0; i < n; i++) {
+      const w = Math.atan2(q.y, q.x) + (Math.random() - 0.5) * 1.6;
+      const v = (0.3 + Math.random() * 0.8) * force;
+      flying.push({ x: q.x + (Math.random() - 0.5) * q.r, y: q.y + (Math.random() - 0.5) * q.r, vx: Math.cos(w) * v, vy: Math.sin(w) * v - 0.25 * force, s: 0.003 + Math.random() * 0.008, life: 0.6 + Math.random() * 0.5, rgb: q.rgb });
+    }
+  }
+  /**
+   * Halo cleans itself up: looks at its hands, scrubs its face (which only spreads the chalk),
+   * then shakes like a wet dog. One smudge always survives, and it never notices.
+   * `on(step)` runs at 'notice', 'scrub', 'worse', 'shake' and 'done'.
+   */
+  async function cleanUp({ on = () => {}, keep = 1, pace = 1 } = {}) {
+    const my = ++washing;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms * pace));
+    const gone = () => my !== washing;
+    if (!smudges.length) return;
+    setState('worried');
+    gesture = 'see-hands';
+    gestureUntil = Infinity;
+    gaze.tx = 0;
+    gaze.ty = 1;
+    lookUntil = performance.now() + 1500 * pace;
+    on('notice');
+    await wait(1500);
+    if (gone()) return;
+    setState('effort');
+    gesture = 'scrub';
+    on('scrub');
+    for (let i = 0; i < 14; i++) {
+      await wait(95);
+      if (gone()) return;
+      for (const q of smudges) {
+        // rubbed about: wider, thinner, and running into the colours next to it
+        q.x += (Math.random() - 0.5) * 0.02;
+        q.y += (Math.random() - 0.5) * 0.02;
+        q.r = Math.min(0.085, q.r * 1.05);
+        q.a = Math.max(0.5, q.a * 0.985);
+        q.rot += 0.12;
+        const o = smudges[Math.floor(Math.random() * smudges.length)];
+        q.rgb = q.rgb.map((c, k) => c + (o.rgb[k] - c) * 0.05);
+      }
+      if (i % 3 === 0) puffOff(smudges[i % smudges.length], 3, 0.5);
+    }
+    gesture = 'see-hands';
+    setState('yuck');
+    on('worse');
+    await wait(1250);
+    if (gone()) return;
+    // the wet dog
+    gesture = null;
+    setState('dizzy');
+    on('shake');
+    for (let i = 0; i < 12; i++) {
+      shakeT = 1.5;
+      puff = 1;
+      yaw += 0.55;
+      const out = smudges.filter((q) => !q.stays);
+      for (const q of out) {
+        q.a -= 0.1;
+        puffOff(q, 2, 1.5);
+      }
+      if (i === 0) {
+        for (const q of smudges.slice(0, keep)) Object.assign(q, { stays: true, x: 0.1, y: -0.115, r: 0.036, a: 0.95, kind: 'dab' });
+      }
+      await wait(75);
+      if (gone()) return;
+    }
+    for (let i = smudges.length - 1; i >= 0; i--) if (!smudges[i].stays) smudges.splice(i, 1);
+    shakeT = 0.3;
+    setState('proud', { holdMs: 2600 * pace });
+    celebrate();
+    on('done');
+    await wait(1400);
   }
   function celebrate() {
     puff = 1;
@@ -492,6 +882,23 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       puff = 1;
       return;
     }
+    // the raised hand: a high five
+    const palm = handsW[1];
+    if (gesture === 'high-five' && Math.hypot(d.x * size - palm.x, d.y * size - palm.y) < Math.max(size * 0.12, 26)) {
+      gesture = null;
+      squashV += 3;
+      for (let i = 0; i < 12; i++) sparks.push({ a: Math.atan2(palm.y - size / 2, palm.x - size / 2) + (rand() - 0.5) * 0.7, r: 0.3, v: 0.1 + rand() * 0.3, life: 1 });
+      emit('five');
+      return;
+    }
+    // a finger right in its eye (only where somebody listens: a small Halo is just booped)
+    for (const side of listeners.poke ? [-1, 1] : []) {
+      if (Math.hypot(d.x - 0.5 - side * 0.07 - gaze.x * 0.05, d.y - 0.485 - gaze.y * 0.035) < 0.042) {
+        squashV += 5;
+        emit('poke', side);
+        return;
+      }
+    }
     squashV += 6;
     pulse();
     emit(now - lastBoop < 320 ? 'doubleboop' : 'boop');
@@ -508,8 +915,17 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const T = MOODS[mood];
     const e = Math.min(1, dt * 4);
     for (const k in T) m[k] += (T[k] - m[k]) * e;
-    happy += ((mood === 'happy' ? 1 : 0) - happy) * Math.min(1, dt * 7);
+    happy += ((['happy', 'laugh', 'joy', 'party'].includes(mood) ? 1 : 0) - happy) * Math.min(1, dt * 7);
     talk *= 1 - Math.min(1, dt * 7);
+    if (toSay && now > nextLetter) {
+      nextLetter = now + 42;
+      speak(toSay[0]);
+      toSay = toSay.slice(1);
+    }
+    const [so, sw, sr] = now < said.until ? said.to : [0, 0, 0];
+    said.open += (so - said.open) * Math.min(1, dt * 20);
+    said.wide += (sw - said.wide) * Math.min(1, dt * 16);
+    said.round += (sr - said.round) * Math.min(1, dt * 16);
     puff *= 1 - Math.min(1, dt * 2.6);
     squashV += (-squash * 120 - squashV * 9) * dt;
     squash += squashV * dt;
@@ -532,6 +948,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     gaze.x += (gtx - gaze.x) * Math.min(1, dt * 8);
     gaze.y += (gty - gaze.y) * Math.min(1, dt * 8);
 
+    const cx0 = 0.5;
+    const cy0 = 0.5;
     const inFur = Math.hypot(local.x - 0.5, local.y - 0.5) < 0.42;
     const speed = Math.hypot(local.vx, local.vy);
     if (inFur && speed > 0.6 && !drag) {
@@ -539,12 +957,30 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       if (petting > 1.2) {
         petting = 0;
         if (dust > 0.15) blow();
-        else if (!sneezing && now - lastSneeze > 2500) emit('pet');
-        if (mood === 'idle' || mood === 'sleepy' || mood === 'curious') setState('happy', { holdMs: 1500 });
+        else if (!sneezing && now - lastSneeze > 2500) emit(local.y > 0.6 ? 'tickle' : 'pet');
+        if (local.y > 0.6 && listeners.tickle) setState('laugh', { holdMs: 1700 });
+        else if (mood === 'idle' || mood === 'sleepy' || mood === 'curious') setState('happy', { holdMs: 1500 });
       }
     } else petting = Math.max(0, petting - dt * 0.6);
     local.vx *= 0.85;
     local.vy *= 0.85;
+
+    // Rubbing a smudge takes it off, a bit at a time.
+    if (inFur && speed > 0.5 && !drag && smudges.length) {
+      for (let i = smudges.length - 1; i >= 0; i--) {
+        const q = smudges[i];
+        if (Math.hypot(local.x - cx0 - q.x, local.y - cy0 - q.y) > q.r + 0.045) continue;
+        q.a -= dt * Math.min(5, speed) * 0.7;
+        if (Math.random() < 0.4) puffOff(q, 1, 0.6);
+        if (q.a <= 0.08) {
+          puffOff(q, 6, 0.8);
+          smudges.splice(i, 1);
+          emit('rubbed', smudges.length);
+        }
+      }
+    }
+    const nose = Math.hypot(local.x - 0.5, local.y - 0.53);
+    cross += ((nose < 0.075 && !drag ? 1 : 0) - cross) * Math.min(1, dt * 9);
 
     if (stareT && !stared && now - stareT > 2200 && !drag) {
       stared = true;
@@ -562,7 +998,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       drag.level = level;
       if (level >= 1) {
         drag.snapped = true;
-        emit('snap');
+        pluck(handful(drag.x, drag.y), drag.px, drag.py);
+        emit('snap', left());
         puff = 1;
         squashV -= 8;
       }
@@ -573,8 +1010,11 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const breathe = reduced ? 0 : Math.sin(now / 1500) * 0.02;
     const bob = reduced ? 0 : Math.sin(now / 900) * S * 0.008 - happy * Math.abs(Math.sin(now / 160)) * S * 0.02;
     const grip = drag && drag.moved && !drag.snapped ? 0.12 : 0;
+    if (mood === 'cold' && !reduced) shakeT = Math.max(shakeT, 0.32);
+    if (mood === 'rage' && !reduced) shakeT = Math.max(shakeT, 0.24);
+    sag += ((mood === 'melt' ? 1 : 0) - sag) * Math.min(1, dt * 2);
     const cx = S / 2 + Math.sin(now / 32) * shakeT * S * 0.018 + pullX * S * grip;
-    const cy = S / 2 + bob + m.lean * S * 0.02 + pullY * S * grip;
+    const cy = S / 2 + bob + m.lean * S * 0.02 + pullY * S * grip + sag * S * 0.07;
     const R = S * 0.17 * look.size * (1 + breathe);
     const L = S * 0.17 * m.len * look.len * look.size * (1 + puff * 0.18);
     // Left alone long enough, Halo gets bored and starts combing its fur.
@@ -589,6 +1029,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         emit('dusty');
       }
     }
+    updateTufts(dt, S, cx, cy);
     updateHands(now, dt, S, cx, cy);
     const count = simulateFur(now, dt, S, cx, cy, R, L);
 
@@ -596,13 +1037,14 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     else drawFur2D(count, S, cx, cy, R);
     drawFace(now, dt, S, cx, cy);
     drawDust(now, dt, S, cx, cy);
+    drawTufts(face, now, S, cx, cy);
     drawHands(now, S, cx, cy);
   }
 
   /** Moves every strand and writes its ribbon into `verts`. Returns the vertex count. */
   function simulateFur(now, dt, S, cx, cy, R, L) {
-    const sx = 1 + squash * 0.06;
-    const sy = 1 - squash * 0.06;
+    const sx = 1 + squash * 0.06 + sag * 0.3;
+    const sy = 1 - squash * 0.06 - sag * 0.34;
     const cosY = Math.cos(yaw);
     const sinY = Math.sin(yaw);
     const cosT = Math.cos(0.25);
@@ -621,12 +1063,17 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
 
     for (let s = 0; s < fur.length; s++) {
       const f = fur[s];
+      if (growing && f.fur < 1) f.fur = Math.min(1, f.fur + dt * growing * (0.5 + (s % 7) / 7));
       const x1 = f.x * cosY - f.z * sinY;
       const z1 = f.x * sinY + f.z * cosY;
       const y2 = f.y * cosT - z1 * sinT;
       const z2 = f.y * sinT + z1 * cosT;
       const rx = cx + x1 * R * sx;
       const ry = cy + y2 * R * sy;
+      if (f.fur < 0.02) {
+        tips[s * 2] = -1e4;
+        continue;
+      }
       const facing = 0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - z2 * z2));
       const dl = Math.hypot(x1, y2) || 1;
       const dx = x1 / dl;
@@ -634,7 +1081,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       const curl = f.curl * look.curl;
       const ox = dx * Math.cos(curl) - dy * Math.sin(curl);
       const oy = dx * Math.sin(curl) + dy * Math.cos(curl);
-      const len = L * (1 + (f.len - 1) * (1 - look.tidy * 0.8)) * facing;
+      const len = L * (1 + (f.len - 1) * (1 - look.tidy * 0.8)) * facing * (0.25 + 0.75 * f.fur);
       const tx0 = rx + ox * len;
       const ty0 = ry + oy * len;
 
@@ -706,8 +1153,22 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       tips[s * 2] = t2x;
       tips[s * 2 + 1] = t2y;
       const depth = z2 < -0.25 ? 0 : z2 < 0.3 ? 1 : 2;
-      const a0 = DEPTH_ALPHA[Math.max(depth, f.grab ? 2 : 0)] * boost * (1 + f.grab * 0.6);
+      const a0 = DEPTH_ALPHA[Math.max(depth, f.grab ? 2 : 0)] * boost * (1 + f.grab * 0.6) * Math.min(1, f.fur * 1.6);
       if (depth === 2 && s % 151 === 0) twinkles.push(t2x, t2y, s);
+
+      // chalk near this strand colours it (seen best at the edge, where the fur isn't pure light)
+      const fk = flushA * 0.85; // a flush runs out into the fur
+      dyeR = 1 + (flushC[0] / 255 - 1) * fk;
+      dyeG = 1 + (flushC[1] / 255 - 1) * fk;
+      dyeB = 1 + (flushC[2] / 255 - 1) * fk;
+      for (const q of smudges) {
+        const qd = Math.hypot((rx - cx) / S - q.x, (ry - cy) / S - q.y) / (q.r * 1.7);
+        if (qd > 1 || depth === 0) continue;
+        const k = (1 - qd) * q.a;
+        dyeR += (q.rgb[0] / 255 - dyeR) * k;
+        dyeG += (q.rgb[1] / 255 - dyeG) * k;
+        dyeB += (q.rgb[2] / 255 - dyeB) * k;
+      }
 
       let prevX = rx;
       let prevY = ry;
@@ -740,14 +1201,17 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         prevNy = ny;
       }
     }
-    return n / 4;
+    return n / FLOATS;
   }
   function put(n, x, y, a, across) {
     verts[n] = x;
     verts[n + 1] = y;
     verts[n + 2] = a;
     verts[n + 3] = across;
-    return n + 4;
+    verts[n + 4] = dyeR;
+    verts[n + 5] = dyeG;
+    verts[n + 6] = dyeB;
+    return n + FLOATS;
   }
 
   function drawFurGL(count, S, cx, cy, R) {
@@ -762,8 +1226,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     gl.vertexAttribPointer(glowLoc.p, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(glowLoc.c, (cx / S) * 2 - 1, 1 - (cy / S) * 2);
     gl.uniform1f(glowLoc.r, (R / S) * 2);
-    gl.uniform1f(glowLoc.b, Math.min(1, m.bright));
-    gl.uniform1f(glowLoc.aura, 0.16 * m.bright + puff * 0.06);
+    gl.uniform1f(glowLoc.b, Math.min(1, m.bright) * (1 - bare));
+    gl.uniform1f(glowLoc.aura, (0.16 * m.bright + puff * 0.06) * (1 - bare * 0.55));
     gl.uniform3fv(glowLoc.tint, look.tint);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.disableVertexAttribArray(glowLoc.p);
@@ -771,16 +1235,19 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     // Fur
     gl.useProgram(furProg);
     gl.bindBuffer(gl.ARRAY_BUFFER, furBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, verts.subarray(0, count * 4), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, verts.subarray(0, count * FLOATS), gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(furLoc.pos);
-    gl.vertexAttribPointer(furLoc.pos, 2, gl.FLOAT, false, 16, 0);
+    gl.vertexAttribPointer(furLoc.pos, 2, gl.FLOAT, false, FLOATS * 4, 0);
     gl.enableVertexAttribArray(furLoc.aw);
-    gl.vertexAttribPointer(furLoc.aw, 2, gl.FLOAT, false, 16, 8);
+    gl.vertexAttribPointer(furLoc.aw, 2, gl.FLOAT, false, FLOATS * 4, 8);
+    gl.enableVertexAttribArray(furLoc.dye);
+    gl.vertexAttribPointer(furLoc.dye, 3, gl.FLOAT, false, FLOATS * 4, 16);
     gl.uniform2f(furLoc.res, S, S);
     gl.uniform3fv(furLoc.tint, look.tint);
     gl.drawArrays(gl.TRIANGLES, 0, count);
     gl.disableVertexAttribArray(furLoc.pos);
     gl.disableVertexAttribArray(furLoc.aw);
+    gl.disableVertexAttribArray(furLoc.dye);
   }
 
   /** Fallback without WebGL: fewer strands as plain strokes. */
@@ -799,8 +1266,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     c.beginPath();
     const per = 6 * SEGMENTS; // vertices per strand
     for (let v = 0; v < count; v += per) {
-      c.moveTo(verts[v * 4], verts[v * 4 + 1]);
-      const last = (v + per - 1) * 4;
+      c.moveTo(verts[v * FLOATS], verts[v * FLOATS + 1]);
+      const last = (v + per - 1) * FLOATS;
       c.lineTo(verts[last], verts[last + 1]);
     }
     c.stroke();
@@ -846,6 +1313,190 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     }
   }
 
+  // ---- losing its fur ---------------------------------------------------------------------
+  const left = () => fur.reduce((n, f) => n + (f.fur > 0.5 ? 1 : 0), 0) / fur.length;
+  /** A good third of the whole coat: what grows nearest to the hand. Three of these and it's bald. */
+  function handful(x, y) {
+    const near = [];
+    for (let i = 0; i < fur.length; i++) if (fur[i].fur > 0.3) near.push([i, Math.hypot(tips[i * 2] / size - x, tips[i * 2 + 1] / size - y)]);
+    return near.sort((a, b) => a[1] - b[1]).slice(0, Math.ceil(fur.length * 0.34)).map(([i]) => i);
+  }
+  /** Pull these strands out. They come off in tufts, at (px, py) or wherever they grew. */
+  function pluck(ids, px, py) {
+    growing = 0;
+    const mine = ids.filter((i) => fur[i].fur > 0.3);
+    const per = Math.max(4, Math.ceil(mine.length / 26));
+    for (let k = 0; k < mine.length; k += per) {
+      const i = mine[k];
+      const held = px !== undefined;
+      const x = held ? px + (Math.random() - 0.5) * 0.12 : tips[i * 2] / size;
+      const y = held ? py + (Math.random() - 0.5) * 0.12 : tips[i * 2 + 1] / size;
+      tufts.push({
+        x: x < 0.12 ? 0.06 + Math.random() * 0.2 : x > 0.88 ? 0.94 - Math.random() * 0.2 : x,
+        y: Math.max(0.05, Math.min(0.86, y)),
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -0.1 - Math.random() * 0.25,
+        a: Math.random() * TAU,
+        va: (Math.random() - 0.5) * 5,
+        sway: Math.random() * TAU,
+        floor: 0.885 + Math.random() * 0.065,
+        lift: 0,
+        hairs: tuftHairs(),
+      });
+    }
+    for (const i of mine) fur[i].fur = 0;
+    if (tufts.length > 110) tufts.splice(0, tufts.length - 110);
+  }
+  // Hairs that share a root and fan out, each with its own curl: [angle, length, curl]
+  function tuftHairs(n = 17) {
+    return Array.from({ length: n }, () => [(Math.random() + Math.random() - 1) * 1.15, 0.5 + Math.random() * 0.6, (Math.random() - 0.5) * 1.5]);
+  }
+  function updateTufts(dt, S, cx, cy) {
+    const target = Math.max(0, Math.min(1, (0.6 - left()) / 0.5));
+    bare += (target - bare) * Math.min(1, dt * 6);
+    for (let i = tufts.length - 1; i >= 0; i--) {
+      const t = tufts[i];
+      if (t.lift) {
+        // picked up: into its arms
+        t.lift = Math.min(1, t.lift + dt * 2.4);
+        const k = t.lift * t.lift;
+        t.x += (cx / S - t.x) * k;
+        t.y += (cy / S + 0.17 - t.y) * k;
+        t.a += dt * 6;
+        if (t.lift >= 1) {
+          tufts.splice(i, 1);
+          bundle = Math.min(1, bundle + 0.03);
+        }
+        continue;
+      }
+      if (t.y >= t.floor) continue;
+      // light as feathers: slow, and swinging on the way down
+      t.sway += dt * 4.2;
+      t.vy = Math.min(0.42, t.vy + dt * 0.9);
+      t.vx *= 1 - dt * 1.6;
+      t.x += (t.vx + Math.sin(t.sway) * 0.09) * dt;
+      if (t.x < 0.07 || t.x > 0.93) t.vx = Math.sign(0.5 - t.x) * (0.1 + Math.random() * 0.3);
+      t.y = Math.min(t.floor, t.y + t.vy * dt);
+      t.a += (t.va * 0.4 + Math.cos(t.sway) * 1.2) * dt;
+      if (t.y >= t.floor) t.a = Math.round(t.a / Math.PI) * Math.PI + (Math.random() - 0.5) * 0.5;
+    }
+  }
+  function strokeHairs(ctx, S, hairs, len) {
+    // soft and see-through, like the fur it came from: a wide faint pass, then a fine bright one
+    for (const [wide, a] of [[0.012, 0.1], [0.0062, 0.34], [0.0032, 0.9]]) {
+      ctx.strokeStyle = `rgba(255,255,255,${a})`;
+      ctx.lineWidth = Math.max(0.5, S * wide);
+      ctx.beginPath();
+      for (const [ang, l, c] of hairs) {
+        const x = Math.cos(ang) * len * l;
+        const y = Math.sin(ang) * len * l;
+        ctx.moveTo(-len * 0.35, 0);
+        ctx.quadraticCurveTo(x * 0.45 - y * c * 0.5 - len * 0.2, y * 0.45 + x * c * 0.5, x - len * 0.35, y);
+      }
+      ctx.stroke();
+    }
+  }
+  const armful = Array.from({ length: 30 }, (_, i) => [i * 2.399, tuftHairs(9)]);
+  function drawTufts(ctx, now, S, cx, cy) {
+    if (!tufts.length && bundle < 0.02) return;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    for (const t of tufts) {
+      ctx.save();
+      ctx.translate(t.x * S, t.y * S);
+      ctx.rotate(t.a);
+      strokeHairs(ctx, S, t.hairs, S * 0.1);
+      ctx.restore();
+    }
+    if (bundle > 0.02) {
+      // an armful of itself
+      const r = S * (0.04 + 0.065 * bundle);
+      ctx.translate(cx, cy + S * 0.185);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.25);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.6, 'rgba(240,240,246,0.7)');
+      g.addColorStop(1, 'rgba(240,240,246,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
+      for (const [a, hairs] of armful) {
+        ctx.save();
+        ctx.rotate(a + Math.sin(now / 420 + a) * 0.06);
+        ctx.translate(r * 0.75, 0);
+        strokeHairs(ctx, S, hairs, r * 0.85);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  /** What's under all that fur: only light. Soft, see-through, with sparks adrift in it. */
+  function drawBare(ctx, now, S, cx, cy) {
+    if (bare < 0.02) return;
+    const r = S * 0.2 * look.size;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1 + squash * 0.06 + sag * 0.2, 1 - squash * 0.06 - sag * 0.25);
+    ctx.globalCompositeOperation = 'lighter';
+    const breath = 1 + Math.sin(now / 900) * 0.05;
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.75 * breath);
+    g.addColorStop(0, `rgba(214,226,255,${0.3 * bare})`);
+    g.addColorStop(0.35, `rgba(200,216,255,${0.17 * bare})`);
+    g.addColorStop(0.7, `rgba(190,208,255,${0.055 * bare})`);
+    g.addColorStop(1, 'rgba(190,208,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+    for (let i = 0; i < 54; i++) {
+      const a = i * 2.399 + now / (5200 + (i % 7) * 900) * (i % 2 ? 1 : -1);
+      const d = Math.sqrt((i + 0.5) / 54) * r * (1.12 + 0.1 * Math.sin(now / 1300 + i));
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(now / 700 + i * 1.7));
+      const z = S * (0.006 + ((i * 13) % 7) * 0.0016);
+      ctx.globalAlpha = bare * tw * 0.8;
+      ctx.drawImage(glowSprite, Math.cos(a) * d - z, Math.sin(a) * d * 0.96 - z, z * 2, z * 2);
+    }
+    // the one hair that made it
+    ctx.globalAlpha = bare;
+    const w = Math.sin(now / 420) * 0.12;
+    ctx.lineCap = 'round';
+    for (const [lw, a] of [[0.02, 0.18], [0.0065, 1]]) {
+      ctx.strokeStyle = `rgba(255,255,255,${a})`;
+      ctx.lineWidth = S * lw;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.88);
+      ctx.bezierCurveTo(-r * 0.08, -r * 1.22, r * (0.4 + w), -r * 1.34, r * (0.3 + w), -r * 1.08);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  /** Everything left falls off. */
+  function pluckAll() {
+    pluck(fur.map((_, i) => i).sort(() => Math.random() - 0.5));
+    puff = 0;
+    squashV += 5;
+  }
+  /** It picks its fur up off the floor, tuft by tuft. */
+  async function gather(ms = 2400) {
+    const all = tufts.filter((t) => !t.lift).sort(() => Math.random() - 0.5);
+    gesture = 'gather';
+    gestureUntil = Infinity;
+    for (const t of all) {
+      t.lift = 0.01;
+      lookUntil = performance.now() + 300;
+      gaze.tx = Math.max(-1, Math.min(1, (t.x - 0.5) * 3));
+      gaze.ty = 1;
+      await new Promise((r) => setTimeout(r, ms / Math.max(1, all.length)));
+    }
+    await new Promise((r) => setTimeout(r, 480));
+    gesture = 'carry';
+  }
+  /** The fur grows back over about ms. 0: at once. */
+  function regrow(ms = 6000) {
+    bundle = 0;
+    if (gesture === 'carry' || gesture === 'gather') gesture = null;
+    tufts.length = 0;
+    if (!ms) for (const f of fur) f.fur = 1;
+    else growing = 1600 / ms;
+  }
+
   /** Stick arms with three-fingered hands: a white line with a dark edge.
    *  The arms are drawn on a canvas *under* the fur, so they grow out of it at the sides
    *  and the fur glows over their roots. A hand that touches the face or head is drawn a
@@ -853,6 +1504,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   function drawHands(now, S, cx, cy) {
     arms.setTransform(dpr, 0, 0, dpr, 0, 0);
     arms.clearRect(0, 0, S, S);
+    drawBare(arms, now, S, cx, cy);
     const core = S * 0.011;
     const edge = core + S * 0.009;
     for (const ctx of [arms, face]) {
@@ -1412,8 +2064,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         flying.splice(i, 1);
         continue;
       }
-      ctx.globalAlpha = p.life;
-      ctx.fillStyle = 'rgba(120,112,104,0.9)';
+      ctx.globalAlpha = Math.min(1, p.life);
+      ctx.fillStyle = p.rgb ? `rgb(${p.rgb.map(Math.round)})` : 'rgba(120,112,104,0.9)';
       ctx.beginPath();
       ctx.arc(cx + p.x * S, cy + p.y * S, p.s * S, 0, TAU);
       ctx.fill();
@@ -1445,6 +2097,520 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     }, 450);
   }
 
+  /** One mouth for every feeling: it bends (smile), opens, widens, goes crooked and talks. */
+  function drawMouth(ctx, now, S, mx, my) {
+    const chuckle = mood === 'laugh' || mood === 'joy' ? 0.78 + 0.22 * Math.sin(now / 62) : 1;
+    const open = Math.min(1, Math.max(m.open * chuckle, said.open));
+    const round = said.round * 0.6;
+    const smile = Math.max(-1, Math.min(1, m.smile * (1 - round) + look.smile * 0.6));
+    const wide = Math.max(m.wide, said.wide) + Math.max(0, smile) * 0.3;
+    const w = S * (0.0165 + 0.018 * wide) * (1 - round * 0.75);
+    const bend = smile * S * (0.0105 + 0.011 * wide);
+    const lift = m.skew * S * 0.0065; // the right corner goes up in a smirk
+    const lx = mx - w;
+    const rx = mx + w;
+    const ly = my - bend * 0.5 + lift * 0.35;
+    const ry = my - bend * 0.5 - lift;
+    const drop0 = open * S * (0.05 + 0.014 * wide);
+    ctx.beginPath();
+    if (open < 0.07) {
+      ctx.lineWidth = S * 0.0108;
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(mx - lift * 0.6, my + bend * 1.35, rx, ry);
+      ctx.stroke();
+      if (m.skew > 0.6) {
+        // a dimple at the raised corner
+        ctx.lineWidth = S * 0.007;
+        ctx.beginPath();
+        ctx.moveTo(rx + S * 0.002, ry - S * 0.006);
+        ctx.quadraticCurveTo(rx + S * 0.007, ry, rx + S * 0.002, ry + S * 0.006);
+        ctx.stroke();
+      }
+    } else {
+      // upper lip: flat for a smile, arched for a wail; lower lip hangs by how open it is
+      const up = my + (smile > 0 ? bend * 0.7 : bend * 1.3) - round * drop0 * 0.4;
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(mx, up, rx, ry);
+      ctx.bezierCurveTo(rx + w * 0.08, ry + drop0 * 1.15, lx - w * 0.08, ly + drop0 * 1.15, lx, ly);
+      ctx.closePath();
+      ctx.lineWidth = S * 0.007;
+      ctx.fill();
+      ctx.stroke();
+      if (open > 0.35) {
+        ctx.save();
+        ctx.clip();
+        if (smile > 0.5 && open > 0.55) {
+          ctx.fillStyle = 'rgba(255,255,255,0.95)'; // top teeth
+          ctx.fillRect(mx - w * 0.7, my - S * 0.02, w * 1.4, S * 0.02 + bend * 0.25 + drop0 * 0.1);
+        }
+        ctx.fillStyle = 'rgba(228,96,114,0.96)';
+        ctx.beginPath();
+        ctx.ellipse(mx, my + drop0 * 0.92, w * 0.7, drop0 * 0.42, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    if (m.tongue > 0.15 && talk < 0.2) {
+      // out in the middle for "yuck", at the corner when it's concentrating
+      const yuck = ['yuck', 'goofy', 'hot'].includes(mood);
+      const tx = yuck ? mx : mx + w * 0.55;
+      const ty = my + (yuck ? drop0 * 0.62 : bend * 0.35);
+      const tw = S * 0.0105 * (yuck ? 1.25 : 1);
+      const th = S * 0.02 * m.tongue * (yuck ? 1.25 : 0.85 + 0.12 * Math.sin(now / 210));
+      ctx.fillStyle = 'rgb(236,112,132)';
+      ctx.strokeStyle = 'rgba(8,8,10,0.8)';
+      ctx.lineWidth = S * 0.0045;
+      ctx.beginPath();
+      ctx.moveTo(tx - tw, ty);
+      ctx.bezierCurveTo(tx - tw, ty + th * 1.25, tx + tw, ty + th * 1.25, tx + tw, ty);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(tx, ty + th * 0.1);
+      ctx.lineTo(tx, ty + th * 0.55);
+      ctx.stroke();
+    }
+  }
+
+  function drawFlush(ctx, dt, S, cx, cy) {
+    const st = STYLE[mood];
+    if (st?.flush) flushC = st.flush;
+    flushA += ((st?.flush ? st.soft ?? 0.8 : 0) - flushA) * Math.min(1, dt * 5);
+    if (flushA < 0.02) return;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, S * 0.33);
+    g.addColorStop(0, `rgba(${flushC},${0.5 * flushA})`);
+    g.addColorStop(0.55, `rgba(${flushC},${0.62 * flushA})`);
+    g.addColorStop(1, `rgba(${flushC},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - S * 0.35, cy - S * 0.35, S * 0.7, S * 0.7);
+  }
+
+  /** Eyes with a shape of their own. Returns false to draw the usual one. */
+  function drawEyes(ctx, now, S, kind, side, x, y, ew, eh, ink) {
+    ctx.strokeStyle = ctx.fillStyle = ink;
+    ctx.lineWidth = S * 0.0155;
+    if (kind === 'shut') {
+      ctx.beginPath();
+      ctx.moveTo(x - ew * 0.6, y - ew * 0.05);
+      ctx.quadraticCurveTo(x, y + ew * 0.62, x + ew * 0.6, y - ew * 0.05);
+      ctx.stroke();
+      return true;
+    }
+    if (kind === 'squeeze') {
+      ctx.beginPath();
+      ctx.moveTo(x + side * ew * 0.5, y - ew * 0.45);
+      ctx.lineTo(x - side * ew * 0.4, y);
+      ctx.lineTo(x + side * ew * 0.5, y + ew * 0.45);
+      ctx.stroke();
+      return true;
+    }
+    if (kind === 'star') {
+      const k = ew * (0.92 + 0.08 * Math.sin(now / 140));
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5 + Math.sin(now / 420) * 0.12;
+        const r = i % 2 ? k * 0.48 : k;
+        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.lineWidth = S * 0.007;
+      ctx.fillStyle = 'rgb(255,196,40)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(110,70,0,0.9)';
+      ctx.stroke();
+      return true;
+    }
+    if (kind === 'uneven' || kind === 'roll') {
+      // the whites show: one eye too big, or both looking for patience on the ceiling
+      const z = kind === 'uneven' ? (side === 1 ? 1.4 : 0.92) : 1.12;
+      const w = ew * 0.62 * z;
+      const h = ew * 0.7 * z;
+      ctx.beginPath();
+      ctx.ellipse(x, y, w, h, 0, 0, TAU);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.lineWidth = S * 0.0085;
+      ctx.stroke();
+      const a = kind === 'uneven' ? now / 260 * side + side : -Math.PI / 2 + Math.sin(now / 520) * 1.15;
+      const far = kind === 'uneven' ? 0.38 : 0.5;
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * w * far, y + Math.sin(a) * h * far, w * (kind === 'uneven' ? 0.42 : 0.46), 0, TAU);
+      ctx.fill();
+      return true;
+    }
+    if (kind === 'plead') {
+      const w = ew * 0.78;
+      const h = ew * 0.92;
+      ctx.beginPath();
+      ctx.ellipse(x, y + S * 0.004, w, h, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      const sh = Math.sin(now / 190 + side) * ew * 0.035;
+      for (const [ox, oy, r] of [[0.26, -0.4, 0.3], [-0.3, 0.12, 0.15], [0.18, 0.42, 0.11]]) {
+        ctx.beginPath();
+        ctx.arc(x + ox * w + sh, y + oy * h + sh * 0.6, w * r, 0, TAU);
+        ctx.fill();
+      }
+      // tears gathering along the lower lid
+      ctx.fillStyle = 'rgba(140,205,250,0.9)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + h * 0.86, w * 0.72, h * 0.17, 0, 0, TAU);
+      ctx.fill();
+      return true;
+    }
+    if (kind === 'peek') {
+      if (side === 1) return false;
+      ctx.beginPath();
+      ctx.moveTo(x - ew * 0.5, y);
+      ctx.lineTo(x + ew * 0.5, y);
+      ctx.stroke();
+      return true;
+    }
+    return false;
+  }
+
+  function drawMouthShape(ctx, now, S, kind, mx, my) {
+    ctx.lineWidth = S * 0.0105;
+    ctx.beginPath();
+    if (kind === 'teeth') {
+      const chatter = mood === 'cold' ? Math.sin(now / 24) * S * 0.0035 : 0;
+      const w = S * 0.088;
+      const h = S * 0.036 + chatter;
+      ctx.roundRect(mx - w / 2, my - h * 0.35, w, h, h * 0.42);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.lineWidth = S * 0.0085;
+      ctx.stroke();
+      ctx.lineWidth = S * 0.0045;
+      ctx.beginPath();
+      ctx.moveTo(mx - w * 0.47, my + h * 0.15);
+      ctx.lineTo(mx + w * 0.47, my + h * 0.15);
+      for (let i = -2; i <= 2; i++) {
+        ctx.moveTo(mx + i * w * 0.18, my - h * 0.32);
+        ctx.lineTo(mx + i * w * 0.18, my + h * 0.62);
+      }
+      ctx.stroke();
+    } else if (kind === 'zip') {
+      const w = S * 0.082;
+      ctx.lineWidth = S * 0.0065;
+      ctx.moveTo(mx - w / 2, my);
+      ctx.lineTo(mx + w / 2, my);
+      for (let i = 0; i < 8; i++) {
+        const x = mx - w / 2 + (i / 7) * w;
+        ctx.moveTo(x, my - S * 0.0085);
+        ctx.lineTo(x, my + S * 0.0085);
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgb(176,182,196)';
+      ctx.beginPath();
+      ctx.roundRect(mx + w / 2 - S * 0.004, my - S * 0.007, S * 0.015, S * 0.029, S * 0.006);
+      ctx.fill();
+      ctx.lineWidth = S * 0.0045;
+      ctx.stroke();
+    } else if (kind === 'wavy') {
+      for (let i = 0; i <= 16; i++) {
+        const t = i / 16;
+        ctx.lineTo(mx - S * 0.036 + t * S * 0.072, my + Math.sin(t * TAU * 1.75 + now / 260) * S * 0.0065);
+      }
+      ctx.stroke();
+    } else if (kind === 'kiss') {
+      const k = S * 0.0145 * (1 + 0.1 * Math.sin(now / 150));
+      ctx.moveTo(mx - k * 0.5, my - k);
+      ctx.bezierCurveTo(mx + k * 1.15, my - k * 1.1, mx + k * 1.05, my, mx - k * 0.05, my);
+      ctx.bezierCurveTo(mx + k * 1.05, my, mx + k * 1.15, my + k * 1.1, mx - k * 0.5, my + k);
+      ctx.stroke();
+    }
+  }
+
+  /** Things around the head. (x, y) offsets are in sizes, so they scale with Halo. */
+  function drawFx(ctx, now, S, fx, cx, cy, ex, ey, sep, ew) {
+    const t0 = now - moodSince;
+    const pop = Math.min(1, t0 / 260);
+    const spring = pop < 1 ? 1 - Math.cos(pop * 5) * (1 - pop) : 1;
+    const eyeY = cy + ey;
+    ctx.save();
+    ctx.lineCap = ctx.lineJoin = 'round';
+    if (fx === 'tears' || fx === 'joytears') {
+      if (fx === 'tears') {
+        // two rivers
+        for (const side of [-1, 1]) {
+          const x = cx + side * sep + ex;
+          const w = S * 0.017;
+          const wob = (k) => Math.sin(now / 95 + k * 2 + side) * S * 0.004;
+          const g = ctx.createLinearGradient(0, eyeY, 0, eyeY + S * 0.2);
+          g.addColorStop(0, 'rgba(110,190,250,0.95)');
+          g.addColorStop(1, 'rgba(110,190,250,0.15)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x - w, eyeY + S * 0.018);
+          ctx.quadraticCurveTo(x - w * 1.5 + wob(1), eyeY + S * 0.1, x - w * 1.6 + side * S * 0.014, eyeY + S * 0.2 * pop);
+          ctx.lineTo(x + w * 1.6 + side * S * 0.014, eyeY + S * 0.2 * pop);
+          ctx.quadraticCurveTo(x + w * 1.5 + wob(2), eyeY + S * 0.1, x + w, eyeY + S * 0.018);
+          ctx.fill();
+        }
+      } else {
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(cx + side * (sep + S * 0.05) + ex, eyeY + S * 0.018);
+          ctx.rotate(side * -0.95);
+          drop(ctx, S, 0, 0, S * 0.0175 * spring * (1 + 0.08 * Math.sin(now / 80)), 1);
+          ctx.restore();
+        }
+        for (let i = 0; i < 4; i++) {
+          const t = ((now / 620 + i * 0.25) % 1);
+          const side = i % 2 ? 1 : -1;
+          drop(ctx, S, cx + side * (sep + S * (0.06 + t * 0.13)), eyeY + S * (0.01 - t * 0.09 + t * t * 0.2), S * 0.0075, 1 - t);
+        }
+      }
+    } else if (fx === 'kiss') {
+      const t = (t0 % 1700) / 1700;
+      if (t > 0.2) heart(ctx, cx + S * (0.12 + (t - 0.2) * 0.32), cy + S * (0.06 - (t - 0.2) * 0.3) + Math.sin(t * 12) * S * 0.008, S * (0.018 + t * 0.018), Math.min(1, (1 - t) * 3));
+    } else if (fx === 'zzz') {
+      ctx.fillStyle = 'rgba(190,205,255,1)';
+      for (let i = 0; i < 3; i++) {
+        const t = (now / 2600 + i / 3) % 1;
+        ctx.globalAlpha = Math.sin(t * Math.PI);
+        ctx.font = `700 ${S * (0.032 + t * 0.04)}px 'Geist Variable', system-ui, sans-serif`;
+        ctx.fillText('z', cx + S * (0.12 + t * 0.14) + Math.sin(t * 7) * S * 0.012, cy - S * (0.13 + t * 0.2));
+      }
+    } else if (fx === 'shades' || fx === 'glasses') {
+      const dark = fx === 'shades';
+      const slide = dark ? (1 - Math.min(1, t0 / 420)) ** 2 * -S * 0.16 : 0; // the shades drop into place
+      const y = eyeY + slide;
+      const w = ew * (dark ? 1.55 : 1.3);
+      const h = ew * (dark ? 1.15 : 1.3);
+      ctx.strokeStyle = 'rgba(10,10,14,0.97)';
+      ctx.lineWidth = S * (dark ? 0.011 : 0.009);
+      for (const side of [-1, 1]) {
+        const x = cx + side * sep * 1.02 + ex;
+        ctx.beginPath();
+        if (dark) ctx.roundRect(x - w / 2, y - h * 0.48, w, h, [w * 0.16, w * 0.16, w * 0.46, w * 0.46]);
+        else ctx.ellipse(x, y, w * 0.6, h * 0.6, 0, 0, TAU);
+        if (dark) {
+          ctx.fillStyle = 'rgba(12,12,18,0.98)';
+          ctx.fill();
+          const g = ((now / 2400) % 1) * 1.8 - 0.4;
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+          ctx.lineWidth = S * 0.009;
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2 + g * w, y - h * 0.5);
+          ctx.lineTo(x - w / 2 + g * w - w * 0.3, y + h * 0.55);
+          ctx.stroke();
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(10,10,14,0.97)';
+          ctx.lineWidth = S * 0.011;
+        } else {
+          ctx.fillStyle = 'rgba(180,215,255,0.16)';
+          ctx.fill();
+        }
+        ctx.stroke();
+        ctx.beginPath(); // the arm
+        ctx.moveTo(x + side * w * (dark ? 0.5 : 0.6), y - h * (dark ? 0.3 : 0.05));
+        ctx.lineTo(x + side * w * 0.98, y - h * (dark ? 0.36 : 0.16));
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx + ex - sep * 0.42, y - h * (dark ? 0.32 : 0.04));
+      ctx.quadraticCurveTo(cx + ex, y - h * (dark ? 0.42 : 0.24), cx + ex + sep * 0.42, y - h * (dark ? 0.32 : 0.04));
+      ctx.stroke();
+    } else if (fx === 'monocle') {
+      const x = cx + sep + ex;
+      const r = ew * 0.86;
+      ctx.strokeStyle = 'rgb(196,150,56)';
+      ctx.lineWidth = S * 0.0095;
+      ctx.beginPath();
+      ctx.arc(x, eyeY, r, 0, TAU);
+      ctx.fillStyle = 'rgba(190,220,255,0.18)';
+      ctx.fill();
+      ctx.stroke();
+      ctx.lineWidth = S * 0.0045;
+      ctx.beginPath();
+      ctx.moveTo(x + r * 0.7, eyeY + r * 0.7);
+      ctx.quadraticCurveTo(x + r * 1.5 + Math.sin(now / 500) * S * 0.008, eyeY + S * 0.1, x + r * 0.7, eyeY + S * 0.17);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.arc(x, eyeY, r * 0.72, -2.5, -1.8);
+      ctx.stroke();
+    } else if (fx === 'steam') {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const t = (now / 720 + i / 4 + (side > 0 ? 0.12 : 0)) % 1;
+          const g = S * (0.02 + t * 0.045);
+          ctx.globalAlpha = 0.75 * (1 - t);
+          ctx.drawImage(glowSprite, cx + side * S * (0.2 + t * 0.2) - g, cy - S * (0.1 + t * 0.1) - g, g * 2, g * 2);
+        }
+      }
+    } else if (fx === 'blown') {
+      // the top of its head goes off
+      const t = (t0 % 2200) / 2200;
+      const hue = ['255,196,60', '255,120,50', '255,240,190', '230,80,50'];
+      for (let i = 0; i < 26; i++) {
+        const a = -Math.PI / 2 + ((i / 25) - 0.5) * 1.9;
+        const d = (0.14 + ((i * 37) % 11) / 60) * (1 - (1 - t) ** 3);
+        ctx.fillStyle = `rgba(${hue[i % 4]},${1 - t})`;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * S * (0.13 + d), cy - S * 0.09 + Math.sin(a) * S * (0.13 + d) + t * t * S * 0.1, S * (0.013 + ((i * 13) % 5) * 0.003) * (1 - t * 0.5), 0, TAU);
+        ctx.fill();
+      }
+      const g = S * (0.11 + t * 0.13);
+      ctx.globalAlpha = 0.85 * (1 - t);
+      ctx.drawImage(glowSprite, cx - g, cy - S * 0.24 - g, g * 2, g * 2);
+    } else if (fx === 'ice') {
+      // icicles from its chin and flakes around it
+      ctx.fillStyle = 'rgba(214,238,255,0.95)';
+      ctx.strokeStyle = 'rgba(70,130,200,0.8)';
+      ctx.lineWidth = S * 0.004;
+      [[-0.085, 0.045], [-0.05, 0.065], [0.045, 0.06], [0.08, 0.04]].forEach(([ox, len]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + S * (ox - 0.012), cy + S * 0.125);
+        ctx.lineTo(cx + S * (ox + 0.012), cy + S * 0.125);
+        ctx.lineTo(cx + S * ox, cy + S * (0.125 + len * spring));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.strokeStyle = 'rgba(200,230,255,1)';
+      ctx.lineWidth = S * 0.0045;
+      for (let i = 0; i < 6; i++) {
+        const t = (now / 3400 + i / 6) % 1;
+        const x = cx + S * (((i * 0.37) % 0.7) - 0.35) + Math.sin(t * 9 + i) * S * 0.014;
+        const y = cy - S * 0.32 + t * S * 0.6;
+        ctx.globalAlpha = Math.sin(t * Math.PI) * 0.9;
+        for (let k = 0; k < 3; k++) {
+          const a = (k * Math.PI) / 3 + t * 2;
+          ctx.beginPath();
+          ctx.moveTo(x - Math.cos(a) * S * 0.013, y - Math.sin(a) * S * 0.013);
+          ctx.lineTo(x + Math.cos(a) * S * 0.013, y + Math.sin(a) * S * 0.013);
+          ctx.stroke();
+        }
+      }
+    } else if (fx === 'sweat') {
+      for (let i = 0; i < 4; i++) {
+        const t = (now / 1500 + i / 4) % 1;
+        const side = i % 2 ? 1 : -1;
+        drop(ctx, S, cx + side * S * (0.12 + (i > 1 ? 0.03 : 0)), cy - S * 0.12 + t * S * 0.17, S * 0.0115, Math.sin(t * Math.PI));
+      }
+    } else if (fx === 'blush') {
+      for (const side of [-1, 1]) {
+        const x = cx + side * sep * 1.5 + ex;
+        const y = eyeY + S * 0.05;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, S * 0.055);
+        g.addColorStop(0, `rgba(255,70,90,${0.75 * pop})`);
+        g.addColorStop(1, 'rgba(255,70,90,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - S * 0.06, y - S * 0.06, S * 0.12, S * 0.12);
+      }
+    } else if (fx === 'party') {
+      // a paper horn rolling in and out, and confetti
+      const k = 0.35 + 0.65 * Math.abs(Math.sin(now / 330));
+      const x0 = cx + ex * 0.7;
+      const y0 = eyeY + S * 0.066;
+      ctx.strokeStyle = 'rgb(240,90,120)';
+      ctx.lineWidth = S * 0.022;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x0 + S * 0.17 * k, y0 + S * 0.035 * k);
+      ctx.stroke();
+      ctx.setLineDash([S * 0.014, S * 0.02]);
+      ctx.strokeStyle = 'rgb(255,214,90)';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = S * 0.011;
+      ctx.strokeStyle = 'rgb(240,90,120)';
+      ctx.beginPath();
+      ctx.arc(x0 + S * 0.17 * k, y0 + S * 0.035 * k - S * 0.017, S * 0.017 * (1.25 - k * 0.6), Math.PI / 2, Math.PI * 2.1, true);
+      ctx.stroke();
+      const cols = ['#ffd65a', '#ff5a8c', '#5ac8ff', '#8ce86a', '#b48cff'];
+      for (let i = 0; i < 18; i++) {
+        const t = (now / 2100 + i * 0.137) % 1;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+        ctx.translate(cx + S * (((i * 0.171) % 0.84) - 0.42), cy - S * 0.42 + t * S * 0.8);
+        ctx.rotate(now / 240 + i);
+        ctx.fillStyle = cols[i % 5];
+        ctx.fillRect(-S * 0.008, -S * 0.004, S * 0.016, S * 0.008 * Math.abs(Math.cos(now / 170 + i)) + 1);
+        ctx.restore();
+      }
+    } else if (fx === 'ring') {
+      // its own name, at last: a halo
+      const y = cy - S * (0.275 + 0.008 * Math.sin(now / 520)) - (1 - pop) * S * 0.08;
+      ctx.globalAlpha = pop;
+      for (const [w, a] of [[0.042, 0.16], [0.024, 0.4], [0.0105, 1]]) {
+        ctx.strokeStyle = `rgba(255,222,130,${a})`;
+        ctx.lineWidth = S * w;
+        ctx.beginPath();
+        ctx.ellipse(cx, y, S * 0.115, S * 0.03, 0, 0, TAU);
+        ctx.stroke();
+      }
+    } else if (fx === 'horns') {
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(cx + side * S * 0.112, cy - S * 0.155);
+        ctx.scale(side * spring, spring);
+        ctx.fillStyle = 'rgb(150,52,215)';
+        ctx.strokeStyle = 'rgba(30,8,50,0.9)';
+        ctx.lineWidth = S * 0.006;
+        ctx.beginPath();
+        ctx.moveTo(-S * 0.026, S * 0.01);
+        ctx.quadraticCurveTo(S * 0.0, -S * 0.05, S * 0.052, -S * 0.098);
+        ctx.quadraticCurveTo(S * 0.062, -S * 0.03, S * 0.03, S * 0.022);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function heart(ctx, x, y, k, alpha) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.fillStyle = 'rgb(236,64,104)';
+    ctx.beginPath();
+    ctx.moveTo(x, y + k * 0.85);
+    ctx.bezierCurveTo(x - k * 1.5, y - k * 0.1, x - k * 0.7, y - k * 1.15, x, y - k * 0.35);
+    ctx.bezierCurveTo(x + k * 0.7, y - k * 1.15, x + k * 1.5, y - k * 0.1, x, y + k * 0.85);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drop(ctx, S, x, y, r, alpha) {
+    if (alpha <= 0 || r <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.fillStyle = 'rgb(120,190,245)';
+    ctx.strokeStyle = 'rgba(30,70,120,0.75)';
+    ctx.lineWidth = S * 0.0035;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 1.7);
+    ctx.bezierCurveTo(x + r * 0.5, y - r * 0.7, x + r, y - r * 0.2, x + r, y + r * 0.2);
+    ctx.arc(x, y + r * 0.2, r, 0, Math.PI);
+    ctx.bezierCurveTo(x - r, y - r * 0.2, x - r * 0.5, y - r * 0.7, x, y - r * 1.7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSmudges(ctx, S, cx, cy) {
+    for (const q of smudges) {
+      const sprite = chalkSprite(q.rgb, q.kind);
+      const r = q.r * S * 1.5;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, q.a));
+      ctx.translate(cx + q.x * S, cy + q.y * S);
+      ctx.rotate(q.kind === 'fingers' ? -0.5 + Math.sin(q.rot) * 0.4 : q.rot);
+      ctx.scale(q.kind === 'fingers' ? 1 : q.sx, 1);
+      ctx.drawImage(sprite, -r, -r, r * 2, r * 2);
+      ctx.restore();
+    }
+  }
+
   function drawFace(now, dt, S, cx, cy) {
     const ctx = face;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1471,7 +2637,9 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     }
     ctx.globalAlpha = 1;
 
-    const ink = 'rgba(8,8,10,0.92)';
+    // Bald, there is no white to draw a dark face on: the face itself is light.
+    const ghost = bare > 0.5;
+    const ink = ghost ? 'rgba(255,255,255,0.97)' : 'rgba(8,8,10,0.92)';
     // Head tilt (dizzy wobbles), applied to the whole face.
     const tilt = m.tilt + (mood === 'dizzy' ? Math.sin(now / 180) * 0.16 : 0);
     ctx.save();
@@ -1479,7 +2647,11 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     ctx.rotate(tilt);
     ctx.translate(-cx, -cy);
 
-    const ex = gaze.x * S * 0.05;
+    drawFlush(ctx, dt, S, cx, cy);
+    drawSmudges(ctx, S, cx, cy);
+    const style = STYLE[mood] || {};
+
+    const ex = gaze.x * S * 0.05 * (1 - cross * 0.8);
     const ey = gaze.y * S * 0.035 - S * 0.015;
     const sep = S * 0.07;
     const ew = S * 0.05 * m.eye * look.eye;
@@ -1489,16 +2661,16 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const side of [-1, 1]) {
-      const x = cx + side * sep + ex;
-      const y = cy + ey;
+      const x = cx + side * (sep - cross * S * 0.02) + ex;
+      const y = cy + ey + cross * S * 0.008;
       // brows: raised, worried (inner ends up) and quizzical (one higher)
       const by = y - S * 0.066 * Math.max(0.75, m.eye) - m.browY * S * 0.026 - (side === 1 ? m.asym * S * 0.022 : 0);
       const inner = (m.browTilt + look.brow * 0.7) * S * 0.014;
       ctx.strokeStyle = ink;
       ctx.lineWidth = S * 0.0095;
       ctx.beginPath();
-      ctx.moveTo(x - side * ew * 0.6, by + S * 0.004 + inner * 0.2); // outer end
-      ctx.quadraticCurveTo(x, by - S * 0.014, x + side * ew * 0.55, by + S * 0.002 - inner); // inner end
+      ctx.moveTo(x + side * ew * 0.6, by + S * 0.004 + inner * 0.45); // outer end
+      ctx.quadraticCurveTo(x, by - S * 0.014 * (1 - Math.min(0.7, Math.abs(m.browTilt) * 0.5)), x - side * ew * 0.55, by + S * 0.002 - inner); // inner end
       ctx.stroke();
 
       if (mood === 'dizzy') {
@@ -1516,7 +2688,22 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         ctx.stroke();
         continue;
       }
-      if (happy > 0.5) {
+      if (style.eyes && drawEyes(ctx, now, S, style.eyes, side, x, y, ew, eh, ink)) continue;
+      if (mood === 'love' && now - moodSince > 120) {
+        const k = ew * 0.86 * (1 + 0.1 * Math.sin(now / 130));
+        ctx.fillStyle = 'rgb(232,72,110)';
+        ctx.beginPath();
+        ctx.moveTo(x, y + k * 0.85);
+        ctx.bezierCurveTo(x - k * 1.5, y - k * 0.1, x - k * 0.7, y - k * 1.15, x, y - k * 0.35);
+        ctx.bezierCurveTo(x + k * 0.7, y - k * 1.15, x + k * 1.5, y - k * 0.1, x, y + k * 0.85);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath();
+        ctx.ellipse(x - k * 0.42, y - k * 0.38, k * 0.2, k * 0.13, -0.6, 0, TAU);
+        ctx.fill();
+        continue;
+      }
+      if (happy > 0.5 || m.arc > 0.5 || (side === 1 && m.wink > 0.5)) {
         ctx.lineWidth = S * 0.016;
         ctx.beginPath();
         ctx.moveTo(x - ew * 0.6, y + ew * 0.15);
@@ -1530,6 +2717,40 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       else if (look.eyes === 'glossy') ctx.ellipse(x, y, ew * 0.6, Math.max(eh * 0.6, S * 0.004), 0, 0, TAU);
       else ctx.ellipse(x, y, ew / 2, Math.max(eh / 2, S * 0.004), 0, 0, TAU);
       ctx.fill();
+      // lids: rubbed out of the eye, from above (slanted) and from below
+      if ((m.cut > 0.03 || m.cheek > 0.03) && eh > S * 0.01) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(x, y, ew * 0.56, eh * 0.56, 0, 0, TAU);
+        ctx.clip(); // only the eye: never the brow above it
+        ctx.globalCompositeOperation = 'destination-out';
+        if (m.cut > 0.03) {
+          ctx.save();
+          ctx.translate(x, y - eh * 0.56 + eh * m.cut);
+          ctx.rotate(side * -m.cutTilt);
+          ctx.fillRect(-ew, -eh, ew * 2, eh);
+          ctx.restore();
+        }
+        if (m.cheek > 0.03) {
+          ctx.beginPath();
+          ctx.ellipse(x, y + eh * (0.95 - m.cheek * 0.55), ew * 0.95, eh * 0.5, 0, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+        if (m.cut > 0.1) {
+          ctx.save();
+          ctx.translate(x, y - eh * 0.56 + eh * m.cut);
+          ctx.rotate(side * -m.cutTilt);
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = S * 0.009;
+          ctx.beginPath();
+          ctx.moveTo(-ew * 0.58, 0);
+          ctx.lineTo(ew * 0.58, 0);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = ink;
+        }
+      }
       if (look.eyes === 'lashes' && eh > S * 0.01) {
         ctx.strokeStyle = ink;
         ctx.lineWidth = S * 0.006;
@@ -1553,11 +2774,11 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         ctx.stroke();
       }
       if (eh > ew * 0.5 && look.eyes !== 'sharp') {
-        const hx = x + ew * 0.16 + gaze.x * ew * 0.08;
-        const hy = y - eh * 0.2;
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        const hx = x + ew * 0.16 + gaze.x * ew * 0.08 - side * cross * ew * 0.16;
+        const hy = y - eh * 0.2 + eh * Math.max(0, m.cut - 0.15) * 0.9 + cross * eh * 0.12;
+        ctx.fillStyle = ghost ? 'rgba(12,14,22,0.92)' : 'rgba(255,255,255,0.95)';
         ctx.beginPath();
-        if (look.eyes === 'sparkle') {
+        if (look.eyes === 'sparkle' || mood === 'amazed') {
           // a four-point star catchlight
           const k = ew * 0.3 * (0.85 + 0.15 * Math.sin(now / 300 + side));
           for (let i = 0; i < 8; i++) {
@@ -1568,7 +2789,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
           ctx.closePath();
         } else ctx.arc(hx, hy, ew * (look.eyes === 'glossy' ? 0.22 : m.o > 0.5 ? 0.12 : 0.16), 0, TAU);
         ctx.fill();
-        if (look.eyes === 'glossy' || look.eyes === 'sparkle') {
+        if (look.eyes === 'glossy' || look.eyes === 'sparkle' || ['amazed', 'sad', 'worried'].includes(mood)) {
           ctx.beginPath();
           ctx.arc(x - ew * 0.18, y + eh * 0.22, ew * 0.08, 0, TAU);
           ctx.fill();
@@ -1576,7 +2797,16 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       }
     }
     // Cheeks: two soft grey blushes when happy or shy
-    const blush = Math.max(happy, mood === 'shy' ? 1 : 0, look.blush);
+    if (mood === 'sad' && now - moodSince > 700) {
+      const t = ((now - moodSince - 700) % 2100) / 2100;
+      drop(ctx, S, cx - sep * 1.12 + ex, cy + ey + S * (0.035 + t * t * 0.13), S * 0.011 * Math.min(1, t * 5), 1 - Math.max(0, t - 0.75) * 4);
+    }
+    if (style.fx) drawFx(ctx, now, S, style.fx, cx, cy, ex, ey, sep, ew);
+    if ((mood === 'worried' || mood === 'effort') && now - moodSince > 250) {
+      const t = ((now - moodSince) % 1500) / 1500;
+      drop(ctx, S, cx + S * 0.135, cy - S * (0.105 - t * 0.055), S * 0.012, Math.sin(Math.min(1, t * 1.15) * Math.PI));
+    }
+    const blush = Math.max(happy, ['shy', 'love', 'laugh', 'proud', 'wink', 'joy', 'kiss', 'giggle', 'party', 'angel', 'calm', 'plead', 'starstruck'].includes(mood) ? 1 : 0, look.blush);
     if (blush > 0.05) {
       // grey on white fur; a rosy pink for a warm personality
       const rc = look.blush > 0.3 ? '235,110,140' : '120,120,130';
@@ -1591,12 +2821,31 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     // Mouth
     const mx = cx + ex * 0.7;
     const my = cy + ey + S * 0.062;
-    ctx.fillStyle = ctx.strokeStyle = 'rgba(8,8,10,0.85)';
-    if (m.o > 0.4) {
+    ctx.fillStyle = ctx.strokeStyle = ghost ? 'rgba(255,255,255,0.95)' : 'rgba(8,8,10,0.85)';
+    const voice = globalThis.__haloMouth; // [how open, how wide], from a recorded voice (lab/film)
+    if (voice && voice[0] > 0.07) {
+      const [o, wide] = voice, round = m.o > 0.4;
+      const w = S * (round ? 0.015 + 0.007 * o : 0.013 + 0.015 * wide + 0.004 * o), h = S * (0.004 + (round ? 0.034 : 0.027) * o);
       ctx.beginPath();
-      ctx.ellipse(mx, my + S * 0.006, S * 0.014 * m.o, S * 0.019 * m.o, 0, 0, TAU);
+      if (happy > 0.4) {
+        // an open smile: flat on top, round below
+        ctx.moveTo(mx - w * 1.15, my - S * 0.004);
+        ctx.quadraticCurveTo(mx, my + S * 0.001, mx + w * 1.15, my - S * 0.004);
+        ctx.bezierCurveTo(mx + w * 1.05, my + h * 1.45, mx - w * 1.05, my + h * 1.45, mx - w * 1.15, my - S * 0.004);
+      } else ctx.ellipse(mx, my + h * 0.35, w, h, 0, 0, TAU);
       ctx.fill();
-    } else if (mood === 'dizzy') {
+      if (o > 0.45) {
+        // the tongue
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = 'rgba(225,95,110,0.95)';
+        ctx.beginPath();
+        ctx.ellipse(mx, my + h * (happy > 0.4 ? 1.12 : 1.15), w * 0.72, h * 0.5, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (style.mouth && talk < 0.15) drawMouthShape(ctx, now, S, style.mouth, mx, my);
+    else if (mood === 'dizzy') {
       ctx.lineWidth = S * 0.009;
       ctx.beginPath();
       for (let i = 0; i <= 12; i++) {
@@ -1607,20 +2856,14 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         else ctx.lineTo(px, py);
       }
       ctx.stroke();
-    } else if (talk > 0.08 && happy < 0.5) {
+    } else if (m.o > 0.4 && talk < 0.15) {
       ctx.beginPath();
-      ctx.ellipse(mx, my, S * 0.015, S * 0.004 + talk * S * 0.015, 0, 0, TAU);
+      ctx.ellipse(mx, my + S * 0.006, S * 0.014 * m.o, S * 0.019 * m.o, 0, 0, TAU);
       ctx.fill();
-    } else if (happy > 0.3) {
-      ctx.lineWidth = S * 0.011;
-      ctx.beginPath();
-      ctx.moveTo(mx - S * 0.022, my - S * 0.004);
-      ctx.quadraticCurveTo(mx, my + S * 0.022 * happy, mx + S * 0.022, my - S * 0.004);
-      ctx.stroke();
-    } else if (m.browTilt < -0.6) {
+    } else if (['angry', 'effort'].includes(mood) && talk < 0.15 && m.wide > 0.3) {
       // gritted teeth
-      const w = S * 0.05;
-      const h = S * 0.02;
+      const w = S * 0.052;
+      const h = S * 0.021;
       ctx.beginPath();
       ctx.roundRect(mx - w / 2, my - h / 2, w, h, h / 2);
       ctx.fill();
@@ -1634,37 +2877,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
         ctx.lineTo(mx + i * w * 0.2, my + h * 0.38);
       }
       ctx.stroke();
-    } else if (m.droop > 0.4 || m.browTilt > 0.5) {
-      ctx.lineWidth = S * 0.009;
-      ctx.beginPath();
-      ctx.moveTo(mx - S * 0.016, my + S * 0.006);
-      ctx.quadraticCurveTo(mx, my - S * 0.008, mx + S * 0.016, my + S * 0.006);
-      ctx.stroke();
-    } else if (mood === 'bored') {
-      ctx.lineWidth = S * 0.009;
-      ctx.beginPath();
-      ctx.moveTo(mx - S * 0.016, my + S * 0.002);
-      ctx.lineTo(mx + S * 0.014, my - S * 0.003);
-      ctx.stroke();
-    } else if (mood === 'sleepy') {
-      ctx.beginPath();
-      ctx.ellipse(mx, my, S * 0.008, S * 0.006 + Math.sin(now / 900) * S * 0.003, 0, 0, TAU);
-      ctx.fill();
-    } else if (mood === 'curious' || mood === 'thinking') {
-      ctx.lineWidth = S * 0.009;
-      ctx.beginPath();
-      ctx.moveTo(mx - S * 0.012, my);
-      ctx.lineTo(mx + S * 0.01, my - S * 0.004);
-      ctx.stroke();
-    } else if (look.smile > 0.15) {
-      // a resting smile, wider for a sunnier personality
-      const w = S * (0.014 + look.smile * 0.014);
-      ctx.lineWidth = S * 0.01;
-      ctx.beginPath();
-      ctx.moveTo(mx - w, my - S * 0.003);
-      ctx.quadraticCurveTo(mx, my + S * 0.02 * look.smile, mx + w, my - S * 0.003);
-      ctx.stroke();
-    }
+    } else drawMouth(ctx, now, S, mx, my);
     drawAccessory(ctx, now, S, cx, cy);
     drawPersona(ctx, now, S, cx, cy, sep, ex, ey);
     ctx.restore();
@@ -1717,6 +2930,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     gaze.x = gaze.y = gaze.tx = gaze.ty = 0;
     sparks.length = 0;
     let t = performance.now();
+    moodSince = t - 260; // so what comes with the mood (tears, stars, a kiss) is well under way
     for (let i = 0; i < 45; i++) {
       t += 16;
       nextBlink = t + 1e9;
@@ -1746,6 +2960,24 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     setLook(l) {
       look = { ...LOOK, ...(l || {}) };
     },
+    /** Chalk on its face and fur, and the little scene where it cleans itself. */
+    /** Fur: how much is left (0…1), all of it off, picked up, and grown back. */
+    get furLeft() {
+      return left();
+    },
+    pluckAll,
+    gather,
+    regrow,
+    smudge,
+    cleanUp,
+    /** Drop everything if it was in the middle of cleaning itself. */
+    stopCleaning() {
+      washing++;
+      if (gesture === 'scrub' || gesture === 'see-hands') gesture = null;
+    },
+    get smudges() {
+      return smudges.length;
+    },
     /** Blow the dust off (it sneezes). */
     blow,
     get dust() {
@@ -1765,7 +2997,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       const w = handsW[side === 1 ? 1 : 0];
       return { x: w.x, y: w.y };
     },
-    /** A short gesture on top of the mood: 'wave', 'point', 'point-right', 'point-down', 'chalk', 'chalk-left' or 'wipe'. */
+    /** A short gesture on top of the mood: 'wave', 'point', 'point-right', 'point-down', 'hold', 'hold-right', 'chalk', 'chalk-left', 'wipe', 'scrub', 'see-hands', 'high-five' or 'hide'. */
     gesture(name, ms = 1800) {
       gesture = name;
       gestureUntil = performance.now() + ms;
@@ -1779,6 +3011,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
       return mood;
     },
     destroy() {
+      washing++;
       stop();
       ro.disconnect();
       clearTimeout(returnTimer);

@@ -19,6 +19,10 @@ import { createHaloAvatar } from './HaloAvatar.js';
 import { currentMoment, MOMENTS } from './haloMoments.js';
 import { listenForBlow } from './blow.js';
 import { createCabinetHints } from './cabinetHints.js';
+import { createHaloPlay } from './haloPlay.js';
+import { LINES } from './haloLines.js';
+import { createHaloHome } from './haloHome.js';
+import { t, lang, setLang, langChosen } from './haloLang.js';
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -26,11 +30,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // First time each section is seen.
 const INTROS = {
-  about: { line: 'That’s Nehal. Nine awards, 451K records processed, and a lot of automations.', mood: 'happy' },
-  projects: { line: 'Every project here has a live demo. Open one and play!', mood: 'curious' },
-  cabinet: { line: 'Her prototypes, in 3D.', mood: 'surprised' },
+  about: { line: 'That’s Nehal. Nine awards, 451K records processed, and a lot of automations.', mood: 'proud' },
+  projects: { line: 'Every project here has a live demo. Open one and play!', mood: 'nerd' },
+  cabinet: { line: 'Her prototypes, in 3D.', mood: 'starstruck' },
   journey: { line: 'Scroll slowly: the light follows her path from the lab to automation.', mood: 'curious' },
-  skills: { line: 'Click any light on the lake to see which projects used that tool.', mood: 'curious' },
+  skills: { line: 'Click any light on the lake to see which projects used that tool.', mood: 'amazed' },
 };
 
 // When a case study is opened by hand.
@@ -137,6 +141,8 @@ export function createHaloCompanion(app) {
 
   // ---- bubble -----------------------------------------------------------------------
   function say(line, { ms = 6000, buttons = [], mood, step = '', duration = 0 } = {}) {
+    line = t(line);
+    bubble.dir = /[\u0621-\u064a]/.test(line) && !/^Ta-da|^Hi,/.test(line) ? 'rtl' : 'ltr';
     clearTimeout(hideTimer);
     clearInterval(typing);
     stepEl.textContent = step;
@@ -146,7 +152,7 @@ export function createHaloCompanion(app) {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'halo-pal-btn' + (b.quiet ? ' is-quiet' : '');
-        el.textContent = b.label;
+        el.textContent = t(b.label);
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!b.keep) hide();
@@ -180,7 +186,7 @@ export function createHaloCompanion(app) {
       typing = setInterval(() => {
         i += 2;
         text.textContent = line.slice(0, i);
-        if (i % 4 === 0) halo.speak();
+        halo.speak(line[i - 1]);
         if (i >= line.length) clearInterval(typing);
       }, 26);
     }
@@ -244,7 +250,7 @@ export function createHaloCompanion(app) {
       return;
     }
     const today = MOMENTS[currentMoment()];
-    say(today && !momentSaid && (momentSaid = true) ? `${today.line} What can I do for you?` : pick(['Hi! What can I do for you?', 'You rang?', 'Hello hello!']), {
+    say(today && !momentSaid && (momentSaid = true) ? `${t(today.line)} ${t('What can I do for you?')}` : pick(['Hi! What can I do for you?', 'You rang?', 'Hello hello!']), {
       ms: 10000,
       mood: 'happy',
       buttons: [
@@ -254,6 +260,7 @@ export function createHaloCompanion(app) {
         { label: 'Interview me', run: () => goInterview() },
         { label: 'One-page summary', run: () => onePager() },
         { label: 'Halo stickers', run: () => stickers() },
+        { label: lang() === 'ar' ? 'English' : 'عربي', quiet: true, run: () => switchTo(lang() === 'ar' ? 'en' : 'ar') },
         { label: 'Hide', quiet: true, run: () => dismiss() },
       ],
     });
@@ -264,7 +271,7 @@ export function createHaloCompanion(app) {
     import('./onePager.js').then((m) => m.openOnePager({ jd }));
   }
   function stickers() {
-    say('Say cheese! Drawing myself in eight moods…', { ms: 2600, mood: 'happy' });
+    say('Say cheese! Drawing my best faces…', { ms: 2600, mood: 'party' });
     import('./haloStickers.js').then((m) => m.openStickerPack());
   }
 
@@ -346,7 +353,7 @@ export function createHaloCompanion(app) {
     say(stop.line, {
       ms: 0,
       mood: i === 0 ? 'happy' : pick(['happy', 'curious', 'speaking']),
-      step: `Tour · ${i + 1}/${TOUR.length}`,
+      step: `${t('Tour')} · ${i + 1}/${TOUR.length}`,
       duration,
       buttons: [
         { label: last ? 'Finish' : 'Next', keep: true, run: () => next() },
@@ -392,7 +399,7 @@ export function createHaloCompanion(app) {
       ms: 16000,
       mood: 'happy',
       buttons: [
-        { label: 'Check a role', run: () => goChat('Is Nehal a fit for this role? ') },
+        { label: 'Check a role', run: () => goChat(t('Is Nehal a fit for this role? ')) },
         { label: 'Interview me', run: () => goInterview() },
         { label: 'Keep exploring', quiet: true, run: () => {} },
       ],
@@ -451,36 +458,79 @@ export function createHaloCompanion(app) {
     if (!greeted) {
       greeted = true;
       seen.add(id);
-      if (lateNight) {
-        say('Up late? Me too. *yawn* Want the 60-second tour of Nehal’s work?', {
-          ms: 14000,
-          mood: 'sleepy',
-          buttons: [
-            { label: 'Show me', run: () => startTour() },
-            { label: 'I’ll explore', quiet: true, run: () => say('Have fun! Boop me anytime.', { ms: 3000, mood: 'shy' }) },
-          ],
-        });
-      } else if (toured()) {
-        const today = MOMENTS[currentMoment()];
-        say(today && Math.random() < 0.6 ? `Welcome back! ${today.line}` : 'Welcome back! Boop me if you want anything.', { ms: 5000 });
-        halo.gesture('wave', 2200);
-      } else {
-        halo.gesture('wave', 2400);
-        say(section === 'home' ? 'Ta-da! I’m Halo, made of Nehal’s light. Want a 60-second tour of her best work?' : 'Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', {
-          ms: 14000,
-          buttons: [
-            { label: 'Show me', run: () => startTour() },
-            { label: 'I’ll explore', quiet: true, run: () => say('Have fun! Boop me anytime.', { ms: 3000, mood: 'shy' }) },
-          ],
-        });
-      }
+      arrive();
       return;
     }
+    if (home.on || play.busy) return;
     if (seen.has(id) || !INTROS[id]) return;
     seen.add(id);
     if (bubble.classList.contains('is-on') && actions.childElementCount) return; // don't talk over a question
     say(INTROS[id].line, { mood: INTROS[id].mood });
   }
+
+  // ---- somebody walks in ------------------------------------------------------------
+  // They catch him in the middle of something, he asks which language to speak, then says hello.
+  const home = createHaloHome({
+    avatar: root.querySelector('.halo-pal-avatar'),
+    halo,
+    say: (kind, { mood, ms }) => play.react(kind, mood, { ms, always: true }),
+  });
+  async function arrive() {
+    if (!reduced) await home.visit();
+    if (!visible || tour) return;
+    if (langChosen()) return greet();
+    let answered = false;
+    const answer = (l) => {
+      answered = true;
+      setLang(l);
+      greet();
+    };
+    halo.gesture('wave', 2400);
+    say(`${section === 'home' ? 'Ta-da!' : 'Hi,'} I’m Halo. English, ولا نتكلم عربي؟`, {
+      ms: 11000,
+      mood: 'happy',
+      buttons: [
+        { label: 'English', run: () => answer('en') },
+        { label: 'عربي', run: () => answer('ar') },
+      ],
+    });
+    // no answer: English it is, for this visit
+    setTimeout(() => !answered && visible && !tour && !play.busy && !bubble.classList.contains('is-on') && greet(), 14500);
+  }
+  function switchTo(l) {
+    setLang(l);
+    say(pick(['Hi! What can I do for you?', 'Hello hello!']), { ms: 3500, mood: 'happy' });
+  }
+  function greet() {
+    const offer = [
+      { label: 'Show me', run: () => startTour() },
+      { label: 'I’ll explore', quiet: true, run: () => say('Have fun! Boop me anytime.', { ms: 3000, mood: 'shy' }) },
+    ];
+    if (toured()) {
+      const today = MOMENTS[currentMoment()];
+      say(today && Math.random() < 0.6 ? `${t('Welcome back!')} ${t(today.line)}` : 'Welcome back! Boop me if you want anything.', { ms: 5000, mood: 'happy' });
+      halo.gesture('wave', 2200);
+      return;
+    }
+    halo.gesture('wave', 2400);
+    say(lateNight ? 'Want the 60-second tour of Nehal’s work?' : section === 'home' ? 'Ta-da! I’m Halo, made of Nehal’s light. Want a 60-second tour of her best work?' : 'Hi, I’m Halo! Want a 60-second tour of Nehal’s best work?', { ms: 14000, buttons: offer });
+  }
+  // Left alone for a while he gets on with his life, and is caught at it when they come back.
+  let around = performance.now();
+  const onAround = () => {
+    around = performance.now();
+    if (home.on && greeted) home.caught();
+  };
+  window.addEventListener('pointermove', onAround, { passive: true });
+  window.addEventListener('pointerdown', onAround, { passive: true });
+  window.addEventListener('scroll', onAround, { passive: true });
+  let hiddenAt = 0;
+  const canSettle = () => visible && !tour && !play.busy && !home.on && born && section !== 'cabinet' && !cabinetOut && !bubble.classList.contains('is-on');
+  const onTab = () => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (greeted && performance.now() - hiddenAt > 45000 && canSettle() && !reduced) home.visit();
+  };
+  document.addEventListener('visibilitychange', onTab);
 
   let ticking = false;
   function update() {
@@ -679,7 +729,7 @@ export function createHaloCompanion(app) {
       const line = ON_PROJECT[title];
       if (!line || performance.now() - lastProjectLine < 15000) return;
       lastProjectLine = performance.now();
-      say(line, { mood: 'curious' });
+      say(line, { mood: 'nerd' });
     }, 700);
   };
   document.addEventListener('click', onProjectClick);
@@ -739,7 +789,7 @@ export function createHaloCompanion(app) {
   if (lateNight && !reduced) {
     yawnTimer = setInterval(() => {
       if (visible && !tour && halo.state === 'idle' && !bubble.classList.contains('is-on')) {
-        halo.setState('sleepy', { holdMs: 2200 });
+        halo.setState(Math.random() < 0.6 ? 'yawn' : 'sleepy', { holdMs: 2200 });
       }
     }, 38000);
   }
@@ -808,13 +858,13 @@ export function createHaloCompanion(app) {
     p.el.style.top = `${letterTop - host.top + 30 - p.el.offsetHeight}px`;
     Object.assign(p.hit.style, { left: p.el.style.left, top: p.el.style.top, width: `${w}px`, height: `${p.el.offsetHeight - 30}px` });
     peeks++;
-    p.tag.textContent = peeks === 1 ? 'Boo!' : pick(['Hi!', 'Found me!', 'Peekaboo!', 'Shh, I’m hiding.']);
+    p.tag.textContent = t(peeks === 1 ? 'Boo!' : pick(['Hi!', 'Found me!', 'Peekaboo!', 'Shh, I’m hiding.']));
     peeking = true;
     lastPeek = performance.now();
     root.classList.add('is-away'); // the corner Halo is the one peeking
     hide();
     p.halo.start();
-    p.halo.setState(peeks === 1 ? 'surprised' : 'curious', { holdMs: 1400 });
+    p.halo.setState(peeks === 1 ? 'surprised' : pick(['peek', 'giggle', 'shush', 'wink', 'goofy']), { holdMs: 2200 });
     requestAnimationFrame(() => {
       p.el.classList.add('is-on');
       p.hit.classList.add('is-on');
@@ -863,11 +913,11 @@ export function createHaloCompanion(app) {
   slot?.addEventListener('pointerdown', onNameTap, { passive: true });
 
   // ---- personality ------------------------------------------------------------------
-  halo.on('boop', menu);
+  halo.on('boop', () => !play.busy && !home.on && menu());
   // Dust: left alone for a while, Halo gets dusty. Blow into the mic (or shake the cursor
   // over it, or pet it) and it sneezes the dust away.
   halo.on('dusty', () => {
-    if (tour || !visible || section === 'cabinet') return; // in the cabinet he only points
+    if (tour || !visible || section === 'cabinet' || play.busy || home.on) return; // in the cabinet he only points
     say('I’m getting dusty… Blow it off?', {
       ms: 12000,
       mood: 'sleepy',
@@ -890,17 +940,35 @@ export function createHaloCompanion(app) {
   halo.on('bored', () => {
     if (performance.now() - lastBored < 90000 || tour || section === 'cabinet') return;
     lastBored = performance.now();
-    say(pick(['*combs fur* …anyone there?', 'Just fixing my fluff. Don’t mind me.', 'Bored. Boop me?']), { ms: 3800 });
+    play.react('bored', 'bored', { ms: 3800 });
   });
-  halo.on('doubleboop', () => say('Boop boop! Hi!', { ms: 2600, mood: 'happy' }));
-  halo.on('pet', () => say(pick(['Mmm, nice.', 'Purr… I mean, hello.', 'More of that, please.']), { ms: 2600, mood: 'happy' }));
-  halo.on('hug', () => say('Aww. Hi to you too.', { ms: 2800, mood: 'shy' }));
-  halo.on('stretch', (level) => {
-    if (level >= 0.66) say('Hey! Not the fur!', { ms: 2600, mood: 'angry' });
-    else if (level >= 0.33) say('Careful…', { ms: 2000, mood: 'error' });
+  const play = createHaloPlay({
+    halo,
+    lang,
+    can: () => !tour && visible && !home.on && !(bubble.classList.contains('is-on') && actions.childElementCount),
+    speak: (text, { ms }) => say(text, { ms }),
+    room: { avatar: root.querySelector('.halo-pal-avatar'), shift: -0.62, doorAt: 0.12 },
   });
-  halo.on('snap', () => say('OW. Rude.', { ms: 3000, mood: 'angry' }));
-  halo.on('spin', () => say('Whoa… dizzy…', { ms: 3000, mood: 'dizzy' }));
+  halo.on('doubleboop', () => play.react('boop', 'laugh'));
+
+  // Every so often, when nothing else is going on, Halo has a thought or wants a high five.
+  let whims = 0;
+  let whimAt = performance.now() + 50000;
+  const whimTimer = setInterval(() => {
+    const now = performance.now();
+    if (now < whimAt || whims >= 7 || document.hidden) return;
+    if (!visible || tour || !born || section === 'cabinet' || cabinetOut || play.busy || home.on || halo.state !== 'idle' || bubble.classList.contains('is-on')) return;
+    if (now - around > 22000 && !reduced) {
+      whimAt = now + 30000;
+      home.begin();
+      return;
+    }
+    whims++;
+    whimAt = now + 45000 + Math.random() * 35000;
+    if (whims % 3 === 2) play.highFive();
+    else if (whims % 3 === 1 && LINES.en[section]) play.react(section, 'curious', { ms: 3600 });
+    else play.react('idle', 'curious', { ms: 3600 });
+  }, 1000);
   root.querySelector('.halo-pal-key').addEventListener('click', menu);
 
   return {
@@ -923,6 +991,13 @@ export function createHaloCompanion(app) {
       document.removeEventListener('pointerover', onOver);
       document.removeEventListener('pointerout', onOut);
       clearInterval(yawnTimer);
+      clearInterval(whimTimer);
+      play.destroy();
+      home.destroy();
+      window.removeEventListener('pointermove', onAround);
+      window.removeEventListener('scroll', onAround);
+      window.removeEventListener('pointerdown', onAround);
+      document.removeEventListener('visibilitychange', onTab);
       slot?.removeEventListener('pointermove', onNameMove);
       slot?.removeEventListener('pointerleave', onNameLeave);
       slot?.removeEventListener('pointerdown', onNameTap);

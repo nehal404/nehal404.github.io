@@ -1,3 +1,5 @@
+import { t } from './haloLang.js';
+
 /**
  * Halo's hints inside the cabinet: he flies next to something, points at it, makes it move,
  * and says one word (Touch, Turn, Flip, Scroll…), so visitors notice that things here are alive.
@@ -36,6 +38,7 @@ export function createCabinetHints({ halo, can, fly, tip, home }) {
 
   /** Stand beside a box on the screen, on the side with more room, and point at it. */
   function point(box, word, { below = false } = {}) {
+    word = t(word);
     const size = halo.size();
     const half = size / 2;
     const w = innerWidth;
@@ -56,6 +59,7 @@ export function createCabinetHints({ halo, can, fly, tip, home }) {
   }
 
   function say(x, y, gesture, word) {
+    word = t(word);
     fly(x, y);
     halo.gesture(gesture, SHOW + 500);
     tip(word);

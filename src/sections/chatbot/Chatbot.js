@@ -7,8 +7,10 @@ import './chatbot.css';
 import { CHATBOT, SITE } from '../../data/site.js';
 import { createHaloAvatar } from '../../features/halo/HaloAvatar.js';
 import { createHaloMind } from '../../features/halo/HaloMind.js';
+import { feelMessage, feelAnswer } from '../../features/halo/haloFeel.js';
 import { visitorId } from '../../shared/visitor.js';
 import { count, privacyNote } from '../../shared/visits.js';
+import { t, lang, setLang, langOf, onLang } from '../../features/halo/haloLang.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -80,6 +82,23 @@ export function mount(container) {
   `;
 
   privacyNote(container.querySelector('.agent'));
+
+  // What Halo says around the chat follows the language he speaks.
+  const paint = () => {
+    const say = (sel, text) => {
+      const el = container.querySelector(sel);
+      if (el) el.textContent = t(text);
+      if (el) el.dir = lang() === 'ar' ? 'rtl' : 'ltr';
+    };
+    say('.agent-welcome .agent-text', 'Hi, I’m Halo, Nehal’s agent. I don’t just answer: I can open any of her projects for you, draw an automation for a task you do by hand, check how she fits a role you’re hiring for, pass her a message, or interview you. I only use what she’s told me.');
+    say('.agent-info-note', 'Halo is an AI and can make mistakes. Chats may be reviewed to improve him.');
+    container.querySelectorAll('.agent-suggest .demo-chip').forEach((c, i) => (c.textContent = t(CHATBOT.sampleQuestions[i])));
+    const box = container.querySelector('.agent-form textarea');
+    box.placeholder = t('Ask anything about Nehal…');
+    box.dir = lang() === 'ar' && !box.value ? 'rtl' : 'auto';
+  };
+  const offLang = onLang(paint);
+  paint();
 
   const log = container.querySelector('.agent-log');
   const form = container.querySelector('.agent-form');
@@ -277,6 +296,9 @@ export function mount(container) {
   async function send(raw) {
     const message = raw.trim();
     if (!message || input.disabled) return;
+    // written to in another language, he switches to it
+    const wrote = langOf(message);
+    if (wrote && wrote !== lang()) setLang(wrote);
     introduceInfo();
     container.querySelector('.agent-suggest')?.remove();
     input.value = '';
@@ -289,8 +311,13 @@ export function mount(container) {
     const out = addMessage('ai', '<span class="agent-typing"><i></i><i></i><i></i></span>');
     busy = true;
     clearTimeout(quietTimer);
-    halo.setState('thinking');
-    mind.thinking();
+    // what they said lands on his face first, then he gets to work
+    const felt = feelMessage(message);
+    halo.setState(felt?.mood || 'thinking');
+    if (felt?.gesture) halo.gesture(felt.gesture, 1700);
+    if (felt) setTimeout(() => busy && halo.state === felt.mood && halo.setState('thinking'), 1900);
+    mind.thinking(felt?.line);
+    const feltUntil = felt ? performance.now() + 1500 : 0;
     let ended = 'idle';
 
     try {
@@ -328,11 +355,11 @@ export function mount(container) {
         }
         const type = line.slice(0, sep);
         if (type === '0' && typeof payload === 'string') {
-          if (halo.state !== 'speaking') {
+          if (halo.state !== 'speaking' && performance.now() > feltUntil) {
             halo.setState('speaking');
             mind.answering();
           }
-          halo.pulse();
+          halo.pulse(payload);
           text += payload;
 
           out.innerHTML = formatMessage(text);
@@ -366,6 +393,7 @@ export function mount(container) {
       }
       if (!text.trim()) throw new Error(streamError || 'No answer came back. Please try again.');
       history.push({ role: 'assistant', content: text });
+      if (!acted) ended = feelAnswer(text) || 'idle';
       count('halo_answered');
       if (acted) ended = 'happy';
     } catch (err) {
@@ -378,7 +406,7 @@ export function mount(container) {
       busy = false;
       mind.done();
       if (ended === 'idle') halo.setState('idle');
-      else halo.setState(ended, { holdMs: ended === 'happy' ? 1800 : 2200 });
+      else halo.setState(ended, { holdMs: ended === 'happy' ? 1800 : ended === 'error' ? 2200 : 3200 });
       input.disabled = sendBtn.disabled = false;
       input.focus({ preventScroll: true });
     }
@@ -416,6 +444,7 @@ export function mount(container) {
     },
     destroy() {
       clearTimeout(infoTimer);
+      offLang();
       document.removeEventListener('pointerdown', onOutside);
       mind.destroy();
       halo.destroy();

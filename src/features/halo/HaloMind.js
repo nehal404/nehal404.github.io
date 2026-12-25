@@ -16,6 +16,9 @@
 
 import { currentMoment, MOMENTS } from './haloMoments.js';
 import { listenForBlow } from './blow.js';
+import { pickLine } from './haloLines.js';
+import { createHaloRoom } from './haloRoom.js';
+import { t, lang } from './haloLang.js';
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const touch = window.matchMedia?.('(hover: none)').matches ?? false;
@@ -23,12 +26,15 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) {
   const text = bubble.querySelector('.halo-bubble-text');
+  text.dir = 'auto';
   const actions = bubble.querySelector('.halo-bubble-actions');
   const avatarEl = bubble.parentElement.querySelector('.halo-avatar');
 
   let typing = 0;
   let hideTimer = 0;
   let thinkTimer = 0;
+  let readTimer = 0;
+  let reading = 0; // a reaction is on screen until then
   let nudgeTimer = 0;
   let sleepTimer = 0;
   let active = false;
@@ -41,6 +47,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
   let lastPetLine = 0;
   let typedReaction = '';
   let curiousShown = false;
+  let snaps = 0; // times the fur came off
   let anger = 0; // grows when the fur is pulled too hard, cools down over time
   let challenge = null; // { expect, until, onWin, onLose, timer }
   let hidden = false;
@@ -50,6 +57,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
 
   // ---- the bubble ---------------------------------------------------------------------
   function say(line, { kind = 'speech', ms = 5200, buttons = [], mood, moodMs = 1600 } = {}) {
+    line = t(line);
     clearTimeout(hideTimer);
     clearInterval(typing);
     lastSaid = performance.now();
@@ -61,7 +69,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'halo-bubble-btn';
-        el.textContent = b.label;
+        el.textContent = t(b.label);
         el.addEventListener('click', () => {
           hide();
           b.run();
@@ -78,17 +86,22 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       typing = setInterval(() => {
         i += 2;
         text.textContent = line.slice(0, i);
-        if (kind !== 'thought' && i % 4 === 0) halo.speak();
+        if (kind !== 'thought') halo.speak(line[i - 1]);
         if (i >= line.length) clearInterval(typing);
       }, 28);
     }
     if (ms) hideTimer = setTimeout(hide, ms + line.length * 30);
   }
+  /** One of the written lines, with its own face if it has one. */
+  function sayOne(kind, mood, opts = {}) {
+    const l = pickLine(kind, lang());
+    say(l.text, { mood: l.mood || mood, moodMs: 2200 + l.text.length * 26, ...opts });
+  }
   function hide() {
     clearInterval(typing);
     bubble.classList.remove('is-on');
   }
-  const free = () => !isBusy();
+  const free = () => !isBusy() && !room.playing;
 
   // ---- challenges: Halo asks for something and watches for it ----------------------------
   function startChallenge(c) {
@@ -165,13 +178,14 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     () => say('…wondering what you’re hiring for.', { kind: 'thought', mood: 'thinking', ms: 3600 }),
     () => say('Hiring? Paste a job description and I’ll check how she fits.', { ms: 7000, buttons: [{ label: 'Check a role', run: () => prefill('Does she fit this role? ') }] }),
     () => say('I can interview you too. Fair warning: I ask follow-ups.', { ms: 7000, mood: 'happy', buttons: [{ label: 'Interview me', run: interview }] }),
-    () => say('Ask me how her algae purifier ended up in front of Egypt’s Prime Minister.', { ms: 7000, buttons: [{ label: 'Tell me', run: () => ask('How did Oxygreen end up in front of the Prime Minister?') }] }),
-    () => say('Want to see her best automation work? I’ll open it for you.', { ms: 7000, buttons: [{ label: 'Show me', run: () => ask('Show me her best automation work') }] }),
+    () => say('Ask me how her algae purifier ended up in front of Egypt’s Prime Minister.', { ms: 7000, buttons: [{ label: 'Tell me', run: () => ask(t('How did Oxygreen end up in front of the Prime Minister?')) }] }),
+    () => say('Want to see her best automation work? I’ll open it for you.', { ms: 7000, buttons: [{ label: 'Show me', run: () => ask(t('Show me her best automation work')) }] }),
     () => say('Leave her a message? I’ll draft it, you send it.', { ms: 7000, buttons: [{ label: 'Write one', run: () => prefill('I’d like to leave Nehal a message: ') }] }),
     () => say('…wondering what you’re building.', { kind: 'thought', mood: 'thinking', ms: 3600 }),
   ];
   let playIndex = 0;
   function prefill(value) {
+    value = t(value);
     input.value = value;
     input.dispatchEvent(new Event('input'));
     input.focus();
@@ -184,7 +198,13 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     nudgeTimer = setTimeout(() => {
       const quiet = performance.now() - lastSaid > 7000;
       if (active && quiet && free() && !challenge && !input.value.trim() && halo.state !== 'sleepy' && anger < 0.5) {
-        if (nudgeIndex++ % 2 === 0) startChallenge(CHALLENGES[playIndex++ % CHALLENGES.length]);
+        if (nudgeIndex % 5 === 2) {
+          nudgeIndex++;
+          highFive();
+        } else if (nudgeIndex % 5 === 4) {
+          nudgeIndex++;
+          sayOne('idle', 'curious', { ms: 3800 });
+        } else if (nudgeIndex++ % 2 === 0) startChallenge(CHALLENGES[playIndex++ % CHALLENGES.length]);
         else ASKS[Math.floor(nudgeIndex / 2) % ASKS.length]();
       }
       scheduleNudge();
@@ -213,6 +233,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
   const coolTimer = setInterval(cool, 8000);
 
   halo.on('boop', () => {
+    if (room.playing) return;
     poke();
     if (judge('boop') || isBusy()) return;
     const now = performance.now();
@@ -223,14 +244,16 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       boops = [];
       say(pick(['Whoa… the room is spinning.', 'Too… many… boops.']), { mood: 'dizzy', moodMs: 2600 });
     } else if (boops.length === 3) say('Okay, okay! I’m awake!', { mood: 'surprised', moodMs: 900 });
-    else if (boops.length === 1) say(pick(['Boop!', 'Hey! That’s my nose. I think.', 'Hehe.']), { mood: 'happy', moodMs: 1200 });
+    else if (boops.length === 1) sayOne('boop', 'happy');
   });
   halo.on('doubleboop', () => {
+    if (room.playing) return;
     poke();
     if (judge('doubleboop') || isBusy()) return;
     say(pick(['Double boop! Bold move.', 'Boop-boop. Respect.']), { mood: 'surprised', moodMs: 1000 });
   });
   halo.on('pet', () => {
+    if (room.playing) return;
     poke();
     if (judge('pet') || isBusy()) return;
     const now = performance.now();
@@ -240,14 +263,42 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       anger = 0;
       return say('…okay. Apology accepted.', { mood: 'shy', moodMs: 2000 });
     }
-    say(pick(['Hehe, that tickles!', 'Mmm, more of that.', 'My fur is all staticky now. Thanks.', 'Okay, you’re my favourite visitor.']), { mood: 'happy' });
+    sayOne('pet', 'love');
+  });
+  halo.on('tickle', () => {
+    if (room.playing) return;
+    poke();
+    if (judge('pet') || isBusy()) return;
+    anger = 0;
+    sayOne('tickle', 'laugh');
+  });
+  halo.on('poke', () => {
+    if (room.playing) return;
+    poke();
+    if (judge('boop') || isBusy()) return;
+    sayOne('poke', 'ouch');
+    halo.gesture('hide', 1300);
+  });
+  // A high five: tap his hand quickly, or it hurts.
+  let fiveTimer = 0;
+  function highFive() {
+    clearTimeout(fiveTimer);
+    sayOne('fiveAsk', 'amazed', { moodMs: 2600, ms: 2600 });
+    halo.gesture('high-five', 2600);
+    fiveTimer = setTimeout(() => active && free() && sayOne('fiveMissed', 'sad'), 2600);
+  }
+  halo.on('five', () => {
+    clearTimeout(fiveTimer);
+    sayOne('five', 'amazed');
   });
   halo.on('hug', () => {
+    if (room.playing) return;
     poke();
     if (judge('hug') || isBusy()) return;
-    say(pick(['Aww. A hug.', 'Oh! Okay. Hug accepted.', '…I’m not blushing. You’re blushing.']), { mood: 'shy', moodMs: 2200 });
+    sayOne('hug', 'love');
   });
   halo.on('stretch', (level) => {
+    if (room.playing) return;
     poke();
     if (isBusy()) return;
     if (challenge?.gentle && level < 0.66) return; // stretching gently is the point of that challenge
@@ -255,31 +306,55 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       anger = Math.max(anger, 0.8);
       say(pick(['STOP. That’s attached to me!', 'Too far, TOO FAR!', 'Let. Go. Of. My. Fur.']), { kind: 'shout', mood: 'angry', moodMs: 3600 });
     } else if (level >= 0.33) {
-      say(pick(['Ow, ow, careful!', 'Hey, easy with the fur…']), { mood: 'error', moodMs: 1600 });
+      sayOne('stretch', 'worried', { moodMs: 1600 });
     } else if (level > 0.05) {
       say(pick(['Hey… what are you doing?', 'Uh. Hello?']), { mood: 'surprised', moodMs: 1200 });
     }
   });
   halo.on('release', (level) => {
+    if (room.playing) return;
     if (judge('release', level) || isBusy()) return;
     if (level >= 0.66) say(pick(['Hmph. Don’t do that again.', 'My poor fur…']), { mood: 'angry', moodMs: 1800 });
     else if (level >= 0.33) say('Phew. Boing.', { mood: 'happy', moodMs: 1200 });
     else say('…boing!', { mood: 'happy', moodMs: 1000 });
   });
+  const room = createHaloRoom({
+    avatar: avatarEl,
+    halo,
+    shift: 0.05,
+    doorAt: 0.78,
+    say: (kind, { mood, ms }) => {
+      sayOne(kind, mood, { ms, moodMs: 0 });
+      if (mood) halo.setState(mood);
+    },
+    sign: () => (lang() === 'ar' ? 'ممنوع\nاللمس' : 'do not\ndisturb'),
+  });
   halo.on('snap', () => {
+    if (room.playing) return;
     anger = 1.5;
+    snaps++;
+    if (snaps % 3 === 0) {
+      endChallenge();
+      room.play();
+      return;
+    }
     if (judge('snap')) return;
-    say(pick(['OW!! NOT THE FUR!', 'THAT’S IT. I’M TELLING NEHAL.', 'YOU PULLED IT RIGHT OUT!']), { kind: 'shout', mood: 'angry', moodMs: 4800, ms: 4200 });
+    if (snaps > 1 && snaps % 2 === 0) return sayOne('snapAgain', 'rage', { kind: 'shout', ms: 3200 });
+    sayOne('snap', 'rage', { kind: 'shout', moodMs: 3800, ms: 3000 });
+    // and he does tell her
+    if (snaps === 1) setTimeout(() => active && free() && snaps < 3 && sayOne('told', 'huff', { ms: 3600 }), 5000);
   });
   halo.on('spin', () => {
+    if (room.playing) return;
     poke();
     if (judge('spin') || isBusy()) return;
-    say(pick(['Whoa… stop spinning the room.', 'Everything is going in circles…']), { mood: 'dizzy', moodMs: 2600 });
+    sayOne('spin', 'dizzy');
   });
   halo.on('shake', () => {
+    if (room.playing) return;
     poke();
     if (judge('shake') || isBusy()) return;
-    say(pick(['Bzzt! Static!', 'Now my fur is standing up. Thanks.']), { mood: 'surprised', moodMs: 1400 });
+    sayOne('shake', 'surprised');
   });
   halo.on('dusty', () => {
     if (isBusy() || !free()) return;
@@ -304,11 +379,11 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
   halo.on('bored', () => {
     if (performance.now() - lastBored < 90000 || isBusy() || !free()) return;
     lastBored = performance.now();
-    say(pick(['*combs fur* …still here.', 'Ask me something. My fur is already perfect.', 'Hmm. Hmmmm.']), { kind: 'thought', ms: 3800 });
+    sayOne('bored', 'bored', { kind: 'thought', ms: 3800 });
   });
   halo.on('stare', () => {
     if (judge('stare') || isBusy() || !free()) return;
-    say(pick(['Are you… staring at me?', 'Do I have something on my face?']), { mood: 'shy', moodMs: 2400 });
+    sayOne('stare', 'sly');
   });
 
   // Pointer near: a curious look (once). Leaving the page and coming back: hide and seek.
@@ -373,7 +448,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     const h = new Date().getHours();
     const hello = h < 5 ? 'Up late? Me too.' : h < 12 ? 'Good morning!' : h < 18 ? 'Good afternoon!' : 'Good evening!';
     const today = MOMENTS[currentMoment()];
-    return `${hello} ${today ? today.line + ' ' : ''}I’m Halo. Ask me anything about Nehal, or poke me.`;
+    return `${t(hello)} ${today ? `${t(today.line)} ` : ''}${t('I’m Halo. Ask me anything about Nehal, or poke me.')}`;
   }
 
   // ---- hooks for the chat ---------------------------------------------------------------
@@ -401,6 +476,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     },
     deactivate() {
       active = false;
+      clearTimeout(readTimer);
       leftAt = performance.now();
       clearTimeout(nudgeTimer);
       clearTimeout(sleepTimer);
@@ -409,20 +485,27 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     },
     /** A line from outside (the game uses it to narrate). */
     say: (line, mood) => say(line, { mood, ms: 6500 }),
-    thinking() {
+    thinking(first = '') {
       asked++;
       typedReaction = '';
       typeStart = 0;
       endChallenge();
       poke();
       let i = 0;
-      say(THOUGHTS[0], { kind: 'thought', ms: 0 });
+      // a reaction to what they said is spoken, and stays long enough to be read
+      if (first) say(first, { ms: 0 });
+      else say(THOUGHTS[0], { kind: 'thought', ms: 0 });
       clearInterval(thinkTimer);
-      thinkTimer = setInterval(() => say(THOUGHTS[++i % THOUGHTS.length], { kind: 'thought', ms: 0 }), 1500);
+      clearTimeout(readTimer);
+      reading = first ? performance.now() + 1500 + first.length * 26 : 0;
+      thinkTimer = setInterval(() => performance.now() > reading && say(THOUGHTS[++i % THOUGHTS.length], { kind: 'thought', ms: 0 }), 1500);
     },
     answering() {
       clearInterval(thinkTimer);
-      hide();
+      clearTimeout(readTimer);
+      const left = reading - performance.now();
+      if (left > 0) readTimer = setTimeout(hide, left);
+      else hide();
     },
     acted(tool) {
       clearInterval(thinkTimer);
@@ -449,6 +532,8 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
       clearInterval(thinkTimer);
       clearInterval(coolTimer);
       clearTimeout(typeTimer);
+      clearTimeout(fiveTimer);
+      room.destroy();
       window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('mouseout', onOut);
       input.removeEventListener('input', onType);
