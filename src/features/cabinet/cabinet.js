@@ -6,6 +6,7 @@ import { ROWS, PLAQUE } from './content.js';
 import * as D from './devices.js';
 import * as E from './devices2.js';
 import { makePlaque } from './plaque.js';
+import { count } from '../../shared/visits.js';
 
 const { addPoster, makeEnv, reduced, softDot } = D;
 
@@ -361,6 +362,7 @@ export async function createCabinet(root, { cine = null } = {}) {
     active = it;
     openedAt = scrollY;
     dispatchEvent(new CustomEvent('cabinet:out', { detail: true }));
+    count('cabinet_opened', { item: it.name }, { once: true });
     cardEl.innerHTML = `<p class="label">${it.kind}</p><h3>${it.name}</h3><p>${it.text}</p>${it.facts ? `<dl class="shelf-facts">${it.facts.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}${it.role ? `<p class="shelf-role">${it.role}</p>` : ''}<div class="shelf-actions"></div>`;
     const bar = cardEl.querySelector('.shelf-actions');
     (it.actions ?? []).forEach((a) => {

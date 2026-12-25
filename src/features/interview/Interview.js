@@ -8,6 +8,7 @@ import './interview.css';
 import { readCv, redact, tidy, CvError } from './cvText.js';
 import { SAMPLE_CVS } from './samples.js';
 import { visitorId } from '../../shared/visitor.js';
+import { count } from '../../shared/visits.js';
 
 const QUESTIONS = 5;
 const PARTS = [
@@ -162,6 +163,7 @@ export function mountInterview(root, { endpoint }) {
     renderPipeline();
     try {
       const data = await api('analyze', { cv });
+      count('interview_started');
       if (!alive) return;
       profile = data.profile;
       matches = data.matches;

@@ -9,6 +9,7 @@ import * as Journey from './sections/journey/Journey.js';
 import * as Skills from './sections/skills/Skills.js';
 import * as Chatbot from './sections/chatbot/Chatbot.js';
 import { createHaloCompanion } from './features/halo/HaloCompanion.js';
+import { initVisits } from './shared/visits.js';
 
 const SECTIONS = [
   { id: 'home', label: 'Home', module: Home },
@@ -25,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.portfolioApp = new App(SECTIONS);
   window.particleStage = createStage();
   window.haloGuide = createHaloCompanion(window.portfolioApp);
+  initVisits(window.portfolioApp);
 
   // The Halo loading screen (index.html) leaves once the fonts, and so the name, are ready.
   const loader = document.getElementById('halo-loader');

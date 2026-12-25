@@ -1,0 +1,41 @@
+/* The cookie question (Europe only) and the "Privacy" note under Halo's chat. */
+.visits-ask {
+  position: fixed;
+  left: clamp(12px, 2vw, 26px);
+  bottom: clamp(12px, 2vw, 22px);
+  z-index: 3998;
+  width: min(330px, calc(100vw - 150px)); /* leaves Halo's corner free */
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: rgba(10, 10, 13, 0.94);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+}
+.visits-ask.is-on { opacity: 1; transform: none; }
+.visits-ask p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--fg-2); }
+.visits-ask div { display: flex; gap: 8px; }
+.visits-ask button, .visits-note button {
+  padding: 9px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--fg);
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 0.3s var(--ease-out);
+}
+.visits-ask button { flex: 1; }
+.visits-ask button:hover, .visits-note button:hover { border-color: var(--fg); }
+
+@media (max-width: 899px) { /* Halo and his bubble fill the bottom of a phone: sit under the menu instead */
+  .visits-ask { top: calc(var(--nav-h) + 4px); right: 12px; bottom: auto; left: 12px; width: auto; transform: translateY(-10px); }
+}
+
+.visits-note { margin-top: 18px; max-width: 520px; }
+.visits-note summary { display: inline-block; padding: 6px 0; cursor: pointer; list-style: none; transition: color 0.3s var(--ease-out); }
+.visits-note summary::-webkit-details-marker { display: none; }
+.visits-note summary:hover, .visits-note[open] summary { color: var(--fg); }
+.visits-note p { margin: 6px 0 12px; font-size: 13px; line-height: 1.55; color: var(--fg-2); }

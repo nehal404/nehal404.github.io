@@ -2,6 +2,7 @@ import './studio.css';
 import { STUDIO } from '../../data/automate.js';
 import { SITE, CHATBOT } from '../../data/site.js';
 import { visitorId } from '../../shared/visitor.js';
+import { count } from '../../shared/visits.js';
 
 /**
  * Automation studio: the visitor describes a task they do by hand; Halo designs the
@@ -108,6 +109,7 @@ export function mount(container) {
 
   /** Draw a ready-made design (an example, or the fallback). */
   async function drawReady(entry, hello = '') {
+    count('design_example', { design: entry.id });
     setBusy(true);
     againBtn.hidden = true;
     summary.classList.remove('is-on');
@@ -162,6 +164,7 @@ export function mount(container) {
       }
       next = r.workflow;
       remember(task, next);
+      count('design_drawn');
     }
     show(next);
     await graph.design();

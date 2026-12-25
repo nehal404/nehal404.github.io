@@ -8,6 +8,7 @@ import { CHATBOT, SITE } from '../../data/site.js';
 import { createHaloAvatar } from '../../features/halo/HaloAvatar.js';
 import { createHaloMind } from '../../features/halo/HaloMind.js';
 import { visitorId } from '../../shared/visitor.js';
+import { count, privacyNote } from '../../shared/visits.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -77,6 +78,8 @@ export function mount(container) {
       </div>
     </div>
   `;
+
+  privacyNote(container.querySelector('.agent'));
 
   const log = container.querySelector('.agent-log');
   const form = container.querySelector('.agent-form');
@@ -363,6 +366,7 @@ export function mount(container) {
       }
       if (!text.trim()) throw new Error(streamError || 'No answer came back. Please try again.');
       history.push({ role: 'assistant', content: text });
+      count('halo_answered');
       if (acted) ended = 'happy';
     } catch (err) {
       ended = 'error';
