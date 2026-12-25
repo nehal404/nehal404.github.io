@@ -2,10 +2,12 @@
  * Halo has a life when nobody is looking. Come in late and he's in bed; come back after a while
  * and he's cooking, in the bath, at the gym, losing a game… and you've caught him at it.
  *
- * createHaloHome({ avatar, halo, say }) → { begin(scene), caught(), visit(), on, destroy() }
+ * createHaloHome({ avatar, halo, say }) → { begin, caught, visit, join, leave, on, along, destroy }
  *   begin(scene)   starts doing something (a key of SCENES, or his own pick)
  *   caught()       somebody is here: he's startled, says so, and puts it away. Resolves when done
  *   visit()        both, for somebody walking in
+ *   join(scene)    does something alongside the visitor (popcorn while a film plays); nobody is
+ *                  startled, and leave() ends it quietly
  *   say(kind, { mood, ms })   says one of the written lines
  */
 import './haloHome.css';
@@ -126,6 +128,7 @@ export const HOME_SCENES = Object.keys(SCENES).filter((k) => k !== 'bed');
 
 export function createHaloHome({ avatar, halo, say }) {
   let on = null; // the scene he's in
+  let along = false; // he's doing it together with the visitor
   let layers = [];
   let chewing = 0;
   let lastScene = '';
@@ -162,6 +165,7 @@ export function createHaloHome({ avatar, halo, say }) {
     const s = SCENES[key];
     on = lastScene = key;
     avatar.classList.add('halo-at-home');
+    avatar.dataset.doing = key;
     avatar.classList.toggle('is-floating', !!s.float);
     layer(s.back, true);
     layer(s.front, false);
@@ -171,9 +175,15 @@ export function createHaloHome({ avatar, halo, say }) {
     chewing = setInterval(() => {
       if (s.chew) halo.speak('a');
       if (s.down) halo.look(Math.sin(performance.now() / 700) * 0.4, 1, 400);
+      // after he has said or felt something, back to what he was doing
+      if (along && halo.state === 'idle') {
+        halo.setState(s.mood);
+        if (s.gesture) halo.gesture(s.gesture, 1e7);
+      }
     }, 260);
   }
   function putAway() {
+    delete avatar.dataset.doing;
     clearInterval(chewing);
     const old = layers;
     layers = [];
@@ -186,7 +196,7 @@ export function createHaloHome({ avatar, halo, say }) {
   let catching = null;
   /** However many times they're noticed, he's caught once. */
   function caught() {
-    if (!on && !catching) return Promise.resolve();
+    if (along || (!on && !catching)) return Promise.resolve();
     return (catching ||= startle().finally(() => (catching = null)));
   }
   async function startle() {
@@ -206,9 +216,31 @@ export function createHaloHome({ avatar, halo, say }) {
     await wait(450);
   }
 
+  function join(key) {
+    if (on || catching || !SCENES[key]) return false;
+    begin(key);
+    along = true;
+    return true;
+  }
+  /** quiet: something bigger has taken over his face and hands already. */
+  function leave(quiet = false) {
+    if (!along) return;
+    along = false;
+    on = null;
+    putAway();
+    if (quiet) return;
+    halo.gesture('none', 0);
+    halo.setState('idle');
+  }
+
   return {
     begin,
     caught,
+    join,
+    leave,
+    get along() {
+      return along ? on : null;
+    },
     async visit(name) {
       begin(name, true);
       await wait(1700);
@@ -219,6 +251,7 @@ export function createHaloHome({ avatar, halo, say }) {
     },
     destroy() {
       gone = true;
+      along = false;
       on = null;
       putAway();
     },

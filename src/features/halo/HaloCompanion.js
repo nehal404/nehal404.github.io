@@ -217,7 +217,7 @@ export function createHaloCompanion(app) {
     ? null
     : createCabinetHints({
         halo: { gesture: halo.gesture, look: halo.look, size: () => root.offsetWidth },
-        can: () => born && !dismissed && !tour && (visible || cabinetOut) && !bubble.classList.contains('is-on'),
+        can: () => born && !dismissed && !tour && !filming && (visible || cabinetOut) && !bubble.classList.contains('is-on'),
         fly: (x, y) => {
           hinting = true;
           update();
@@ -461,7 +461,7 @@ export function createHaloCompanion(app) {
       arrive();
       return;
     }
-    if (home.on || play.busy) return;
+    if ((home.on && !home.along) || play.busy) return;
     if (seen.has(id) || !INTROS[id]) return;
     seen.add(id);
     if (bubble.classList.contains('is-on') && actions.childElementCount) return; // don't talk over a question
@@ -519,7 +519,7 @@ export function createHaloCompanion(app) {
   let around = performance.now();
   const onAround = () => {
     around = performance.now();
-    if (home.on && greeted) home.caught();
+    if (home.on && !home.along && greeted) home.caught();
   };
   window.addEventListener('pointermove', onAround, { passive: true });
   window.addEventListener('pointerdown', onAround, { passive: true });
@@ -532,6 +532,51 @@ export function createHaloCompanion(app) {
   };
   document.addEventListener('visibilitychange', onTab);
 
+  // ---- doing things together ---------------------------------------------------------
+  // What the visitor is busy with, and what he does next to them meanwhile.
+  const WITH_PROJECT = { 'AI Automation': 'code', 'This portfolio': 'paint', 'AI Recruitment Automation': 'study' };
+  const WITH_SECTION = { home: ['music', 'game'], about: ['plant', 'eat'], journey: ['gym', 'eat'], skills: ['yoga', 'music'] };
+  let filming = false; // a film is playing in the cabinet
+  let freeUntil = 0; // he has something else to do first
+  let wantKey = null;
+  let wantSince = 0;
+  const together = new Set(); // what he has already said something about
+  const onFilm = (e) => {
+    filming = e.detail;
+    // on a phone he sits in the gap between the screen and the words under it
+    if (filming && window.innerWidth <= 760) {
+      const words = document.querySelector('.shelf-card')?.getBoundingClientRect().top || window.innerHeight * 0.75;
+      flyTo(window.innerWidth / 2, words - root.offsetHeight / 2 - 12);
+    } else if (!hinting) flyHome();
+    update();
+  };
+  window.addEventListener('cabinet:film', onFilm);
+  for (const k in WITH_SECTION) WITH_SECTION[k] = pick(WITH_SECTION[k]); // one each for this visit
+  function withVisitor() {
+    if (filming) return ['movie', 600];
+    if (section === 'projects') {
+      const name = document.querySelector('.work-row[aria-expanded="true"] .work-name')?.textContent.trim();
+      return name && WITH_PROJECT[name] ? [WITH_PROJECT[name], 2500] : null;
+    }
+    return WITH_SECTION[section] ? [WITH_SECTION[section], 7000] : null;
+  }
+  const followTimer = setInterval(() => {
+    if (reduced) return;
+    const now = performance.now();
+    const ok = visible && born && greeted && !tour && !play.busy && !hinting;
+    const [key, after] = (ok && withVisitor()) || [null, 0];
+    if (key !== wantKey) {
+      wantKey = key;
+      wantSince = now;
+    }
+    if (home.along && home.along !== key) return home.leave(play.busy);
+    if (!key || home.on || now < freeUntil || now - wantSince < after) return;
+    if (halo.state !== 'idle' || (bubble.classList.contains('is-on') && key !== 'movie')) return;
+    if (!home.join(key) || together.has(key)) return;
+    together.add(key);
+    setTimeout(() => home.along === key && play.react(`with_${key}`, undefined, { ms: 2600 }), 900);
+  }, 400);
+
   let ticking = false;
   function update() {
     ticking = false;
@@ -540,7 +585,7 @@ export function createHaloCompanion(app) {
       if (!inHero()) born = true;
     }
     // The tour keeps its guide on screen, even at the studio stop.
-    const want = !dismissed && born && !inChat() && (!inStudio() || !!tour) && (!cabinetOut || !!tour || hinting);
+    const want = !dismissed && born && !inChat() && (!inStudio() || !!tour) && (!cabinetOut || !!tour || hinting || filming);
     setVisible(want);
     root.classList.toggle('is-hero', inHero()); // sit above the hero's footer line
     const id = currentSection();
@@ -913,7 +958,12 @@ export function createHaloCompanion(app) {
   slot?.addEventListener('pointerdown', onNameTap, { passive: true });
 
   // ---- personality ------------------------------------------------------------------
-  halo.on('boop', () => !play.busy && !home.on && menu());
+  halo.on('boop', () => {
+    if (play.busy || (home.on && !home.along)) return;
+    freeUntil = performance.now() + 14000;
+    home.leave();
+    menu();
+  });
   // Dust: left alone for a while, Halo gets dusty. Blow into the mic (or shake the cursor
   // over it, or pet it) and it sneezes the dust away.
   halo.on('dusty', () => {
@@ -945,7 +995,7 @@ export function createHaloCompanion(app) {
   const play = createHaloPlay({
     halo,
     lang,
-    can: () => !tour && visible && !home.on && !(bubble.classList.contains('is-on') && actions.childElementCount),
+    can: () => !tour && visible && (!home.on || !!home.along) && !(bubble.classList.contains('is-on') && actions.childElementCount),
     speak: (text, { ms }) => say(text, { ms }),
     room: { avatar: root.querySelector('.halo-pal-avatar'), shift: -0.62, doorAt: 0.12 },
   });
@@ -957,15 +1007,19 @@ export function createHaloCompanion(app) {
   const whimTimer = setInterval(() => {
     const now = performance.now();
     if (now < whimAt || whims >= 7 || document.hidden) return;
-    if (!visible || tour || !born || section === 'cabinet' || cabinetOut || play.busy || home.on || halo.state !== 'idle' || bubble.classList.contains('is-on')) return;
-    if (now - around > 22000 && !reduced) {
+    if (!visible || tour || !born || section === 'cabinet' || cabinetOut || play.busy || (home.on && !home.along) || (halo.state !== 'idle' && !home.along) || bubble.classList.contains('is-on')) return;
+    if (now - around > 22000 && !reduced && !home.along) {
       whimAt = now + 30000;
       home.begin();
       return;
     }
     whims++;
     whimAt = now + 45000 + Math.random() * 35000;
-    if (whims % 3 === 2) play.highFive();
+    if (whims % 3 === 2) {
+      freeUntil = now + 9000; // he needs his hands
+      home.leave();
+      play.highFive();
+    }
     else if (whims % 3 === 1 && LINES.en[section]) play.react(section, 'curious', { ms: 3600 });
     else play.react('idle', 'curious', { ms: 3600 });
   }, 1000);
@@ -994,6 +1048,8 @@ export function createHaloCompanion(app) {
       clearInterval(whimTimer);
       play.destroy();
       home.destroy();
+      clearInterval(followTimer);
+      window.removeEventListener('cabinet:film', onFilm);
       window.removeEventListener('pointermove', onAround);
       window.removeEventListener('scroll', onAround);
       window.removeEventListener('pointerdown', onAround);

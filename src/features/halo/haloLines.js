@@ -104,6 +104,18 @@ export const LINES = {
     movie: ['Shh! This is the part where… you blocked it.', 'I’m not crying. It’s a very sad popcorn.', 'You can sit. No talking. No chewing. Only I chew.', 'WAIT. He was the robot the whole time?!'],
     yoga: ['Ommm… and it’s gone. My peace. Gone.', 'I am one with the… what do you need?', 'I was floating! Did you see? I was floating!', 'Breathe in. Breathe out. Who are you?'],
 
+    // ---- alongside the visitor ----
+    with_movie: ['Shh, it’s starting. Popcorn?', 'Move over. I brought popcorn.', 'I’ve seen this one. No spoilers.'],
+    with_code: ['You read. I’ll debug.', 'Pair programming! You look, I break things.'],
+    with_paint: ['You look around. I’ll paint it.', 'Hold still. No, not you. The website.'],
+    with_study: ['Studying with you. Go on, I’m taking notes.', 'Read slowly. I’m a page behind.'],
+    with_music: ['You explore. I’ll do the music.', 'Every good visit needs a soundtrack.'],
+    with_game: ['Take your time. I’m on level two.', 'You browse, I play. Teamwork.'],
+    with_plant: ['You read about her. I’ll water Gerald.', 'Gerald wanted to meet you.'],
+    with_gym: ['Long path. I’ll do reps while you scroll.', 'You scroll, I lift. We both train.'],
+    with_eat: ['You read, I eat. Fair.', 'Don’t mind me. Lunch.'],
+    with_yoga: ['Such a calm lake. Ommm.', 'Breathe in. Click a light. Breathe out.'],
+
     // ---- when nothing is happening ----
     idle: [
       ['Do I look taller today?', 'proud'], ['I counted my fur. I lost count at four.', 'thinking'], ['I had a great idea just now. It left.', 'surprised'],
@@ -169,6 +181,16 @@ export const LINES = {
     plant: ['ده سيد. سلّم على سيد.', 'طول النهارده ملّي كامل!', 'بغنّيله. وبيمثّل إنه مبسوط.', 'كنا بنتكلم في موضوع خاص.'],
     movie: ['ششش! دي الحتة اللي… وقفت قدامي.', 'مش بعيّط. ده الفشار حزين أوي.', 'اقعد. من غير كلام ومن غير أكل. أنا بس اللي آكل.', 'استنى. هو كان الروبوت من الأول؟!'],
     yoga: ['أوممم… وراحت. راحت النفسية.', 'أنا والكون واحد… عايز إيه؟', 'كنت طاير! شفتني؟ كنت طاير!'],
+    with_movie: ['ششش، هيبدأ. فشار؟', 'وسّعلي. جبت فشار.', 'شفته قبل كده. مش هحرق.'],
+    with_code: ['اقرا إنت. أنا هصلّح الكود.', 'شغل جماعي! إنت تبص وأنا أبوّظ.'],
+    with_paint: ['اتفرج إنت، وأنا هرسم.', 'اثبت. لأ مش إنت. الموقع.'],
+    with_study: ['بذاكر معاك. كمّل، أنا بكتب ورا.', 'اقرا بالراحة. أنا متأخر صفحة.'],
+    with_music: ['اتفرج إنت، والمزيكا عليّا.', 'أي زيارة حلوة لازملها أغنية.'],
+    with_game: ['خد راحتك. أنا في تاني ليفل.', 'إنت تتفرج وأنا ألعب. فريق.'],
+    with_plant: ['اقرا عنها إنت، وأنا هسقي سيد.', 'سيد كان نفسه يتعرف عليك.'],
+    with_gym: ['الطريق طويل. هتمرّن وإنت بتنزل.', 'إنت تسكرول وأنا أشيل. كلنا بنتمرّن.'],
+    with_eat: ['إنت تقرا وأنا آكل. عدل.', 'كأني مش هنا. بتغدى.'],
+    with_yoga: ['البحيرة هادية أوي. أوممم.', 'خد نفس. دوس على نور. طلّع النفس.'],
     bored: [['*بيمشّط الفرو* …لسه هنا.', 'bored'], ['بظبط الفرو بس. كأني مش موجود.', 'bored'], ['زهقان. تدوس عليّا؟', 'plead'], ['سمّيت كل بيكسل باسمه. ده عمر.', 'nerd'], ['بسيح. بأدب.', 'melt']],
     about: [['هي اللي عملتني على فكرة. من غير ضغط.', 'proud'], ['دي ضحكتها بجد. بتاعتي مرسومة.', 'giggle']],
     projects: [['افتح واحد. هلبس النضارة.', 'nerd'], ['قريتهم كلهم. مرتين. للتسلية.', 'nerd']],

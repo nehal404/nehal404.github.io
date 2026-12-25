@@ -452,12 +452,14 @@ export async function createCabinet(root, { cine = null } = {}) {
       root.append(box);
       requestAnimationFrame(() => box.classList.add('is-on'));
     }, reduced ? 0 : 1500);
+    dispatchEvent(new CustomEvent('cabinet:film', { detail: true })); // Halo brings popcorn
     labels(it);
   }
   function stopFilm() {
     if (!film) return;
     clearTimeout(film.wait);
     film.box.remove();
+    dispatchEvent(new CustomEvent('cabinet:film', { detail: false }));
     gsap.to(film.it, { sway: 1, duration: 0.8 });
     const { it } = film;
     film = null;

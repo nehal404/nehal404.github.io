@@ -34,7 +34,7 @@ export function createHaloPlay({ halo, speak, can = () => true, lang = () => 'en
     if (room?.playing || (!always && !can())) return false;
     const l = pickLine(kind, lang());
     speak(l.text, { mood: l.mood || mood, ms, shout });
-    halo.setState(l.mood || mood, { holdMs: holdMs + l.text.length * 26 });
+    if (l.mood || mood) halo.setState(l.mood || mood, { holdMs: holdMs + l.text.length * 26 });
     return true;
   }
 
