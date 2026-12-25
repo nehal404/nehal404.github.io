@@ -94,6 +94,7 @@ const MOODS = {
   melt: { ...BASE, len: 1.05, bright: 0.98, droop: 1.6, eye: 1.05, browY: 0.5, browTilt: 0.5, smile: 0.9, wide: 0.7, tilt: 0.08 },
   huff: { ...BASE, len: 1.22, bright: 0.98, browTilt: -0.9, browY: 0.1, smile: -0.6, wide: 0.5, tilt: -0.16 },
   poker: { ...BASE, len: 0.98, bright: 0.9, smile: 0, wide: 0.8, browY: 0.05, cut: 0.16 },
+  watch: { ...BASE, len: 1.04, bright: 1, eye: 1.12, browY: 0.35, smile: 0.35 },
   bored: { ...BASE, len: 0.98, bright: 0.78, eye: 0.95, lid: 0.5, browY: -0.15, tilt: 0.1, smile: -0.15, wide: 0.3 },
 };
 
@@ -140,8 +141,19 @@ export const HALO_MOODS = Object.keys(MOODS);
 const SHOULDER = { x: 0.13, y: 0.06 };
 const ARM = 0.34; // arm length: shorter reach bends the elbow, longer stretches the arm
 const rest = (side, now) => ({ x: side * 0.31, y: 0.27 + Math.sin(now / 1100 + side) * 0.008, rest: true });
-function handPose(mood, gesture, side, now, variant) {
+function handPose(mood, gesture, side, now, variant, gt = 0) {
   const R = side === 1; // right hand (the visitor's right)
+  // ---- at the cinema: the left arm hugs the bucket, the right one is busy (gt: ms into it)
+  if (gesture === 'bucket' || gesture === 'snack' || gesture === 'toss' || gesture === 'throw' || gesture === 'scratch') {
+    if (!R) return { x: -0.13, y: 0.2, grip: 0.3, dir: [1, 0.25], bend: 0.8 };
+    const inside = { x: 0.045, y: 0.2, grip: 0.4, dir: [-0.2, 1], bend: 0.7 };
+    if (gesture === 'bucket') return { x: 0.13, y: 0.205, grip: 0.3, dir: [-1, 0.25], bend: 0.8 };
+    if (gesture === 'scratch') return { x: 0.1, y: -0.235, jx: Math.sin(now / 48) * 0.017, jy: Math.cos(now / 48) * 0.008, grip: 0.3, wiggle: 1, mode: 'touch' };
+    if (gt < 380) return inside;
+    if (gesture === 'snack') return gt < 1150 ? { x: 0.035, y: 0.085, grip: 0.7, dir: [-0.6, -0.8], bend: 0.5 } : inside;
+    if (gesture === 'toss') return gt < 620 ? { x: 0.2, y: -0.06, grip: -0.4, dir: [0.1, -1] } : { x: 0.2, y: 0.1, grip: 0, dir: [0.4, -1] };
+    return gt < 720 ? { x: 0.3, y: -0.12, grip: 0.8, dir: [0.4, -1] } : gt < 1100 ? { x: 0.12, y: -0.15, grip: -0.5, dir: [-1, -0.3] } : { x: 0.2, y: 0.12, grip: 0 };
+  }
   if (gesture === 'wave') {
     if (!R) return rest(side, now);
     return { x: 0.31, y: -0.2, jx: Math.sin(now / 105) * 0.04, grip: -0.2 };
@@ -579,6 +591,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   let variant = 0.3; // picks between two takes of some poses
   let gesture = null;
   let gestureUntil = 0;
+  let gestureSince = 0;
   // hand state: position/velocity in units of the size, from the centre
   const hands = [-1, 1].map((side) => ({ side, x: side * 0.27, y: 0.22, vx: 0, vy: 0, grip: 0, jx: 0, jy: 0, pose: {} }));
   const handsW = hands.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, mode: null }));
@@ -600,6 +613,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
   const tufts = []; // { x, y (canvas, 0…1), vx, vy, a, va, floor, hairs, lift }
   let bare = 0; // how bald it looks, 0 → 1
   let growing = 0; // strands' lengths per second
+  const popcorn = []; // pieces in the air: { x, y, vx, vy, a, home (lands in its mouth), t, ms, x0, y0 }
+  let pinched = 0; // a piece between its fingers, until then
   let mendTimer = 0;
   let bundle = 0; // fur held in its arms, 0 → 1
   let sag = 0; // melting, 0 → 1
@@ -1045,6 +1060,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     drawDust(now, dt, S, cx, cy);
     drawTufts(face, now, S, cx, cy);
     drawHands(now, S, cx, cy);
+    drawPopcorn(face, now, dt, S, cx, cy);
   }
 
   /** Moves every strand and writes its ribbon into `verts`. Returns the vertex count. */
@@ -1286,7 +1302,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     const tilt = m.tilt;
     for (let i = 0; i < 2; i++) {
       const h = hands[i];
-      let p = handPose(mood, gesture, h.side, now, variant);
+      let p = handPose(mood, gesture, h.side, now, variant, now - gestureSince);
       if (moment === 'ramadan' && h.side === -1 && (p.rest || p.low)) p = { x: -0.29, y: 0.09 + Math.sin(now / 900) * 0.01, grip: 0.9, lantern: true };
       h.pose = p;
       // poses near the face follow the head's tilt
@@ -1473,6 +1489,83 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     }
     ctx.restore();
   }
+  // ---- popcorn ------------------------------------------------------------------------------
+  function piece(ctx, S, x, y, a, k = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    const r = S * 0.025 * k;
+    ctx.strokeStyle = 'rgba(70,45,10,0.85)';
+    ctx.lineWidth = S * 0.006;
+    const blobs = [[0, -0.7, 1], [0.8, 0.1, 0.95], [-0.75, 0.15, 1], [0.05, 0.75, 0.85]];
+    for (const pass of [0, 1]) {
+      ctx.fillStyle = pass ? '#fff6dc' : 'rgba(70,45,10,0.85)';
+      for (const [bx, by, z] of blobs) {
+        ctx.beginPath();
+        ctx.arc(bx * r, by * r, r * z + (pass ? 0 : S * 0.004), 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = '#f2b84b';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.4, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawPopcorn(ctx, now, dt, S, cx, cy) {
+    if (now < pinched) piece(ctx, S, handsW[1].x - S * 0.012, handsW[1].y - S * 0.012, 0.3);
+    for (let i = popcorn.length - 1; i >= 0; i--) {
+      const q = popcorn[i];
+      q.a += dt * 9;
+      if (q.home) {
+        // up in an arc, and down into its mouth
+        q.t += dt * 1000;
+        const k = Math.min(1, q.t / q.ms);
+        q.x = q.x0 + (cx / S + 0.002 - q.x0) * k;
+        q.y = q.y0 + (cy / S + 0.055 - q.y0) * k - Math.sin(k * Math.PI) * 0.42;
+        if (k >= 1) {
+          popcorn.splice(i, 1);
+          chew();
+          continue;
+        }
+      } else {
+        q.vy += 1.5 * dt;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        if (q.y > 1.1 || q.x < -0.2 || q.x > 1.2) {
+          popcorn.splice(i, 1);
+          continue;
+        }
+      }
+      piece(ctx, S, q.x * S, q.y * S, q.a);
+    }
+  }
+  /** Munch, munch: the mouth works and crumbs fall. */
+  function chew(times = 5) {
+    for (let i = 0; i < times * 2; i++) setTimeout(() => speak(i % 2 ? 'm' : 'a'), i * 125);
+    for (let i = 0; i < 4; i++) flying.push({ x: (Math.random() - 0.5) * 0.05, y: 0.07, vx: (Math.random() - 0.5) * 0.35, vy: 0.05 + Math.random() * 0.15, s: 0.0035 + Math.random() * 0.003, life: 0.7, rgb: [255, 226, 150] });
+  }
+  /** One thing to do with popcorn: 'snack' eats it, 'toss' catches it in the mouth, 'throw' lets the screen have it. */
+  function popcornBit(kind) {
+    gesture = kind;
+    gestureSince = performance.now();
+    gestureUntil = Infinity;
+    const later = (ms, fn) => setTimeout(() => gesture === kind && fn(), ms);
+    const from = () => ({ x: handsW[1].x / size, y: handsW[1].y / size, a: 0 });
+    later(330, () => (pinched = performance.now() + (kind === 'snack' ? 640 : kind === 'toss' ? 210 : 420)));
+    if (kind === 'snack') later(970, () => chew());
+    if (kind === 'toss') {
+      later(560, () => {
+        const f = from();
+        popcorn.push({ ...f, x0: f.x, y0: f.y, home: true, t: 0, ms: 950 });
+        lookUntil = performance.now() + 950;
+        gaze.tx = 0.15;
+        gaze.ty = -1;
+      });
+    }
+    if (kind === 'throw') later(760, () => { for (let i = 0; i < 3; i++) popcorn.push({ ...from(), vx: -1 - Math.random() * 0.6, vy: -0.75 - Math.random() * 0.35 }); });
+  }
+
   /** Everything left falls off. */
   function pluckAll() {
     pluck(fur.map((_, i) => i).sort(() => Math.random() - 0.5));
@@ -2966,6 +3059,7 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     setLook(l) {
       look = { ...LOOK, ...(l || {}) };
     },
+    popcorn: popcornBit,
     /** Chalk on its face and fur, and the little scene where it cleans itself. */
     /** Fur: how much is left (0…1), all of it off, picked up, and grown back. */
     get furLeft() {
@@ -3006,7 +3100,8 @@ export function createHaloAvatar(host, { strands = 1300, moment = currentMoment(
     /** A short gesture on top of the mood: 'wave', 'point', 'point-right', 'point-down', 'hold', 'hold-right', 'chalk', 'chalk-left', 'wipe', 'scrub', 'see-hands', 'high-five' or 'hide'. */
     gesture(name, ms = 1800) {
       gesture = name;
-      gestureUntil = performance.now() + ms;
+      gestureSince = performance.now();
+      gestureUntil = gestureSince + ms;
     },
     on(name, fn) {
       (listeners[name] ||= []).push(fn);

@@ -218,7 +218,8 @@ export const ROWS = [
         name: 'RoboDoc on national TV',
         kind: 'GenZ, on DMC · December 2024',
         text: 'We took RoboDoc 4 in front of the judges and investors on the GenZ show, and it won its funding. Press play to watch the episode, in Arabic.',
-        actions: [{ label: 'Watch the episode', play: 'mc5CbZx5E_4', title: 'RoboDoc on the GenZ show, DMC', zoom: { x: 0.17, y: 1.0, width: 1.2, tall: 0.72, above: 0, mid: -0.02, phone: 0.5 } }],
+        actions: [{ label: 'Watch the episode', play: 'mc5CbZx5E_4', start: 270, // at 4:30, her choice
+          title: 'RoboDoc on the GenZ show, DMC', zoom: { x: 0.17, y: 1.0, width: 1.2, tall: 0.72, above: 0, mid: -0.02, phone: 0.5 } }],
         at: [0.2, 1.5, -0.6],
         to: 1.0,
         size: [0.58, 0.44],

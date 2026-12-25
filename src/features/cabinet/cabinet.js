@@ -452,7 +452,7 @@ export async function createCabinet(root, { cine = null } = {}) {
     box.className = 'cab-film';
     const f = (film = { it, a, box });
     f.wait = setTimeout(() => {
-      box.innerHTML = `<iframe title="${a.title}" src="https://www.youtube-nocookie.com/embed/${a.play}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      box.innerHTML = `<iframe title="${a.title}" src="https://www.youtube-nocookie.com/embed/${a.play}?autoplay=1&playsinline=1&rel=0${a.start ? `&start=${a.start}` : ''}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
       root.append(box);
       requestAnimationFrame(() => box.classList.add('is-on'));
     }, reduced ? 0 : 1500);
