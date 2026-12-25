@@ -64,4 +64,4 @@
   30% { translate: 1.5% 0; }
   60% { translate: -1.5% 0; }
 }
-.halo-in-room { position: relative; z-index: 2; }
+.halo-in-room { z-index: 2; } /* he is already positioned; changing how would collapse him */

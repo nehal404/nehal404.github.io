@@ -2,7 +2,7 @@
 .halo-prop { position: absolute; z-index: 3; pointer-events: none; opacity: 0; transform: translateY(8%) scale(0.86); transform-origin: 50% 92%; transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.2, 1.5, 0.4, 1); overflow: visible; }
 .halo-prop.is-back { z-index: 0; }
 .halo-prop.is-on { opacity: 1; transform: none; }
-.halo-at-home { position: relative; z-index: 2; }
+.halo-at-home { z-index: 2; } /* he is already positioned; changing how would collapse him */
 .halo-prop .sway { animation: hp-sway 1.1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
 .halo-prop .stir { animation: hp-stir 0.9s linear infinite; }
 .halo-prop .breathe { animation: hp-breathe 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
