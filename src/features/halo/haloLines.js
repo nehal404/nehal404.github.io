@@ -94,6 +94,16 @@ export const LINES = {
     eat: ['*mouth full* Hmm?! You saw nothing.', 'I was going to save you some. I was.', 'Mmf… one second… okay. Hi.', 'Who visits people at noodle time?'],
     study: ['Shh! Exam tomorrow. Subject: Nehal.', 'I was on page 451,000. Now I’ve lost it.', 'You scared me! I was at the good part.', 'Yes, I read. I contain multitudes.'],
 
+    bath: ['AH! Occupied! Can’t you knock?!', 'Do you mind? The duck is shy.', 'I’m 90% bubbles right now. Look away.', 'It’s not a bath. It’s a maintenance window.'],
+    music: ['…what? Sorry. The bass was too good.', 'You saw me dance. We don’t talk about it.', 'This song is just me humming. It’s a hit.', 'Five, six, seven… oh. Hi.'],
+    gym: ['Ninety-nine… one hundred… okay, it was three.', 'It’s all fur. But UNDER the fur? Also light.', 'Can you spot me? …You looked away. I dropped it.', 'I lift. Emotionally.'],
+    game: ['NO! You made me lose!', 'One more level. ONE more level.', 'I was winning. I want that on record.', 'Pause? It’s ONLINE. You can’t pause ONLINE!'],
+    paint: ['Don’t move the light! …I AM the light.', 'It’s a self-portrait. It’s very accurate.', 'Art takes time. This took four minutes.', 'You can’t look yet! Okay, you looked.'],
+    code: ['It works on my machine.', 'I fixed one bug. Now there are nine.', 'Don’t touch anything. I don’t know why it works.', 'Shh. It’s compiling. I think.'],
+    plant: ['This is Gerald. Say hi to Gerald.', 'He grew one whole millimetre today!', 'I sing to him. He pretends to like it.', 'We were having a private conversation.'],
+    movie: ['Shh! This is the part where… you blocked it.', 'I’m not crying. It’s a very sad popcorn.', 'You can sit. No talking. No chewing. Only I chew.', 'WAIT. He was the robot the whole time?!'],
+    yoga: ['Ommm… and it’s gone. My peace. Gone.', 'I am one with the… what do you need?', 'I was floating! Did you see? I was floating!', 'Breathe in. Breathe out. Who are you?'],
+
     // ---- when nothing is happening ----
     idle: [
       ['Do I look taller today?', 'proud'], ['I counted my fur. I lost count at four.', 'thinking'], ['I had a great idea just now. It left.', 'surprised'],
@@ -150,6 +160,15 @@ export const LINES = {
     cook: ['مش دلوقتي! الأكل هيفور!', 'جيت في أوحش… إنت شامم ريحة حريق؟', 'دي شوربة. المفروض إنها شوربة.', 'الشيف هالو مش بيستقبل حد. ماشي. واحد بس.'],
     eat: ['*بقه مليان* هممم؟! ماشفتش حاجة.', 'كنت هسيبلك شوية. والله كنت هسيب.', 'ثانية واحدة… أهو. أهلًا.', 'حد يزور حد وقت الأكل؟'],
     study: ['ششش! عندي امتحان بكرة. المادة: نهال.', 'كنت في صفحة 451 ألف. توّهتني.', 'خضّتني! كنت في الحتة الحلوة.', 'أيوه بقرا. مستغرب ليه؟'],
+    bath: ['عااا! فيه حد هنا! خبّط الأول!', 'لو سمحت؟ البطة بتتكسف.', 'أنا دلوقتي 90% رغاوي. بص بعيد.', 'ده مش حمّام. دي صيانة دورية.'],
+    music: ['…إيه؟ معلش. الأغنية كانت عالية.', 'شفتني وأنا برقص. الموضوع ده يموت هنا.', 'الأغنية دي أنا اللي بدندنها. مكسّرة الدنيا.'],
+    gym: ['تسعة وتسعين… مية… طب هما كانوا تلاتة.', 'ده كله فرو. بس تحت الفرو؟ نور برضه.', 'اسندني كده؟ …بصيت بعيد. وقعت.'],
+    game: ['لأااا! خسّرتني!', 'ليفل كمان. ليفل واحد بس.', 'كنت كسبان. عايز ده يتسجل.', 'أوقّفها؟ دي أونلاين! الأونلاين مابيقفش!'],
+    paint: ['متحرّكش النور! …ما أنا النور.', 'دي صورتي أنا. شبهي بالظبط.', 'الفن بياخد وقت. دي خدت أربع دقايق.'],
+    code: ['شغال عندي على فكرة.', 'صلّحت غلطة. بقوا تسعة.', 'متلمسش حاجة. مش عارف هي شغالة ليه.'],
+    plant: ['ده سيد. سلّم على سيد.', 'طول النهارده ملّي كامل!', 'بغنّيله. وبيمثّل إنه مبسوط.', 'كنا بنتكلم في موضوع خاص.'],
+    movie: ['ششش! دي الحتة اللي… وقفت قدامي.', 'مش بعيّط. ده الفشار حزين أوي.', 'اقعد. من غير كلام ومن غير أكل. أنا بس اللي آكل.', 'استنى. هو كان الروبوت من الأول؟!'],
+    yoga: ['أوممم… وراحت. راحت النفسية.', 'أنا والكون واحد… عايز إيه؟', 'كنت طاير! شفتني؟ كنت طاير!'],
     bored: [['*بيمشّط الفرو* …لسه هنا.', 'bored'], ['بظبط الفرو بس. كأني مش موجود.', 'bored'], ['زهقان. تدوس عليّا؟', 'plead'], ['سمّيت كل بيكسل باسمه. ده عمر.', 'nerd'], ['بسيح. بأدب.', 'melt']],
     about: [['هي اللي عملتني على فكرة. من غير ضغط.', 'proud'], ['دي ضحكتها بجد. بتاعتي مرسومة.', 'giggle']],
     projects: [['افتح واحد. هلبس النضارة.', 'nerd'], ['قريتهم كلهم. مرتين. للتسلية.', 'nerd']],

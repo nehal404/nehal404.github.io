@@ -10,10 +10,18 @@
 .halo-prop .steam:nth-of-type(2n) { animation-delay: -0.9s; }
 .halo-prop .flick { animation: hp-flick 0.28s steps(2) infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .halo-prop .page { animation: hp-page 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 0 50%; }
+.halo-prop .sway2 { animation: hp-sway2 2.2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+.halo-prop .lift { animation: hp-lift 1.5s ease-in-out infinite; }
+.halo-prop .jolt { animation: hp-jolt 0.5s steps(3) infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+.halo-at-home.is-floating canvas { animation: hp-float 3s ease-in-out infinite; }
+@keyframes hp-sway2 { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes hp-lift { 50% { transform: translateY(2.5px); } }
+@keyframes hp-jolt { 30% { transform: rotate(-3deg); } 60% { transform: rotate(3deg) translateY(-1px); } }
+@keyframes hp-float { 50% { transform: translateY(-5%); } }
 @keyframes hp-sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 @keyframes hp-stir { 0%, 100% { transform: translate(-3px, 0); } 50% { transform: translate(3px, 1px); } }
 @keyframes hp-breathe { 50% { transform: scaleY(1.05); } }
 @keyframes hp-steam { from { opacity: 0; transform: translateY(3px); } 35% { opacity: 0.75; } to { opacity: 0; transform: translateY(-11px); } }
 @keyframes hp-flick { 50% { transform: scaleY(0.75); } }
 @keyframes hp-page { 0%, 78%, 100% { transform: scaleX(1); } 88% { transform: scaleX(-1); } }
-@media (prefers-reduced-motion: reduce) { .halo-prop * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .halo-prop *, .halo-at-home canvas { animation: none !important; } }
