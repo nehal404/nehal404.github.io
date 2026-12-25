@@ -462,6 +462,8 @@ export function createHaloCompanion(app) {
       return;
     }
     if ((home.on && !home.along) || play.busy) return;
+    // the question about the TV only makes sense in front of it
+    if (id !== 'cabinet' && bubble.classList.contains('is-on') && text.textContent === t(INTROS.cabinet.line)) hide();
     if (seen.has(id) || !INTROS[id]) return;
     seen.add(id);
     if (bubble.classList.contains('is-on') && actions.childElementCount) return; // don't talk over a question
