@@ -240,6 +240,47 @@
 .agent-send:hover { box-shadow: var(--glow); }
 .agent-send:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
 
+/* The "!" beside the box, and the note it opens. */
+.agent-form { position: relative; }
+.agent-info {
+  flex: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  margin: 10px 4px 10px 0;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-3);
+  font: 500 11px/1 var(--font-mono, monospace);
+  cursor: pointer;
+  transition: color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+.agent-info::after { content: ''; position: absolute; inset: -12px -8px; } /* easy to tap */
+.agent-info:hover, .agent-info:focus-visible, .is-info .agent-info { color: var(--fg); box-shadow: 0 0 12px rgba(255, 255, 255, 0.25); }
+.agent-info-note {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% + 10px);
+  z-index: 4;
+  width: max-content;
+  max-width: min(300px, calc(100% - 12px));
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(14, 14, 17, 0.97);
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out), visibility 0.25s;
+}
+.is-info .agent-info-note { opacity: 1; visibility: visible; transform: none; }
+
 /* ---- responsive ---- */
 
 @media (max-width: 899px) {

@@ -67,6 +67,8 @@ export function mount(container) {
           </div>
           <form class="agent-form">
             <textarea rows="1" maxlength="1000" placeholder="Ask anything about Nehal…" aria-label="Your question"></textarea>
+            <button type="button" class="agent-info" aria-label="About this chat" aria-expanded="false" aria-controls="agent-info-note">!</button>
+            <p class="agent-info-note" id="agent-info-note" role="note">Halo is an AI and can make mistakes. Chats may be reviewed to improve him.</p>
             <button type="submit" class="agent-send" aria-label="Send">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
@@ -112,6 +114,32 @@ export function mount(container) {
     isBusy: () => busy,
   });
 
+
+  // The note behind the "!": it opens by itself once, the first time someone starts a chat, then
+  // folds back into the circle.
+  const info = form.querySelector('.agent-info');
+  let infoTimer = 0;
+  const showInfo = (on) => {
+    clearTimeout(infoTimer);
+    form.classList.toggle('is-info', on);
+    info.setAttribute('aria-expanded', String(on));
+  };
+  const introduceInfo = () => {
+    try {
+      if (localStorage.getItem('chat-note')) return;
+      localStorage.setItem('chat-note', '1');
+    } catch {
+      if (info.dataset.shown) return;
+    }
+    info.dataset.shown = '1';
+    showInfo(true);
+    infoTimer = setTimeout(() => showInfo(false), 7000);
+  };
+  const onOutside = (e) => !e.target.closest?.('.agent-info, .agent-info-note, .agent-form textarea') && showInfo(false);
+  info.addEventListener('click', () => showInfo(!form.classList.contains('is-info')));
+  info.addEventListener('keydown', (e) => e.key === 'Escape' && showInfo(false));
+  input.addEventListener('focus', introduceInfo);
+  document.addEventListener('pointerdown', onOutside);
 
   const scrollDown = () => requestAnimationFrame(() => (log.scrollTop = log.scrollHeight));
 
@@ -246,6 +274,7 @@ export function mount(container) {
   async function send(raw) {
     const message = raw.trim();
     if (!message || input.disabled) return;
+    introduceInfo();
     container.querySelector('.agent-suggest')?.remove();
     input.value = '';
     autosize();
@@ -382,6 +411,8 @@ export function mount(container) {
       mind.deactivate();
     },
     destroy() {
+      clearTimeout(infoTimer);
+      document.removeEventListener('pointerdown', onOutside);
       mind.destroy();
       halo.destroy();
     },
