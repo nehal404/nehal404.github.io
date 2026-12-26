@@ -18,6 +18,7 @@ import { currentMoment, MOMENTS } from './haloMoments.js';
 import { listenForBlow } from './blow.js';
 import { pickLine } from './haloLines.js';
 import { createHaloRoom } from './haloRoom.js';
+import { count } from '../../shared/visits.js';
 import { t, lang } from './haloLang.js';
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -289,6 +290,7 @@ export function createHaloMind({ halo, bubble, input, ask, interview, isBusy }) 
     fiveTimer = setTimeout(() => active && free() && sayOne('fiveMissed', 'sad'), 2600);
   }
   halo.on('five', () => {
+    count('halo_moment', { halo_moment: 'high five' }, { once: true });
     clearTimeout(fiveTimer);
     sayOne('five', 'amazed');
   });

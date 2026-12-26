@@ -249,6 +249,7 @@ export function mount(container) {
     if (name === 'contact_nehal') {
       if (result.delivered) {
         trace(out, 'Sent your message to Nehal');
+        count('message_sent');
         actionNote = 'Done. Nehal has your message.';
         card(out, `<p><strong>Delivered.</strong> Nehal will reply to the email you gave.</p>`);
         return true;

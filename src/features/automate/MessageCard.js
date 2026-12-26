@@ -3,6 +3,8 @@
 // It posts to the backend's /api/contact. If no delivery channel is set up there (or it's down),
 // the visitor gets a ready email to send instead, and a direct email link is always there.
 
+import { count } from '../../shared/visits.js';
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mailto = (to, subject, body) => `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
@@ -63,6 +65,7 @@ export function openMessageCard(host, { url, email, message = '', context = '' }
         res = null;
       }
       if (res?.ok && out.delivered) {
+        count('message_sent');
         close('sent');
         return;
       }

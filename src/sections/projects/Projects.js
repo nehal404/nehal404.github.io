@@ -1,6 +1,7 @@
 import './projects.css';
 import { PROJECTS } from '../../data/projects.js';
 import { gsap, ScrollTrigger, reducedMotion, scrollToElement } from '../../app/scroll.js';
+import { count } from '../../shared/visits.js';
 import '../../demos/demos.css';
 
 // Each project can have a small interactive demo (src/demos/<id>.js). They are loaded
@@ -127,6 +128,7 @@ export function mount(container) {
     // Mount the demo before measuring, so the panel opens to its full height.
     if (open) await mountDemo(panel);
     row.setAttribute('aria-expanded', String(open));
+    if (open) count('project_opened', { project: row.querySelector('.work-name')?.textContent.trim() }, { once: true });
     panel.inert = !open; // closed case studies: no tabbing into hidden links
     row.parentElement.classList.toggle('is-open', open);
     gsap.killTweensOf(panel);

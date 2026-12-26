@@ -448,6 +448,7 @@ export async function createCabinet(root, { cine = null } = {}) {
     gsap.to(it, { spin: (it.live.back ? Math.PI : 0) - it.turn, sway: 0, duration: 1.4, ease: 'power2.inOut', overwrite: 'auto' });
     const z = a.zoom;
     if (z) look2(narrow() ? { x: z.mid, y: z.y - 0.12, width: z.phone, tall: 0.1, above: 0 } : z, 1.6);
+    count('video_played', { item: it.name }, { once: true });
     const box = document.createElement('div');
     box.className = 'cab-film';
     const f = (film = { it, a, box });

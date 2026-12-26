@@ -72,9 +72,11 @@ function choose(v) {
 }
 
 const seen = new Set();
+// What Halo's tour opens isn't the visitor's own choice; the tour counts its stops instead.
+const CHOSEN = /^(cabinet_opened|project_opened|video_played)$/;
 /** Count that something happened. Only fixed names go in here, never a visitor's words. */
 export function count(name, details = {}, { once = false } = {}) {
-  if (!on) return;
+  if (!on || (CHOSEN.test(name) && document.querySelector('.is-touring'))) return;
   const key = `${name}:${JSON.stringify(details)}`;
   if (once && seen.has(key)) return;
   seen.add(key);
@@ -106,7 +108,7 @@ export function privacyNote(parent) {
   el.className = 'visits-note';
   el.innerHTML = `
     <summary class="label">Privacy</summary>
-    <p>${ENABLED ? 'This site uses Google Analytics to count visits: rough location, device, and what gets opened. It uses cookies, shows no ads, and never sends Google what you type. ' : ''}Chats with Halo may be reviewed to improve him; emails and phone numbers are removed first.</p>
+    <p>${ENABLED ? 'This site uses Google Analytics to count visits: rough location, device, and what gets opened or used. It uses cookies, shows no ads, and never sends Google what you type. ' : ''}Chats with Halo may be reviewed to improve him; emails and phone numbers are removed first.</p>
     ${ENABLED ? '<button type="button"></button>' : ''}`;
   const btn = el.querySelector('button');
   const label = () => btn && (btn.textContent = on ? 'Don’t count my visits' : 'Count my visits');

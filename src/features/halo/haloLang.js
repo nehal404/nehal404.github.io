@@ -7,6 +7,7 @@
  *   setLang(l)      remembers it and tells everyone (onLang)
  *   t(text)         his fixed sentences in the current language
  */
+import { count } from '../../shared/visits.js';
 const KEY = 'halo-lang';
 let current = null;
 try {
@@ -23,6 +24,7 @@ export function setLang(l) {
   try {
     localStorage.setItem(KEY, current);
   } catch { /* see above */ }
+  count('halo_language', { halo_language: current === 'ar' ? 'Arabic' : 'English' });
   watchers.forEach((fn) => fn(current));
 }
 export function onLang(fn) {

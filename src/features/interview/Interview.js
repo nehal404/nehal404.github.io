@@ -380,6 +380,7 @@ export function mountInterview(root, { endpoint }) {
     log?.insertAdjacentHTML('beforeend', '<p class="iv-writing label">Writing the report…</p>');
     try {
       const rep = await api('report', { profile, role, history });
+      count('interview_finished');
       if (!alive) return;
       renderReport(rep);
     } catch (err) {

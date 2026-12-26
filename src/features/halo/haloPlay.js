@@ -10,6 +10,7 @@
  */
 import { pickLine } from './haloLines.js';
 import { createHaloRoom } from './haloRoom.js';
+import { count } from '../../shared/visits.js';
 
 const HANGING = 2600; // how long he holds his hand up before it hurts
 
@@ -103,6 +104,7 @@ export function createHaloPlay({ halo, speak, can = () => true, lang = () => 'en
     return true;
   }
   halo.on('five', () => {
+    count('halo_moment', { halo_moment: 'high five' }, { once: true });
     clearTimeout(fiveTimer);
     fiveTimer = 0;
     react('five', 'amazed', { always: true });

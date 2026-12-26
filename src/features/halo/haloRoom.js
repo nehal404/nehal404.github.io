@@ -10,6 +10,7 @@
  *   say(kind, opts) says one of the written lines
  *   shift, doorAt   how far he steps back, and where the door stands, in widths of himself
  */
+import { count } from '../../shared/visits.js';
 import './haloRoom.css';
 
 const PEEKS = 4; // after this many looks he comes out whatever happens
@@ -86,6 +87,7 @@ export function createHaloRoom({ avatar, halo, say, shift = -0.55, doorAt = 0.5,
   async function play() {
     if (playing) return;
     playing = true;
+    count('halo_moment', { halo_moment: 'pulled bald' }, { once: true });
     lastNear = performance.now();
     try {
       // it takes a moment to sink in

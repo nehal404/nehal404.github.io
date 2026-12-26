@@ -23,6 +23,7 @@ import { createHaloPlay } from './haloPlay.js';
 import { LINES, pickLine } from './haloLines.js';
 import { createHaloHome } from './haloHome.js';
 import { t, lang, setLang, langChosen } from './haloLang.js';
+import { count } from '../../shared/visits.js';
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -270,9 +271,11 @@ export function createHaloCompanion(app) {
 
   // Loaded on demand: most visitors never open them.
   function onePager(jd = '') {
+    count('halo_moment', { halo_moment: 'one-page summary' }, { once: true });
     import('./onePager.js').then((m) => m.openOnePager({ jd }));
   }
   function stickers() {
+    count('halo_moment', { halo_moment: 'stickers' }, { once: true });
     say('Say cheese! Drawing my best faces…', { ms: 2600, mood: 'party' });
     import('./haloStickers.js').then((m) => m.openStickerPack());
   }
@@ -312,6 +315,7 @@ export function createHaloCompanion(app) {
     const i = tour.step;
     if (i >= TOUR.length) return finishTour();
     const stop = TOUR[i];
+    count('tour_stop', { tour_stop: `${i + 1} ${{ tv: 'TV', second: 'Prime Minister', mnn: 'Meat printer' }[stop.device] || stop.project || stop.section}` }, { once: true });
     hide();
     halo.setState('thinking', { holdMs: 900 });
 
@@ -396,6 +400,7 @@ export function createHaloCompanion(app) {
   }
   function finishTour() {
     store.set('halo-toured', '1');
+    count('tour_finished');
     tour = null;
     root.classList.remove('is-touring');
     halo.setState('happy', { holdMs: 2600 });
